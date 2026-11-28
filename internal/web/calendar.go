@@ -89,6 +89,7 @@ type calView struct {
 	// Vorlage: Navigation, Schnell-Anlage, Druck
 	PrevDay, NextDay string
 	WeekLabel        string
+	WeekEnd          string
 	Patients         []store.Patient
 	AF               apptFormData
 }
@@ -235,6 +236,7 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	if v.View == "woche" {
 		step = 7
 		v.WeekLabel = v.Day.Format("02.01.") + " – " + v.Day.AddDate(0, 0, 6).Format("02.01.2006")
+		v.WeekEnd = dayLabel(v.Day.AddDate(0, 0, 6))
 	}
 	v.PrevDay = v.Day.AddDate(0, 0, -step).Format("2006-01-02")
 	v.NextDay = v.Day.AddDate(0, 0, step).Format("2006-01-02")

@@ -462,8 +462,10 @@ body.sidebar-collapsed .sidebar-toggle-form button { justify-content: center; }
 .cal-nav { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: .5rem 0 1rem; }
 .cal-nav strong { font-size: 1.05em; }
 .cal-jump { display: flex; gap: .35rem; align-items: center; margin: 0; }
-.cal-jump input[type=date] { width: auto; margin: 0; padding: .35rem .5rem; }
-.cal-jump button { margin: 0; width: auto; }
+.cal-jump input[type=date] { width: auto; margin: 0; padding: .1rem .3rem; border: 1px solid transparent;
+  background: transparent; color: inherit; font-size: 1.05rem; font-weight: 600; border-radius: .35rem; }
+.cal-jump input[type=date]:hover, .cal-jump input[type=date]:focus { border-color: var(--pico-muted-border-color); background: var(--pico-card-background-color); }
+.cal-jump .cal-week-end { font-size: 1.05rem; font-weight: 600; color: var(--pico-muted-color); }
 .cal-filter { margin-bottom: .75rem; }
 .cal-filter select { max-width: 16rem; }
 .seg { display: inline-flex; border: 1px solid var(--pico-muted-border-color); border-radius: .45rem; overflow: hidden; }

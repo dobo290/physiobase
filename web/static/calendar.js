@@ -26,6 +26,11 @@
     form.submit();
   });
 
+  // Datum oben ist selbst die Auswahl: nach dem Wählen direkt springen.
+  document.querySelectorAll(".cal-jump input[type=date]").forEach((input) => {
+    input.addEventListener("change", () => { if (input.form) input.form.requestSubmit(); });
+  });
+
   const svg = document.querySelector(".cal-svg");
   if (!svg) return;
 

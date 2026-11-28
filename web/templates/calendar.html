@@ -23,10 +23,9 @@
     {{if $p.Therapist}}<input type="hidden" name="behandler" value="{{$p.Therapist}}">{{end}}
     {{if $p.Location}}<input type="hidden" name="ort" value="{{$p.Location}}">{{end}}
     {{if $p.Mine}}<input type="hidden" name="meine" value="1">{{end}}
-    <input type="date" name="tag" value="{{$p.Day.Format "2006-01-02"}}" aria-label="Datum oder Woche wählen">
-    <button type="submit" class="secondary small">Springen</button>
+    <input type="date" name="tag" value="{{$p.Day.Format "2006-01-02"}}" aria-label="Datum wählen" class="cal-date">
+    {{if eq $p.View "woche"}}<span class="cal-week-end">– {{$c.WeekEnd}}</span>{{end}}
   </form>
-  <strong>{{if eq $p.View "woche"}}{{$c.WeekLabel}}{{else}}{{day $p.Day}}{{end}}</strong>
   <a href="/kalender?tag={{$c.NextDay}}&amp;ansicht={{$p.View}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}">{{if eq $p.View "woche"}}Nächste Woche{{else}}Folgetag{{end}} →</a>
   <a href="/kalender?ansicht={{$p.View}}" class="secondary">Heute</a>
 </nav>
