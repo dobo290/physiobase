@@ -133,7 +133,7 @@
       </a>
       <a class="cal-card-patient" href="/patient/{{.PatientID}}#termine" target="_blank" rel="noopener" title="Patientenakte von {{.PatientName}}">↗</a>
       {{end}}
-      <a class="cal-card-delete" href="{{if eq .Kind "block"}}/block/{{.ID}}#loeschen{{else}}/kalender?tag={{ymd .Start}}&amp;termin={{.ID}}#loeschen{{end}}" data-kind="{{.Kind}}" data-appt="{{.ID}}" data-tag="{{ymd .Start}}" title="{{if eq .Kind "block"}}Sperrzeit{{else}}Termin{{end}} löschen">×</a>
+      <a class="cal-card-delete" href="{{if eq .Kind "block"}}/block/{{.ID}}#loeschen{{else}}/kalender?tag={{ymd .Start}}&amp;termin={{.ID}}#loeschen{{end}}" data-kind="{{.Kind}}" data-appt="{{.ID}}" data-tag="{{ymd .Start}}" data-who="{{.TherapistName}}" title="{{if eq .Kind "block"}}Sperrzeit{{else}}Termin{{end}} löschen">×</a>
     </div>
     {{else}}<p class="muted small">frei</p>{{end}}
   </article>

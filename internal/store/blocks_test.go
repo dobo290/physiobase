@@ -52,10 +52,22 @@ func TestCalendarBlockGroup(t *testing.T) {
 	if len(blocks) != 1 {
 		t.Fatalf("nach Verkleinern: %d Blöcke", len(blocks))
 	}
-	if err := s.DeleteCalendarBlockGroup(ctx, group); err != nil {
+	// Einzelne Zeile löschen: die Sperrzeit ist danach ganz weg.
+	if _, remaining, err := s.DeleteCalendarBlockRow(ctx, blocks[0].ID); err != nil || remaining != 0 {
+		t.Fatalf("DeleteCalendarBlockRow: %v, übrig %d", err, remaining)
+	}
+	if blocks, _ := s.CalendarBlocksBetween(ctx, day, day.AddDate(0, 0, 1)); len(blocks) != 0 {
+		t.Fatalf("nach Einzel-Löschen noch %d Blöcke", len(blocks))
+	}
+	// Ganze Gruppe löschen.
+	group2, err := s.CreateCalendarBlockGroup(ctx, b, []int64{ths[0].ID, ths[1].ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteCalendarBlockGroup(ctx, group2); err != nil {
 		t.Fatal(err)
 	}
 	if blocks, _ := s.CalendarBlocksBetween(ctx, day, day.AddDate(0, 0, 1)); len(blocks) != 0 {
-		t.Fatalf("nach Löschen noch %d Blöcke", len(blocks))
+		t.Fatalf("nach Gruppen-Löschen noch %d Blöcke", len(blocks))
 	}
 }

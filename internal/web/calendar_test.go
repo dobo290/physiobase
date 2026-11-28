@@ -266,6 +266,7 @@ func TestCalendarBlockAndJump(t *testing.T) {
 	ts, c := newServer(t)
 	login(t, c, ts.URL)
 	makeTherapist(t, c, ts.URL, "Anna Schmidt")
+	makeTherapist(t, c, ts.URL, "Bernd Kern")
 
 	// Datum direkt anspringen (Tages- und Wochenansicht).
 	if _, html := body(t, c, ts.URL+"/kalender?tag=2027-01-05"); !strings.Contains(html, `name="tag" value="2027-01-05"`) {
@@ -275,10 +276,10 @@ func TestCalendarBlockAndJump(t *testing.T) {
 		t.Error("Wochensprung zeigt nicht den Montag")
 	}
 
-	// Sperrzeit für einen Behandler anlegen.
+	// Sperrzeit für zwei Behandler anlegen.
 	r, _ := post(c, ts.URL+"/kalender/block", url.Values{
 		"title": {"Pause"}, "date": {"2027-01-05"}, "time": {"12:00"}, "duration": {"30"},
-		"therapists": {"1"}, "note": {"Mittag"},
+		"therapists": {"1", "2"}, "note": {"Mittag"},
 	})
 	if r.StatusCode != http.StatusSeeOther {
 		t.Fatalf("Sperrzeit anlegen: %d", r.StatusCode)
@@ -290,7 +291,9 @@ func TestCalendarBlockAndJump(t *testing.T) {
 	if strings.Contains(html, `href="/patient/0"`) {
 		t.Error("Sperrzeit darf keinen Patientenlink haben")
 	}
-	if code, html := body(t, c, ts.URL+"/block/1"); code != http.StatusOK || !strings.Contains(html, "Sperrzeit bearbeiten") {
+	code, html = body(t, c, ts.URL+"/block/1")
+	if code != http.StatusOK || !strings.Contains(html, "Sperrzeit bearbeiten") ||
+		!strings.Contains(html, `action="/block/1/loeschen"`) || !strings.Contains(html, `value="editor"`) {
 		t.Errorf("Sperrzeit-Editor: %d", code)
 	}
 	// Verschieben als JSON (wie beim Ziehen).
@@ -302,8 +305,16 @@ func TestCalendarBlockAndJump(t *testing.T) {
 		t.Fatalf("Sperrzeit verschieben: %v %d", err, res.StatusCode)
 	}
 	res.Body.Close()
-	// Löschen.
-	if r, _ := post(c, ts.URL+"/block/1/loeschen", url.Values{}); r.StatusCode != http.StatusSeeOther {
+	// Einzelnen Behandler entfernen: die Sperrzeit bleibt für den anderen.
+	r, _ = post(c, ts.URL+"/block/1/loeschen", url.Values{"back": {"editor"}})
+	if r.StatusCode != http.StatusSeeOther || !strings.Contains(r.Header.Get("Location"), "/block/2") {
+		t.Fatalf("Einzel-Löschen: %d %s", r.StatusCode, r.Header.Get("Location"))
+	}
+	if _, html := body(t, c, ts.URL+"/kalender?tag=2027-01-05"); strings.Count(html, "cal-blocked") != 1 {
+		t.Error("Sperrzeit für den anderen Behandler fehlt")
+	}
+	// Ganze Sperrzeit löschen.
+	if r, _ := post(c, ts.URL+"/block/2/loeschen", url.Values{"alle": {"1"}}); r.StatusCode != http.StatusSeeOther {
 		t.Fatalf("Sperrzeit löschen: %d", r.StatusCode)
 	}
 	if _, html := body(t, c, ts.URL+"/kalender?tag=2027-01-05"); strings.Contains(html, "cal-blocked") {

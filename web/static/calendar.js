@@ -1,18 +1,45 @@
-// Kalender: Ziehen (verschieben) und Ziehen an der Unterkante (Dauer ändern).
-// Freiwillige Erleichterung – ohne JavaScript geht alles über den Editor daneben.
-// Gespeichert wird über denselben Server-Endpunkt wie das Formular.
+// Kalender: Ziehen (verschieben), Ziehen an der Unterkante (Dauer ändern),
+// Kontextmenü (Rechtsklick) und schnelle Aktionen.
+// Freiwillige Erleichterung – ohne JavaScript geht alles über die Formulare.
+// Gespeichert wird über dieselben Server-Endpunkte wie die Formulare.
 (() => {
   "use strict";
-  // Schnell löschen (Tages- und Wochenansicht): nach Bestätigung ein normales Formular absenden.
-  document.addEventListener("click", (evt) => {
-    const del = evt.target.closest("a.cal-delete, a.cal-card-delete");
-    if (!del) return;
-    evt.preventDefault();
-    if (!confirm("Diesen Termin wirklich löschen?")) return;
+
+  // ---------- Kontextmenü ----------
+  let menu = null;
+  const closeMenu = () => { if (menu) { menu.remove(); menu = null; } };
+  const openMenu = (x, y, items) => {
+    closeMenu();
+    menu = document.createElement("div");
+    menu.className = "cal-menu";
+    menu.setAttribute("role", "menu");
+    for (const item of items) {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.textContent = item.label;
+      el.setAttribute("role", "menuitem");
+      el.addEventListener("click", () => { closeMenu(); item.action(); });
+      menu.appendChild(el);
+    }
+    menu.style.left = x + "px";
+    menu.style.top = y + "px";
+    document.body.appendChild(menu);
+    const r = menu.getBoundingClientRect();
+    if (x + r.width > window.innerWidth - 8) menu.style.left = Math.max(8, window.innerWidth - r.width - 8) + "px";
+    if (y + r.height > window.innerHeight - 8) menu.style.top = Math.max(8, window.innerHeight - r.height - 8) + "px";
+  };
+  document.addEventListener("click", (evt) => { if (menu && !menu.contains(evt.target)) closeMenu(); });
+  document.addEventListener("keydown", (evt) => { if (evt.key === "Escape") closeMenu(); });
+  window.addEventListener("scroll", closeMenu, true);
+
+  // ---------- Löschen (Schnellknopf, Kontextmenü) ----------
+  const deleteItem = (kind, id, tag, who) => {
+    const whoText = who ? " für " + who : "";
+    const msg = kind === "block" ? "Sperrzeit" + whoText + " wirklich löschen?" : "Diesen Termin wirklich löschen?";
+    if (!confirm(msg)) return;
     const form = document.createElement("form");
     form.method = "post";
-    const kind = del.dataset.kind === "block" ? "block" : "termin";
-    form.action = "/" + kind + "/" + del.dataset.appt + "/loeschen";
+    form.action = "/" + (kind === "block" ? "block" : "termin") + "/" + id + "/loeschen";
     const add = (name, value) => {
       const input = document.createElement("input");
       input.type = "hidden";
@@ -21,9 +48,38 @@
       form.appendChild(input);
     };
     add("back", "kalender");
-    add("tag", del.dataset.tag || "");
+    add("tag", tag || "");
     document.body.appendChild(form);
     form.submit();
+  };
+
+  document.addEventListener("click", (evt) => {
+    const del = evt.target.closest("a.cal-delete, a.cal-card-delete");
+    if (!del) return;
+    evt.preventDefault();
+    deleteItem(del.dataset.kind === "block" ? "block" : "termin", del.dataset.appt, del.dataset.tag, del.dataset.who);
+  });
+
+  // Wochenansicht: Rechtsklick auf eine Karte.
+  document.addEventListener("contextmenu", (evt) => {
+    const body = evt.target.closest(".cal-card-body");
+    if (!body) return;
+    const card = body.closest(".cal-card");
+    if (!card) return;
+    const del = card.querySelector(".cal-card-delete");
+    const pat = card.querySelector(".cal-card-patient");
+    const isBlock = del && del.dataset.kind === "block";
+    evt.preventDefault();
+    const items = [{
+      label: isBlock ? "Sperrzeit bearbeiten" : "Termin bearbeiten",
+      action: () => { window.location.href = body.getAttribute("href"); },
+    }];
+    if (pat) items.push({ label: "Patientenakte öffnen", action: () => window.open(pat.getAttribute("href"), "_blank", "noopener") });
+    if (del) items.push({
+      label: isBlock ? "Sperrzeit löschen …" : "Termin löschen …",
+      action: () => deleteItem(isBlock ? "block" : "termin", del.dataset.appt, del.dataset.tag, del.dataset.who),
+    });
+    openMenu(evt.clientX, evt.clientY, items);
   });
 
   // Datum oben ist selbst die Auswahl: nach dem Wählen direkt springen.
@@ -54,6 +110,68 @@
   };
   const snap = (value) => Math.round(value / grid) * grid;
 
+  // Leere Fläche: Formular vorbereiten statt neu laden.
+  const prefillAppointment = (date, time, therapist) => {
+    const form = document.querySelector("#neu form");
+    if (!form) return;
+    const d = form.querySelector('input[name="t.appt.0.date"]');
+    const t = form.querySelector('input[name="t.appt.0.time"]');
+    const th = form.querySelector('select[name="t.appt.0.therapist"]');
+    if (d) d.value = date;
+    if (t) t.value = time;
+    if (th) th.value = therapist;
+    form.scrollIntoView({ behavior: "smooth", block: "center" });
+    const p = form.querySelector('select[name="patient"]');
+    if (p) setTimeout(() => p.focus(), 300);
+  };
+  const prefillBlock = (date, time, therapist) => {
+    const form = document.querySelector("#blocken form");
+    if (!form) return;
+    const d = form.querySelector('input[name="date"]');
+    const t = form.querySelector('input[name="time"]');
+    if (d) d.value = date;
+    if (t) t.value = time;
+    const sel = form.querySelector('select[name="therapists"]');
+    if (sel) for (const o of sel.options) o.selected = o.value === String(therapist);
+    form.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  svg.addEventListener("contextmenu", (evt) => {
+    const link = evt.target.closest("a.cal-link");
+    if (link) {
+      evt.preventDefault();
+      const kind = link.dataset.kind === "block" ? "block" : "termin";
+      const items = [{
+        label: kind === "block" ? "Sperrzeit bearbeiten" : "Termin bearbeiten",
+        action: () => { window.location.href = link.getAttribute("href"); },
+      }];
+      if (kind === "termin" && link.dataset.patient && link.dataset.patient !== "0") {
+        items.push({
+          label: "Patientenakte öffnen",
+          action: () => window.open("/patient/" + link.dataset.patient + "#termine", "_blank", "noopener"),
+        });
+      }
+      items.push({
+        label: kind === "block" ? "Sperrzeit löschen …" : "Termin löschen …",
+        action: () => deleteItem(kind, link.dataset.appt, link.dataset.tag, link.dataset.who),
+      });
+      openMenu(evt.clientX, evt.clientY, items);
+      return;
+    }
+    const p = point(evt);
+    if (p.x < gutter || p.y < header || p.y > vb.height - 12) return;
+    evt.preventDefault();
+    const mins = startMin + snap((p.y - header) / px);
+    const col = Math.max(0, Math.min(cols.length - 1, Math.floor((p.x - gutter) / colW)));
+    const time = hhmm(mins);
+    const therapist = cols[col] || "0";
+    openMenu(evt.clientX, evt.clientY, [
+      { label: time + " – Termin anlegen", action: () => prefillAppointment(day, time, therapist) },
+      { label: time + " – Zeit blocken", action: () => prefillBlock(day, time, therapist) },
+    ]);
+  });
+
+  // ---------- Ziehen ----------
   let drag = null;
   let suppressClick = false;
 

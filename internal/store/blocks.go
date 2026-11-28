@@ -149,6 +149,24 @@ func (s *Store) MoveCalendarBlockGroup(ctx context.Context, groupUID string, sta
 	return nil
 }
 
+// DeleteCalendarBlockRow löscht eine Sperrzeit nur für einen Behandler und liefert
+// die Gruppe sowie die verbleibende Anzahl zurück.
+func (s *Store) DeleteCalendarBlockRow(ctx context.Context, id int64) (group string, remaining int, err error) {
+	if err := s.db.QueryRowContext(ctx, `SELECT group_uid FROM calendar_blocks WHERE id = ?`, id).Scan(&group); err != nil {
+		if err == sql.ErrNoRows {
+			return "", 0, ErrNotFound
+		}
+		return "", 0, err
+	}
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM calendar_blocks WHERE id = ?`, id); err != nil {
+		return group, 0, err
+	}
+	if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM calendar_blocks WHERE group_uid = ?`, group).Scan(&remaining); err != nil {
+		return group, 0, err
+	}
+	return group, remaining, nil
+}
+
 func (s *Store) DeleteCalendarBlockGroup(ctx context.Context, groupUID string) error {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM calendar_blocks WHERE group_uid = ?`, groupUID)
 	if err != nil {

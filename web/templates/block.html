@@ -27,11 +27,26 @@
     </div>
   </form>
 </article>
+<article id="behandler">
+  <h3>Behandler dieser Sperrzeit</h3>
+  <ul class="plain">
+    {{range .Group}}
+    <li>{{.TherapistName}}
+      <form method="post" action="/block/{{.ID}}/loeschen" class="inline">
+        <input type="hidden" name="back" value="editor">
+        <button type="submit" class="link small-link" title="Nur für {{.TherapistName}} entfernen">× entfernen</button>
+      </form>
+    </li>
+    {{end}}
+  </ul>
+  <p class="muted small">Zum Entfernen einzelner Behandler den ×-Knopf benutzen; die Sperrzeit bleibt für die anderen bestehen.</p>
+</article>
 <details class="danger" id="loeschen">
-  <summary>Sperrzeit löschen …</summary>
+  <summary>Ganze Sperrzeit löschen …</summary>
   <form method="post" action="/block/{{$b.ID}}/loeschen">
+    <input type="hidden" name="alle" value="1">
     <p>Die Sperrzeit wird für alle ausgewählten Behandler gelöscht.</p>
-    <button type="submit" class="danger">Endgültig löschen</button>
+    <button type="submit" class="danger">Für alle endgültig löschen</button>
   </form>
 </details>
 {{end}}

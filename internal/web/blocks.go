@@ -162,9 +162,26 @@ func (s *Server) deleteBlock(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	if err := s.st.DeleteCalendarBlockGroup(ctx, b.GroupUID); err != nil {
+	// Ganze Sperrzeit (alle Behandler) löschen.
+	if r.FormValue("alle") == "1" {
+		if err := s.st.DeleteCalendarBlockGroup(ctx, b.GroupUID); err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		redirect(w, r, "/kalender?tag=%s&gespeichert=1", startOfDay(b.Start).Format("2006-01-02"))
+		return
+	}
+	// Nur diesen einen Behandler entfernen.
+	group, remaining, err := s.st.DeleteCalendarBlockRow(ctx, id)
+	if err != nil {
 		s.fail(w, r, err)
 		return
+	}
+	if r.FormValue("back") == "editor" && remaining > 0 {
+		if rows, err := s.st.CalendarBlockGroup(ctx, group); err == nil && len(rows) > 0 {
+			redirect(w, r, "/block/%d?gespeichert=1", rows[0].ID)
+			return
+		}
 	}
 	redirect(w, r, "/kalender?tag=%s&gespeichert=1", startOfDay(b.Start).Format("2006-01-02"))
 }

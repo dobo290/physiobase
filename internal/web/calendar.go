@@ -692,8 +692,9 @@ func calendarSVG(v *calView) template.HTML {
 					href += "&behandler=" + strconv.FormatInt(v.Filter.Therapist, 10)
 				}
 			}
-			fmt.Fprintf(&b, `<a class="cal-link" href="%s" data-kind="%s" data-appt="%d" data-startmin="%d" data-duration="%d" data-therapist="%d" data-col="%d">`,
-				href, a.Kind, a.ID, a.Start.Hour()*60+a.Start.Minute(), a.Duration, a.TherapistID, c.TherapistID)
+			fmt.Fprintf(&b, `<a class="cal-link" href="%s" data-kind="%s" data-appt="%d" data-patient="%d" data-tag="%s" data-who="%s" data-startmin="%d" data-duration="%d" data-therapist="%d" data-col="%d">`,
+				href, a.Kind, a.ID, a.PatientID, v.Day.Format("2006-01-02"), html.EscapeString(c.Name),
+				a.Start.Hour()*60+a.Start.Minute(), a.Duration, a.TherapistID, c.TherapistID)
 			fmt.Fprintf(&b, `<g class="%s">`, cls)
 			fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4"/>`, blk.X, blk.Y, blk.W, blk.H)
 			// Text: Name (Nachname + Initial), Art, Behandler – je nach Höhe.
@@ -733,8 +734,8 @@ func calendarSVG(v *calView) template.HTML {
 					if isBlock {
 						fallback = fmt.Sprintf("/block/%d#loeschen", a.ID)
 					}
-					fmt.Fprintf(&b, `<a class="cal-delete" href="%s" data-kind="%s" data-appt="%d" data-tag="%s">`,
-						fallback, a.Kind, a.ID, v.Day.Format("2006-01-02"))
+					fmt.Fprintf(&b, `<a class="cal-delete" href="%s" data-kind="%s" data-appt="%d" data-tag="%s" data-who="%s">`,
+						fallback, a.Kind, a.ID, v.Day.Format("2006-01-02"), html.EscapeString(c.Name))
 					fmt.Fprintf(&b, `<title>%s löschen: %s, %s</title>`, blockWord(isBlock), html.EscapeString(apptName(a)), hmOf(a.Start))
 					fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="7"/>`, right, blk.Y+10)
 					fmt.Fprintf(&b, `<text x="%.1f" y="%.1f" text-anchor="middle">×</text>`, right, blk.Y+14)

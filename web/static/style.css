@@ -506,6 +506,12 @@ body.sidebar-collapsed .sidebar-toggle-form button { justify-content: center; }
 .cal-svg a { cursor: pointer; }
 .cal-svg .cal-drag { opacity: .45; }
 .cal-legend { font-size: .82em; margin-top: .4rem; }
+.cal-menu { position: fixed; z-index: 80; min-width: 12rem; padding: .25rem; border-radius: .45rem;
+  background: var(--pico-card-background-color); border: 1px solid var(--pico-muted-border-color);
+  box-shadow: var(--pico-card-box-shadow); display: flex; flex-direction: column; }
+.cal-menu button { width: 100%; margin: 0; padding: .45rem .6rem; text-align: left; background: none; border: 0;
+  border-radius: .3rem; color: inherit; font-size: .9em; cursor: pointer; }
+.cal-menu button:hover, .cal-menu button:focus-visible { background: var(--pico-primary-focus); color: var(--pico-primary); }
 .cal-dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin: 0 .2rem 0 .6rem; vertical-align: middle; }
 .cal-dot.cancelled { border: 2px dashed var(--pico-muted-color); }
 .cal-dot.conflict { border: 2px solid var(--pico-del-color); }
