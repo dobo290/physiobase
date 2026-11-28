@@ -18,6 +18,7 @@ type Therapist struct {
 type Appointment struct {
 	ID, PatientID, TherapistID int64
 	UID                        string
+	Kind                       string // "termin" (Patient) oder "block" (Sperrzeit, kein Patient)
 	Start                      time.Time
 	Duration                   int // Minuten
 	Title, Location, Note      string
@@ -79,6 +80,7 @@ func scanAppt(sc scanner) (Appointment, error) {
 	err := sc.Scan(&a.ID, &a.UID, &a.PatientID, &a.TherapistID, &start, &a.Duration, &a.Title, &a.Location, &a.Note,
 		&a.Cancelled, &a.Sequence, &upd, &a.TherapistName, &a.PatientName)
 	a.Start, a.Updated = time.Unix(start, 0), time.Unix(upd, 0)
+	a.Kind = "termin"
 	return a, err
 }
 

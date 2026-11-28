@@ -24,8 +24,8 @@
     <tr{{if .Cancelled}} class="cancelled"{{end}}>
       <td class="nowrap">{{hm .Start}}–{{hm .End}}</td>
       <td>{{.TherapistName}}</td>
-      <td>{{.PatientName}}</td>
-      <td>{{.Title}}{{if .Cancelled}} – <strong>abgesagt</strong>{{end}}</td>
+      <td>{{if eq .Kind "block"}}—{{else}}{{.PatientName}}{{end}}</td>
+      <td>{{if eq .Kind "block"}}<strong>Sperrzeit: {{.Title}}</strong>{{else}}{{.Title}}{{if .Cancelled}} – <strong>abgesagt</strong>{{end}}{{end}}</td>
       <td>{{.Location}}</td>
       <td>{{.Note}}</td>
     </tr>

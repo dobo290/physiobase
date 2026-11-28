@@ -260,3 +260,53 @@ func TestThemeToggle(t *testing.T) {
 		t.Error("Hellmodus nicht gesetzt")
 	}
 }
+
+func TestCalendarBlockAndJump(t *testing.T) {
+	t.Parallel()
+	ts, c := newServer(t)
+	login(t, c, ts.URL)
+	makeTherapist(t, c, ts.URL, "Anna Schmidt")
+
+	// Datum direkt anspringen (Tages- und Wochenansicht).
+	if _, html := body(t, c, ts.URL+"/kalender?tag=2027-01-05"); !strings.Contains(html, `name="tag" value="2027-01-05"`) {
+		t.Error("Datumssprung fehlt")
+	}
+	if _, html := body(t, c, ts.URL+"/kalender?tag=2027-01-05&ansicht=woche"); !strings.Contains(html, `name="tag" value="2027-01-04"`) {
+		t.Error("Wochensprung zeigt nicht den Montag")
+	}
+
+	// Sperrzeit für einen Behandler anlegen.
+	r, _ := post(c, ts.URL+"/kalender/block", url.Values{
+		"title": {"Pause"}, "date": {"2027-01-05"}, "time": {"12:00"}, "duration": {"30"},
+		"therapists": {"1"}, "note": {"Mittag"},
+	})
+	if r.StatusCode != http.StatusSeeOther {
+		t.Fatalf("Sperrzeit anlegen: %d", r.StatusCode)
+	}
+	code, html := body(t, c, ts.URL+"/kalender?tag=2027-01-05")
+	if code != http.StatusOK || !strings.Contains(html, "cal-blocked") || !strings.Contains(html, `data-kind="block"`) {
+		t.Fatalf("Sperrzeit nicht im Kalender (%d)", code)
+	}
+	if strings.Contains(html, `href="/patient/0"`) {
+		t.Error("Sperrzeit darf keinen Patientenlink haben")
+	}
+	if code, html := body(t, c, ts.URL+"/block/1"); code != http.StatusOK || !strings.Contains(html, "Sperrzeit bearbeiten") {
+		t.Errorf("Sperrzeit-Editor: %d", code)
+	}
+	// Verschieben als JSON (wie beim Ziehen).
+	req, _ := http.NewRequest(http.MethodPost, ts.URL+"/block/1/verschieben", strings.NewReader("date=2027-01-05&time=13:00&duration=45"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Accept", "application/json")
+	res, err := c.Do(req)
+	if err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("Sperrzeit verschieben: %v %d", err, res.StatusCode)
+	}
+	res.Body.Close()
+	// Löschen.
+	if r, _ := post(c, ts.URL+"/block/1/loeschen", url.Values{}); r.StatusCode != http.StatusSeeOther {
+		t.Fatalf("Sperrzeit löschen: %d", r.StatusCode)
+	}
+	if _, html := body(t, c, ts.URL+"/kalender?tag=2027-01-05"); strings.Contains(html, "cal-blocked") {
+		t.Error("Sperrzeit nach dem Löschen noch sichtbar")
+	}
+}

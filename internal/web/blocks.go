@@ -1,0 +1,224 @@
+package web
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"time"
+
+	"forge.gpl-nas.de/physiobase/internal/store"
+)
+
+// Sperrzeiten (Pause, Fortbildung, Urlaub …) gehören zu keinem Patienten und
+// können für mehrere Behandler gleichzeitig gelten.
+
+// parseBlock liest Datum, Uhrzeit, Dauer, Text und die ausgewählten Behandler.
+func parseBlock(r *http.Request) (store.CalendarBlock, []int64, error) {
+	start, err := time.ParseInLocation("2006-01-02 15:04", formText(r, "date")+" "+formText(r, "time"), time.Local)
+	if err != nil {
+		return store.CalendarBlock{}, nil, errors.New("Datum oder Uhrzeit fehlt bzw. ist ungültig") //nolint:staticcheck // ST1005: Meldung wird direkt angezeigt
+	}
+	dur, _ := strconv.Atoi(formText(r, "duration"))
+	if dur < 5 || dur > 480 {
+		dur = 30
+	}
+	title := formText(r, "title")
+	if title == "" {
+		title = "Pause"
+	}
+	var ids []int64
+	for _, v := range r.Form["therapists"] {
+		if id, err := strconv.ParseInt(v, 10, 64); err == nil && id > 0 {
+			ids = append(ids, id)
+		}
+	}
+	return store.CalendarBlock{Start: start, Duration: dur, Title: title, Note: formText(r, "note")}, ids, nil
+}
+
+// blockFormData füllt das Formular "Zeit blocken" auf der Kalenderseite.
+type blockFormData struct {
+	Title, Today, Time, Note string
+	Duration                 int
+	Therapists               []store.Therapist
+}
+
+func (s *Server) blockForm(therapists []store.Therapist, day time.Time) blockFormData {
+	f := blockFormData{
+		Title: "Pause", Today: day.Format("2006-01-02"), Time: s.rawText("appt_default_time"),
+		Duration: 30, Note: "",
+	}
+	for _, t := range therapists {
+		if t.Active {
+			f.Therapists = append(f.Therapists, t)
+		}
+	}
+	return f
+}
+
+func (s *Server) createBlock(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	b, ids, err := parseBlock(r)
+	if err != nil {
+		redirect(w, r, "/kalender?fehler=%s", urlPathEscape(err.Error()))
+		return
+	}
+	if len(ids) == 0 {
+		redirect(w, r, "/kalender?fehler=%s", urlPathEscape("Bitte mindestens einen Behandler auswählen."))
+		return
+	}
+	if _, err := s.st.CreateCalendarBlockGroup(r.Context(), b, ids); err != nil {
+		if errors.Is(err, store.ErrNoTherapist) {
+			redirect(w, r, "/kalender?fehler=%s", urlPathEscape(err.Error()))
+			return
+		}
+		s.fail(w, r, err)
+		return
+	}
+	redirect(w, r, "/kalender?tag=%s&gespeichert=1", startOfDay(b.Start).Format("2006-01-02"))
+}
+
+// blockEditor für die Seite /block/{id}.
+func (s *Server) blockEditor(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	b, err := s.st.CalendarBlock(ctx, id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	group, err := s.st.CalendarBlockGroup(ctx, b.GroupUID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	selected := make(map[int64]bool, len(group))
+	for _, x := range group {
+		selected[x.TherapistID] = true
+	}
+	therapists, err := s.st.Therapists(ctx, false)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, "block", http.StatusOK, map[string]any{
+		"B": b, "Group": group, "Therapists": therapists, "Selected": selected,
+		"Error": r.URL.Query().Get("fehler"), "Saved": r.URL.Query().Get("gespeichert") == "1",
+	})
+}
+
+func (s *Server) saveBlock(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	ctx := r.Context()
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	old, err := s.st.CalendarBlock(ctx, id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	b, ids, err := parseBlock(r)
+	back := func(msg string) {
+		redirect(w, r, "/block/%d?fehler=%s", id, urlPathEscape(msg))
+	}
+	if err != nil {
+		back(err.Error())
+		return
+	}
+	if len(ids) == 0 {
+		back("Bitte mindestens einen Behandler auswählen.")
+		return
+	}
+	if err := s.st.UpdateCalendarBlockGroup(ctx, old.GroupUID, b, ids); err != nil {
+		if errors.Is(err, store.ErrNoTherapist) {
+			back(err.Error())
+			return
+		}
+		s.fail(w, r, err)
+		return
+	}
+	redirect(w, r, "/kalender?tag=%s&gespeichert=1", startOfDay(b.Start).Format("2006-01-02"))
+}
+
+func (s *Server) deleteBlock(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	b, err := s.st.CalendarBlock(ctx, id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if err := s.st.DeleteCalendarBlockGroup(ctx, b.GroupUID); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	redirect(w, r, "/kalender?tag=%s&gespeichert=1", startOfDay(b.Start).Format("2006-01-02"))
+}
+
+// moveBlock verschiebt eine Sperrzeit (alle Behandler gemeinsam). Die Spalte
+// (Behandler) bleibt unverändert – gedacht für das Ziehen im Tagesplan.
+func (s *Server) moveBlock(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	ctx := r.Context()
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	b, err := s.st.CalendarBlock(ctx, id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	back := func(msg string) {
+		if msg == "" {
+			redirect(w, r, "/kalender?tag=%s&gespeichert=1", startOfDay(b.Start).Format("2006-01-02"))
+			return
+		}
+		redirect(w, r, "/kalender?fehler=%s", urlPathEscape(msg))
+	}
+	if d, err := strconv.Atoi(formText(r, "delta_min")); err == nil && d != 0 {
+		b.Start = b.Start.Add(time.Duration(d) * time.Minute)
+	} else {
+		start, err := time.ParseInLocation("2006-01-02 15:04", formText(r, "date")+" "+formText(r, "time"), time.Local)
+		if err != nil {
+			if wantsJSON(r) {
+				writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "Datum oder Uhrzeit ungültig"})
+				return
+			}
+			back("Datum oder Uhrzeit ist ungültig.")
+			return
+		}
+		b.Start = start
+	}
+	if d, err := strconv.Atoi(formText(r, "delta_dur")); err == nil && d != 0 {
+		b.Duration = max(5, min(480, b.Duration+d))
+	} else if dur, err := strconv.Atoi(formText(r, "duration")); err == nil && dur >= 5 && dur <= 480 {
+		b.Duration = dur
+	}
+	if err := s.st.MoveCalendarBlockGroup(ctx, b.GroupUID, b.Start, b.Duration); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if wantsJSON(r) {
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "tag": startOfDay(b.Start).Format("2006-01-02")})
+		return
+	}
+	back("")
+}

@@ -361,6 +361,23 @@ CREATE INDEX idx_appointments_therapist ON appointments(therapist_id, starts_at)
 ALTER TABLE patients ADD COLUMN dob_precision TEXT NOT NULL DEFAULT '';
 ALTER TABLE patients ADD COLUMN dob_raw TEXT NOT NULL DEFAULT '';
 `},
+	{14, `
+-- Sperrzeiten im Kalender (Pause, Fortbildung, Urlaub ...), unabhaengig von Patienten.
+-- Eine Sperrzeit fuer mehrere Behandler besteht aus mehreren Zeilen mit derselben group_uid.
+CREATE TABLE calendar_blocks (
+    id           INTEGER PRIMARY KEY,
+    group_uid    TEXT NOT NULL,
+    therapist_id INTEGER NOT NULL REFERENCES therapists(id) ON DELETE CASCADE,
+    starts_at    INTEGER NOT NULL,
+    duration_min INTEGER NOT NULL DEFAULT 30,
+    title        TEXT NOT NULL DEFAULT 'Pause',
+    note         TEXT NOT NULL DEFAULT '',
+    created_at   INTEGER NOT NULL DEFAULT (unixepoch()),
+    updated_at   INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX idx_calendar_blocks_start ON calendar_blocks(starts_at, therapist_id);
+CREATE INDEX idx_calendar_blocks_group ON calendar_blocks(group_uid);
+`},
 }
 
 func migrate(db *sql.DB) error {

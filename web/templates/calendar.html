@@ -18,6 +18,14 @@
 
 <nav class="cal-nav" aria-label="Zeitraum">
   <a href="/kalender?tag={{$c.PrevDay}}&amp;ansicht={{$p.View}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}">← {{if eq $p.View "woche"}}Vorige Woche{{else}}Vortag{{end}}</a>
+  <form method="get" action="/kalender" class="cal-jump">
+    <input type="hidden" name="ansicht" value="{{$p.View}}">
+    {{if $p.Therapist}}<input type="hidden" name="behandler" value="{{$p.Therapist}}">{{end}}
+    {{if $p.Location}}<input type="hidden" name="ort" value="{{$p.Location}}">{{end}}
+    {{if $p.Mine}}<input type="hidden" name="meine" value="1">{{end}}
+    <input type="date" name="tag" value="{{$p.Day.Format "2006-01-02"}}" aria-label="Datum oder Woche wählen">
+    <button type="submit" class="secondary small">Springen</button>
+  </form>
   <strong>{{if eq $p.View "woche"}}{{$c.WeekLabel}}{{else}}{{day $p.Day}}{{end}}</strong>
   <a href="/kalender?tag={{$c.NextDay}}&amp;ansicht={{$p.View}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}">{{if eq $p.View "woche"}}Nächste Woche{{else}}Folgetag{{end}} →</a>
   <a href="/kalender?ansicht={{$p.View}}" class="secondary">Heute</a>
@@ -111,14 +119,22 @@
   <article class="cal-day{{if .Today}} today{{end}}">
     <h3>{{.Label}}</h3>
     {{range .Appts}}
-    <div class="cal-card{{if .Cancelled}} cancelled{{end}}">
+    <div class="cal-card{{if .Cancelled}} cancelled{{end}}{{if eq .Kind "block"}} blocked{{end}}">
+      {{if eq .Kind "block"}}
+      <a class="cal-card-body" href="/block/{{.ID}}">
+        <span class="cal-card-time">{{hm .Start}}–{{hm .End}}</span>
+        <strong>{{.Title}}</strong>
+        <span class="muted">Sperrzeit{{with .TherapistName}} · {{.}}{{end}}</span>
+      </a>
+      {{else}}
       <a class="cal-card-body" href="/kalender?tag={{ymd .Start}}&amp;ansicht=tag&amp;termin={{.ID}}">
         <span class="cal-card-time">{{hm .Start}}–{{hm .End}}</span>
         <strong>{{.PatientName}}</strong>
         <span class="muted">{{.Title}}{{with .TherapistName}} · {{.}}{{end}}</span>
       </a>
       <a class="cal-card-patient" href="/patient/{{.PatientID}}#termine" target="_blank" rel="noopener" title="Patientenakte von {{.PatientName}}">↗</a>
-      <a class="cal-card-delete" href="/kalender?tag={{ymd .Start}}&amp;termin={{.ID}}#loeschen" data-appt="{{.ID}}" data-tag="{{ymd .Start}}" title="Termin löschen">×</a>
+      {{end}}
+      <a class="cal-card-delete" href="{{if eq .Kind "block"}}/block/{{.ID}}#loeschen{{else}}/kalender?tag={{ymd .Start}}&amp;termin={{.ID}}#loeschen{{end}}" data-kind="{{.Kind}}" data-appt="{{.ID}}" data-tag="{{ymd .Start}}" title="{{if eq .Kind "block"}}Sperrzeit{{else}}Termin{{end}} löschen">×</a>
     </div>
     {{else}}<p class="muted small">frei</p>{{end}}
   </article>
@@ -139,5 +155,30 @@
     <button type="submit">Termine speichern</button>
   </form>
   {{else}}<p class="muted">Zuerst einen <a href="/patienten">Patienten anlegen</a>.</p>{{end}}
+</article>
+
+<article id="blocken">
+  <h2>Zeit blocken</h2>
+  <p class="muted">Pause, Fortbildung, Urlaub … – unabhängig von Patienten, für einen oder mehrere Behandler.</p>
+  {{with .BlockForm}}
+  {{if .Therapists}}
+  <form method="post" action="/kalender/block">
+    <div class="block-fields">
+      <label>Titel <input name="title" value="{{.Title}}" required></label>
+      <label>Datum <input type="date" name="date" value="{{.Today}}" required></label>
+      <label>Von <input type="time" name="time" value="{{.Time}}" step="300" required></label>
+      <label>Dauer (Min.) <input type="number" name="duration" value="{{.Duration}}" min="5" max="480" step="5"></label>
+      <label class="wide">Behandler
+        <select name="therapists" multiple size="{{len .Therapists}}" aria-label="Behandler">
+          {{range .Therapists}}<option value="{{.ID}}" selected>{{.Name}}</option>{{end}}
+        </select>
+      </label>
+      <label class="wide">Hinweis <input name="note" placeholder="optional"></label>
+    </div>
+    <p class="muted small">Mehrere Behandler mit Strg/Cmd auswählen. Vorausgewählt sind alle aktiven Behandler.</p>
+    <button type="submit">Sperrzeit speichern</button>
+  </form>
+  {{else}}<p class="muted">Zuerst einen <a href="/termine#behandler">Behandler anlegen</a>.</p>{{end}}
+  {{end}}
 </article>
 {{end}}

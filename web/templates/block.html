@@ -1,0 +1,37 @@
+{{define "title"}}Sperrzeit{{end}}
+{{define "content"}}
+{{$b := .B}}
+<nav aria-label="breadcrumb"><ul><li><a href="/kalender?tag={{ymd $b.Start}}">Kalender</a></li><li>{{day $b.Start}}</li></ul></nav>
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+<article>
+  <h2>Sperrzeit bearbeiten</h2>
+  <p class="muted">{{day $b.Start}}, {{hm $b.Start}}–{{hm $b.End}} · {{len .Group}} Behandler</p>
+  <form method="post" action="/block/{{$b.ID}}">
+    <div class="block-fields">
+      <label>Titel <input name="title" value="{{$b.Title}}" required></label>
+      <label>Datum <input type="date" name="date" value="{{ymd $b.Start}}" required></label>
+      <label>Von <input type="time" name="time" value="{{hm $b.Start}}" step="300" required></label>
+      <label>Dauer (Min.) <input type="number" name="duration" value="{{$b.Duration}}" min="5" max="480" step="5"></label>
+      <label class="wide">Behandler
+        <select name="therapists" multiple size="{{len .Therapists}}" aria-label="Behandler">
+          {{range .Therapists}}<option value="{{.ID}}"{{if index $.Selected .ID}} selected{{end}}>{{.Name}}{{if not .Active}} (inaktiv){{end}}</option>{{end}}
+        </select>
+      </label>
+      <label class="wide">Hinweis <input name="note" value="{{$b.Note}}" placeholder="optional"></label>
+    </div>
+    <p class="muted small">Mehrere Behandler mit Strg/Cmd auswählen.</p>
+    <div class="actions">
+      <button type="submit">Speichern</button>
+      <a role="button" class="secondary" href="/kalender?tag={{ymd $b.Start}}">Zurück zum Kalender</a>
+    </div>
+  </form>
+</article>
+<details class="danger" id="loeschen">
+  <summary>Sperrzeit löschen …</summary>
+  <form method="post" action="/block/{{$b.ID}}/loeschen">
+    <p>Die Sperrzeit wird für alle ausgewählten Behandler gelöscht.</p>
+    <button type="submit" class="danger">Endgültig löschen</button>
+  </form>
+</details>
+{{end}}

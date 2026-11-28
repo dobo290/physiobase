@@ -11,7 +11,8 @@
     if (!confirm("Diesen Termin wirklich löschen?")) return;
     const form = document.createElement("form");
     form.method = "post";
-    form.action = "/termin/" + del.dataset.appt + "/loeschen";
+    const kind = del.dataset.kind === "block" ? "block" : "termin";
+    form.action = "/" + kind + "/" + del.dataset.appt + "/loeschen";
     const add = (name, value) => {
       const input = document.createElement("input");
       input.type = "hidden";
@@ -134,7 +135,8 @@
     body.set("duration", String(newDuration));
     body.set("therapist", cols[newCol] || "0");
 
-    const url = "/termin/" + d.link.dataset.appt + "/verschieben";
+    const kind = d.link.dataset.kind === "block" ? "block" : "termin";
+    const url = "/" + kind + "/" + d.link.dataset.appt + "/verschieben";
     const post = (extra) => fetch(url, {
       method: "POST",
       // Ohne Content-Type schickt fetch text/plain – der Server parst dann kein Formular.

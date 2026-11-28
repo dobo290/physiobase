@@ -78,7 +78,7 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 	for _, p := range []string{
 		"index", "entry", "edit", "handouts", "handout", "login", "login_2fa", "patients", "patient", "befund", "compare", "summary", "appointments", "appointment", "settings",
 		"admin", "admin_users", "admin_user", "admin_symbols", "account", "setup", "patient_test", "test_history",
-		"calendar", "dashboard",
+		"calendar", "dashboard", "block",
 	} {
 		t, err := template.New("").Funcs(funcs).ParseFS(physiobase.TemplatesFS, "web/templates/layout.html", "web/templates/partials.html", "web/templates/"+p+".html")
 		if err != nil {
@@ -172,6 +172,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /zusammenfassung/{id}/senden", s.sendSummary)
 
 	mux.HandleFunc("GET /kalender", s.calendarPage)
+	mux.HandleFunc("POST /kalender/block", s.createBlock)
+	mux.HandleFunc("GET /block/{id}", s.blockEditor)
+	mux.HandleFunc("POST /block/{id}", s.saveBlock)
+	mux.HandleFunc("POST /block/{id}/loeschen", s.deleteBlock)
+	mux.HandleFunc("POST /block/{id}/verschieben", s.moveBlock)
 	mux.HandleFunc("GET /kalender/druck", s.printCalendar)
 	mux.HandleFunc("POST /termin/{id}/verschieben", s.moveAppointment)
 	mux.HandleFunc("GET /termine", s.listAppointments)

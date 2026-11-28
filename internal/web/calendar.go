@@ -175,6 +175,16 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	if err != nil {
 		return nil, err
 	}
+	blocks, err := s.st.CalendarBlocksBetween(ctx, v.From, v.To)
+	if err != nil {
+		return nil, err
+	}
+	// Termine und Sperrzeiten gemeinsam anzeigen.
+	all := make([]store.Appointment, 0, len(as)+len(blocks))
+	all = append(all, as...)
+	for _, b := range blocks {
+		all = append(all, blockAsAppointment(b))
+	}
 	// Ort-Filter: leerer Ort gilt als Praxisadresse.
 	locs, err := s.st.DistinctLocations(ctx, v.From, v.To)
 	if err != nil {
@@ -182,11 +192,12 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	}
 	v.Locations = locs
 	var filtered []store.Appointment
-	for _, a := range as {
+	for _, a := range all {
 		if p.Therapist > 0 && a.TherapistID != p.Therapist {
 			continue
 		}
-		if p.Location != "" && effectiveLocation(a.Location, s.address()) != p.Location {
+		// Sperrzeiten haben keinen Ort und bleiben beim Ortsfilter sichtbar.
+		if a.Kind != "block" && p.Location != "" && effectiveLocation(a.Location, s.address()) != p.Location {
 			continue
 		}
 		filtered = append(filtered, a)
@@ -203,7 +214,7 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	if v.View == "woche" {
 		v.buildWeek()
 	} else {
-		v.buildDay(as, filtered, p)
+		v.buildDay(all, filtered, p)
 	}
 	// Editor: ausgewählter Termin samt Konflikten
 	if p.Selected > 0 {
@@ -234,6 +245,15 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	v.Patients = patients
 	v.AF = s.apptForm(therapists)
 	return v, nil
+}
+
+// blockAsAppointment macht eine Sperrzeit für die gemeinsame Kalenderdarstellung
+// verwendbar (kein Patient, eigener Titel).
+func blockAsAppointment(b store.CalendarBlock) store.Appointment {
+	return store.Appointment{
+		ID: b.ID, Kind: "block", TherapistID: b.TherapistID, TherapistName: b.TherapistName,
+		Start: b.Start, Duration: b.Duration, Title: b.Title, Note: b.Note,
+	}
 }
 
 func effectiveLocation(loc, fallback string) string {
@@ -450,6 +470,20 @@ func (s *Server) appointmentConflicts(ctx context.Context, a store.Appointment) 
 				b.PatientName, hmOf(b.Start), hmOf(b.End()), withTherapist(b.TherapistName)))
 		}
 	}
+	// Sperrzeiten (Pause, Urlaub …) belegen die Spalte ebenfalls.
+	blocks, err := s.st.CalendarBlocksBetween(ctx, day, day.AddDate(0, 0, 1))
+	if err != nil {
+		return nil, err
+	}
+	for _, b := range blocks {
+		if a.Kind == "block" || a.Cancelled {
+			continue
+		}
+		if a.TherapistID > 0 && a.TherapistID == b.TherapistID &&
+			a.Start.Before(b.End()) && b.Start.Before(a.End()) {
+			add(fmt.Sprintf("Sperrzeit: %s, %s–%s", b.Title, hmOf(b.Start), hmOf(b.End())))
+		}
+	}
 	return out, nil
 }
 
@@ -476,7 +510,8 @@ func (s *Server) calendarPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, r, "calendar", http.StatusOK, map[string]any{
-		"Cal": v, "Error": r.URL.Query().Get("fehler"), "Saved": r.URL.Query().Get("gespeichert") == "1",
+		"Cal": v, "BlockForm": s.blockForm(v.Therapists, p.Day),
+		"Error": r.URL.Query().Get("fehler"), "Saved": r.URL.Query().Get("gespeichert") == "1",
 	})
 }
 
@@ -634,7 +669,11 @@ func calendarSVG(v *calView) template.HTML {
 	for _, c := range v.Columns {
 		for _, blk := range c.Blocks {
 			a := blk.A
+			isBlock := a.Kind == "block"
 			cls := "cal-block"
+			if isBlock {
+				cls += " cal-blocked"
+			}
 			if a.Cancelled {
 				cls += " cal-cancelled"
 			}
@@ -644,12 +683,15 @@ func calendarSVG(v *calView) template.HTML {
 			if blk.Lanes > 1 {
 				cls += " cal-split"
 			}
-			href := fmt.Sprintf("/kalender?tag=%s&amp;ansicht=tag&amp;termin=%d", v.Day.Format("2006-01-02"), a.ID)
-			if v.Filter.Therapist > 0 {
-				href += "&behandler=" + strconv.FormatInt(v.Filter.Therapist, 10)
+			href := fmt.Sprintf("/block/%d", a.ID)
+			if !isBlock {
+				href = fmt.Sprintf("/kalender?tag=%s&amp;ansicht=tag&amp;termin=%d", v.Day.Format("2006-01-02"), a.ID)
+				if v.Filter.Therapist > 0 {
+					href += "&behandler=" + strconv.FormatInt(v.Filter.Therapist, 10)
+				}
 			}
-			fmt.Fprintf(&b, `<a class="cal-link" href="%s" data-appt="%d" data-startmin="%d" data-duration="%d" data-therapist="%d" data-col="%d">`,
-				href, a.ID, a.Start.Hour()*60+a.Start.Minute(), a.Duration, a.TherapistID, c.TherapistID)
+			fmt.Fprintf(&b, `<a class="cal-link" href="%s" data-kind="%s" data-appt="%d" data-startmin="%d" data-duration="%d" data-therapist="%d" data-col="%d">`,
+				href, a.Kind, a.ID, a.Start.Hour()*60+a.Start.Minute(), a.Duration, a.TherapistID, c.TherapistID)
 			fmt.Fprintf(&b, `<g class="%s">`, cls)
 			fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4"/>`, blk.X, blk.Y, blk.W, blk.H)
 			// Text: Name (Nachname + Initial), Art, Behandler – je nach Höhe.
@@ -675,17 +717,25 @@ func calendarSVG(v *calView) template.HTML {
 			// Schnellzugriffe oben rechts, sichtbar beim Überfahren: Patientenakte und Löschen.
 			if blk.W >= 40 && blk.H >= 20 {
 				b.WriteString(`<g class="cal-actions">`)
-				fmt.Fprintf(&b, `<a class="cal-patient" href="/patient/%d#termine" target="_blank" rel="noopener">`, a.PatientID)
-				fmt.Fprintf(&b, `<title>Patientenakte von %s</title>`, html.EscapeString(a.PatientName))
-				fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="7"/>`, blk.X+blk.W-10, blk.Y+10)
-				fmt.Fprintf(&b, `<text x="%.1f" y="%.1f" text-anchor="middle">↗</text>`, blk.X+blk.W-10, blk.Y+13)
-				b.WriteString(`</a>`)
-				if blk.W >= 58 {
-					fmt.Fprintf(&b, `<a class="cal-delete" href="/kalender?tag=%s&amp;termin=%d#loeschen" data-appt="%d" data-tag="%s">`,
-						v.Day.Format("2006-01-02"), a.ID, a.ID, v.Day.Format("2006-01-02"))
-					fmt.Fprintf(&b, `<title>Termin löschen: %s, %s</title>`, html.EscapeString(a.PatientName), hmOf(a.Start))
-					fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="7"/>`, blk.X+blk.W-27, blk.Y+10)
-					fmt.Fprintf(&b, `<text x="%.1f" y="%.1f" text-anchor="middle">×</text>`, blk.X+blk.W-27, blk.Y+14)
+				right := blk.X + blk.W - 10
+				if !isBlock {
+					fmt.Fprintf(&b, `<a class="cal-patient" href="/patient/%d#termine" target="_blank" rel="noopener">`, a.PatientID)
+					fmt.Fprintf(&b, `<title>Patientenakte von %s</title>`, html.EscapeString(a.PatientName))
+					fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="7"/>`, right, blk.Y+10)
+					fmt.Fprintf(&b, `<text x="%.1f" y="%.1f" text-anchor="middle">↗</text>`, right, blk.Y+13)
+					b.WriteString(`</a>`)
+					right -= 17
+				}
+				if blk.W >= 58 || (isBlock && blk.W >= 40) {
+					fallback := fmt.Sprintf("/kalender?tag=%s&amp;termin=%d#loeschen", v.Day.Format("2006-01-02"), a.ID)
+					if isBlock {
+						fallback = fmt.Sprintf("/block/%d#loeschen", a.ID)
+					}
+					fmt.Fprintf(&b, `<a class="cal-delete" href="%s" data-kind="%s" data-appt="%d" data-tag="%s">`,
+						fallback, a.Kind, a.ID, v.Day.Format("2006-01-02"))
+					fmt.Fprintf(&b, `<title>%s löschen: %s, %s</title>`, blockWord(isBlock), html.EscapeString(apptName(a)), hmOf(a.Start))
+					fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="7"/>`, right, blk.Y+10)
+					fmt.Fprintf(&b, `<text x="%.1f" y="%.1f" text-anchor="middle">×</text>`, right, blk.Y+14)
 					b.WriteString(`</a>`)
 				}
 				b.WriteString(`</g>`)
@@ -699,6 +749,13 @@ func calendarSVG(v *calView) template.HTML {
 // blockLines wählt die Zeilen im Block passend zur Höhe. Die Uhrzeit steht
 // nicht mehr im Block – sie leuchtet beim Überfahren in der Zeitachse auf.
 func blockLines(a store.Appointment, h float64) []string {
+	if a.Kind == "block" {
+		lines := []string{a.Title}
+		if h >= 34 {
+			lines = append(lines, "Sperrzeit")
+		}
+		return lines
+	}
 	name := shortName(a.PatientName)
 	if name == "" {
 		name = a.Title
@@ -714,6 +771,22 @@ func blockLines(a store.Appointment, h float64) []string {
 		lines = append(lines, a.TherapistName)
 	}
 	return lines
+}
+
+// apptName ist der Patient (Termin) oder der Titel (Sperrzeit).
+func apptName(a store.Appointment) string {
+	if a.Kind == "block" {
+		return a.Title
+	}
+	return a.PatientName
+}
+
+// blockWord liefert das passende Wort für Titel und Meldungen.
+func blockWord(isBlock bool) string {
+	if isBlock {
+		return "Sperrzeit"
+	}
+	return "Termin"
 }
 
 // shortName kürzt "Vorname Nachname" auf "Nachname V.".
