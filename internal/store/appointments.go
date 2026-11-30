@@ -20,7 +20,8 @@ type Appointment struct {
 	UID                        string
 	Kind                       string // "termin" (Patient) oder "block" (Sperrzeit, kein Patient)
 	Start                      time.Time
-	Duration                   int // Minuten
+	Duration                   int // Minuten (bei AllDay: Tage * 1440)
+	AllDay                     bool
 	Title, Location, Note      string
 	Cancelled                  bool
 	Sequence                   int
@@ -28,7 +29,23 @@ type Appointment struct {
 	TherapistName, PatientName string
 }
 
-func (a Appointment) End() time.Time { return a.Start.Add(time.Duration(a.Duration) * time.Minute) }
+// End ist das exklusive Ende. Bei ganztägigen Einträgen wird über Kalendertage
+// gerechnet, damit die Zeitumstellung keine Rolle spielt.
+func (a Appointment) End() time.Time {
+	if a.AllDay {
+		return a.Start.AddDate(0, 0, a.AllDayDays())
+	}
+	return a.Start.Add(time.Duration(a.Duration) * time.Minute)
+}
+
+// AllDayDays ist die Anzahl der Kalendertage eines ganztägigen Eintrags (mind. 1).
+func (a Appointment) AllDayDays() int { return max(1, a.Duration/MinutesPerDay) }
+
+// LastDay ist der letzte Tag eines ganztägigen Eintrags (Ende exklusiv).
+func (a Appointment) LastDay() time.Time { return a.End().Add(-time.Minute) }
+
+// MinutesPerDay ist die Dauer eines ganztägigen Eintrags pro Tag.
+const MinutesPerDay = 24 * 60
 
 func randomToken(n int) string {
 	b := make([]byte, n)
@@ -71,14 +88,14 @@ func (s *Store) UpdateTherapist(ctx context.Context, t Therapist) error {
 // ---------- Termine ----------
 
 const apptSelect = `SELECT a.id, a.uid, a.patient_id, COALESCE(a.therapist_id, 0), a.starts_at, a.duration_min, a.title,
-	a.location, a.note, a.cancelled, a.sequence, a.updated_at, COALESCE(t.name, ''), p.name
+	a.location, a.note, a.cancelled, a.sequence, a.updated_at, COALESCE(t.name, ''), p.name, a.all_day
 	FROM appointments a JOIN patients p ON p.id = a.patient_id LEFT JOIN therapists t ON t.id = a.therapist_id`
 
 func scanAppt(sc scanner) (Appointment, error) {
 	var a Appointment
 	var start, upd int64
 	err := sc.Scan(&a.ID, &a.UID, &a.PatientID, &a.TherapistID, &start, &a.Duration, &a.Title, &a.Location, &a.Note,
-		&a.Cancelled, &a.Sequence, &upd, &a.TherapistName, &a.PatientName)
+		&a.Cancelled, &a.Sequence, &upd, &a.TherapistName, &a.PatientName, &a.AllDay)
 	a.Start, a.Updated = time.Unix(start, 0), time.Unix(upd, 0)
 	a.Kind = "termin"
 	return a, err
@@ -107,13 +124,16 @@ func (s *Store) PatientAppointments(ctx context.Context, pid int64, from time.Ti
 	if !from.IsZero() {
 		since = from.Unix()
 	}
-	return s.appts(ctx, `WHERE a.patient_id = ? AND a.starts_at >= ? ORDER BY a.starts_at`, pid, since)
+	return s.appts(ctx, `WHERE a.patient_id = ? AND a.starts_at + a.duration_min * 60 > ? ORDER BY a.starts_at`, pid, since)
 }
 
 // AppointmentsBetween für die Praxisübersicht, optional nach Behandler gefiltert.
+// Geliefert wird alles, was den Zeitraum berührt – wichtig für mehrtägige
+// ganztägige Einträge (Urlaub, Reha …).
 func (s *Store) AppointmentsBetween(ctx context.Context, from, to time.Time, therapistID int64) ([]Appointment, error) {
-	return s.appts(ctx, `WHERE a.starts_at >= ? AND a.starts_at < ? AND (? = 0 OR a.therapist_id = ?) ORDER BY a.starts_at`,
-		from.Unix(), to.Unix(), therapistID, therapistID)
+	return s.appts(ctx, `WHERE a.starts_at < ? AND a.starts_at + a.duration_min * 60 > ? AND (? = 0 OR a.therapist_id = ?)
+		ORDER BY a.starts_at`,
+		to.Unix(), from.Unix(), therapistID, therapistID)
 }
 
 // NextAppointment nach einem Zeitpunkt (nicht abgesagt).
@@ -144,8 +164,8 @@ func nullID(id int64) any {
 }
 
 func (s *Store) CreateAppointment(ctx context.Context, a Appointment) (int64, error) {
-	res, err := s.db.ExecContext(ctx, `INSERT INTO appointments (uid, patient_id, therapist_id, starts_at, duration_min, title, location, note)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, randomToken(16), a.PatientID, nullID(a.TherapistID), a.Start.Unix(), a.Duration, a.Title, a.Location, a.Note)
+	res, err := s.db.ExecContext(ctx, `INSERT INTO appointments (uid, patient_id, therapist_id, starts_at, duration_min, title, location, note, all_day)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, randomToken(16), a.PatientID, nullID(a.TherapistID), a.Start.Unix(), a.Duration, a.Title, a.Location, a.Note, a.AllDay)
 	if err != nil {
 		return 0, err
 	}
@@ -155,8 +175,8 @@ func (s *Store) CreateAppointment(ctx context.Context, a Appointment) (int64, er
 // UpdateAppointment erhöht sequence, damit Kalender-Apps die Änderung übernehmen.
 func (s *Store) UpdateAppointment(ctx context.Context, a Appointment) error {
 	res, err := s.db.ExecContext(ctx, `UPDATE appointments SET therapist_id=?, starts_at=?, duration_min=?, title=?, location=?, note=?,
-		cancelled=?, sequence=sequence+1, updated_at=unixepoch() WHERE id=?`,
-		nullID(a.TherapistID), a.Start.Unix(), a.Duration, a.Title, a.Location, a.Note, a.Cancelled, a.ID)
+		cancelled=?, all_day=?, sequence=sequence+1, updated_at=unixepoch() WHERE id=?`,
+		nullID(a.TherapistID), a.Start.Unix(), a.Duration, a.Title, a.Location, a.Note, a.Cancelled, a.AllDay, a.ID)
 	if err != nil {
 		return err
 	}

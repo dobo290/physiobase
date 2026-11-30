@@ -49,3 +49,20 @@ func TestCalendar(t *testing.T) {
 		t.Error("nackte LF-Zeilenenden")
 	}
 }
+
+func TestAllDayEvent(t *testing.T) {
+	day := time.Date(2026, 3, 2, 0, 0, 0, 0, time.Local)
+	cal := Calendar{Name: "Test", ProdID: "-//Test//DE", Events: []Event{{
+		UID: "a@test", Start: day, End: day.AddDate(0, 0, 3), Stamp: day,
+		Summary: "Reha", AllDay: true,
+	}}}
+	out := string(cal.Bytes())
+	for _, want := range []string{"DTSTART;VALUE=DATE:20260302", "DTEND;VALUE=DATE:20260305"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("iCal ohne %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "DTSTART:") {
+		t.Error("ganztägiger Termin wurde mit Zeitstempel geschrieben")
+	}
+}

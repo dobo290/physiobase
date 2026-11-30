@@ -14,6 +14,8 @@ type Event struct {
 	Summary, Description, Location string
 	Sequence                       int
 	Cancelled                      bool
+	// AllDay: DTSTART/DTEND als reine Datumswerte (RFC 5545 3.8.2.2), End exklusiv.
+	AllDay bool
 }
 
 type Calendar struct {
@@ -66,8 +68,13 @@ func (c Calendar) Bytes() []byte {
 		w("BEGIN:VEVENT")
 		w("UID:" + e.UID)
 		w("DTSTAMP:" + utc(e.Stamp))
-		w("DTSTART:" + utc(e.Start))
-		w("DTEND:" + utc(e.End))
+		if e.AllDay {
+			w("DTSTART;VALUE=DATE:" + e.Start.Format("20060102"))
+			w("DTEND;VALUE=DATE:" + e.End.Format("20060102"))
+		} else {
+			w("DTSTART:" + utc(e.Start))
+			w("DTEND:" + utc(e.End))
+		}
 		w("SEQUENCE:" + itoa(e.Sequence))
 		w("SUMMARY:" + Escape(e.Summary))
 		if e.Location != "" {

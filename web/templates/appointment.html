@@ -16,8 +16,12 @@
     <input type="hidden" name="back" value="{{.Back}}">
     <div class="appt-fields">
       <label>Datum <input type="date" name="date" value="{{ymd $a.Start}}" required></label>
-      <label>Uhrzeit <input type="time" name="time" value="{{hm $a.Start}}" step="300" required></label>
-      <label>Dauer (Min.) <input type="number" name="duration" value="{{$a.Duration}}" min="5" max="480" step="5"></label>
+      <span data-when="allday" class="when-row"><label>Bis <input type="date" name="date_to" value="{{ymd $a.LastDay}}"></label></span>
+      <label class="consent wide"><input type="checkbox" name="allday" value="1" data-allday-toggle{{if $a.AllDay}} checked{{end}}> ganztägig (Urlaub, Reha …) – „Bis“ ist einschließlich</label>
+      <span data-when="timed" class="wide when-row">
+        <label>Uhrzeit <input type="time" name="time" value="{{hm $a.Start}}" step="300"></label>
+        <label>Dauer (Min.) <input type="number" name="duration" value="{{$a.Duration}}" min="5" max="480" step="5"></label>
+      </span>
       <label>Behandler
         <select name="therapist"><option value="0">—</option>
           {{range .Therapists}}{{if or .Active (eq .ID $a.TherapistID)}}<option value="{{.ID}}"{{if eq .ID $a.TherapistID}} selected{{end}}>{{.Name}}</option>{{end}}{{end}}

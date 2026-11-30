@@ -494,6 +494,15 @@ product and code-quality items.
 
 ## Done
 
+- [x] ~~**All-day and multi-day calendar entries, plus free notes** - appointments and
+      blocked times can be marked as all-day with an inclusive date range ("until"
+      counts), stored as midnight of the first day plus days * 1440 minutes, so the
+      daylight saving change never shifts the range. All-day entries appear as a band
+      above the time grid (day view), as cards in the week view and in the day print,
+      and a timed appointment inside one is flagged as a conflict. New: free calendar
+      notes (no patient, no block) for reminders such as "order the prescription",
+      optionally bound to a therapist. Patient calendar feeds export all-day
+      appointments as DATE values. Migration 15 (0.20.0)~~
 - [x] ~~**Date of birth as a real date** - the field accepts a date, a year or an
       age; the value is stored as an ISO date plus its precision (day, month, year,
       or age derived from a birth year), shown by one `dobLabel` helper on screen and

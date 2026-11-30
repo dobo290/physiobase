@@ -22,11 +22,11 @@
   <tbody>
   {{range .Cal.Appts}}
     <tr{{if .Cancelled}} class="cancelled"{{end}}>
-      <td class="nowrap">{{hm .Start}}–{{hm .End}}</td>
+      <td class="nowrap">{{if .AllDay}}ganztägig{{if gt .AllDayDays 1}}<br>{{date .Start}}–{{date .LastDay}}{{end}}{{else}}{{hm .Start}}–{{hm .End}}{{end}}</td>
       <td>{{.TherapistName}}</td>
-      <td>{{if eq .Kind "block"}}—{{else}}{{.PatientName}}{{end}}</td>
-      <td>{{if eq .Kind "block"}}<strong>Sperrzeit: {{.Title}}</strong>{{else}}{{.Title}}{{if .Cancelled}} – <strong>abgesagt</strong>{{end}}{{end}}</td>
-      <td>{{.Location}}</td>
+      <td>{{if eq .Kind "termin"}}{{.PatientName}}{{else}}—{{end}}</td>
+      <td>{{if eq .Kind "block"}}<strong>Sperrzeit: {{.Title}}</strong>{{else if eq .Kind "notiz"}}<strong>Notiz: {{.Title}}</strong>{{else}}{{.Title}}{{if .Cancelled}} – <strong>abgesagt</strong>{{end}}{{end}}</td>
+      <td>{{if eq .Kind "termin"}}{{.Location}}{{end}}</td>
       <td>{{.Note}}</td>
     </tr>
   {{end}}

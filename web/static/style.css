@@ -474,6 +474,9 @@ body.sidebar-collapsed .sidebar-toggle-form button { justify-content: center; }
 .calwrap { overflow-x: auto; max-width: 1300px; margin-inline: auto; border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius); background: var(--pico-card-background-color); }
 .cal-svg { display: block; width: 100%; min-width: 620px; height: auto; }
 .cal-svg text { font-family: var(--pico-font-family); }
+/* Langdruck auf Touchgeräten öffnet das eigene Menü statt der Safari-Auswahl. */
+.cal-svg, .cal-week { -webkit-touch-callout: none; }
+.cal-svg { -webkit-user-select: none; user-select: none; }
 .cal-svg .cal-line { stroke: var(--pico-muted-border-color); stroke-width: .6; }
 .cal-svg .cal-hour { stroke: var(--pico-muted-border-color); stroke-width: 1; }
 .cal-svg .cal-time { font-size: 11px; fill: var(--pico-muted-color); }
@@ -538,3 +541,18 @@ body.sidebar-collapsed .sidebar-toggle-form button { justify-content: center; }
 .cal-card-delete { position: absolute; top: .15rem; right: 1.6rem; padding: .1rem .25rem; border-radius: .25rem; text-decoration: none; font-size: .95em; line-height: 1; color: var(--pico-muted-color); }
 .cal-card-delete:hover, .cal-card-delete:focus-visible { background: var(--pico-card-background-color); color: var(--pico-del-color); }
 .cal-card .cal-card-time { color: var(--pico-muted-color); font-size: .85em; }
+
+/* Ganztägige Einträge: Band über dem Zeitraster */
+.cal-band rect { fill: var(--pico-secondary-background, #d8e2ef); stroke: var(--pico-secondary, #7f8ea3); stroke-width: 1; }
+.cal-band-blocked rect { fill: #e6e0f5; stroke: #7c6bb0; }
+.cal-band-note rect { fill: #fff3d6; stroke: #b08948; }
+.cal-bandtext { font-size: 11px; fill: var(--pico-color, #1c1c1c); }
+.cal-band .cal-bandtext { pointer-events: none; }
+.cal-card.allday { border-left: 3px solid var(--pico-secondary, #7f8ea3); }
+.cal-card.allday.blocked { border-left-color: #7c6bb0; }
+.cal-card.allday.note { border-left-color: #b08948; }
+/* Ganztägig: Uhrzeit/Dauer ausblenden, solange das Häkchen gesetzt ist – reines CSS,
+   damit die Formulare auch ohne JavaScript funktionieren. */
+.when-row { display: contents; }
+form:has([data-allday-toggle]:checked) [data-when="timed"] { display: none; }
+form:not(:has([data-allday-toggle]:checked)) [data-when="allday"] { display: none; }

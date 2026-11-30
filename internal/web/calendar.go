@@ -57,13 +57,20 @@ type calColumn struct {
 	Count       int
 }
 
+// calBand ist ein ganztägiger Eintrag als Band über dem Zeitraster.
+type calBand struct {
+	A          store.Appointment
+	X, Y, W, H float64
+}
+
 // calDay ist ein Tag in der Wochenansicht.
 type calDay struct {
 	Day     time.Time
 	Label   string
 	Today   bool
-	Appts   []store.Appointment
-	Columns []calColumn // nur in der Tagesansicht gefüllt
+	Appts   []store.Appointment // nur Termine mit Uhrzeit
+	AllDay  []store.Appointment // ganztägige Einträge, die diesen Tag berühren
+	Columns []calColumn         // nur in der Tagesansicht gefüllt
 }
 
 // calView ist alles, was die Vorlage zum Zeichnen braucht.
@@ -78,6 +85,8 @@ type calView struct {
 	Height     float64
 	Columns    []calColumn
 	Days       []calDay
+	AllDay     []calBand
+	HeaderH    float64
 	Appts      []store.Appointment
 	Therapists []store.Therapist
 	Filter     calParams
@@ -180,11 +189,18 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	if err != nil {
 		return nil, err
 	}
-	// Termine und Sperrzeiten gemeinsam anzeigen.
-	all := make([]store.Appointment, 0, len(as)+len(blocks))
+	notes, err := s.st.NotesBetween(ctx, v.From, v.To)
+	if err != nil {
+		return nil, err
+	}
+	// Termine, Sperrzeiten und Notizen gemeinsam anzeigen.
+	all := make([]store.Appointment, 0, len(as)+len(blocks)+len(notes))
 	all = append(all, as...)
 	for _, b := range blocks {
 		all = append(all, blockAsAppointment(b))
+	}
+	for _, n := range notes {
+		all = append(all, noteAsAppointment(n))
 	}
 	// Ort-Filter: leerer Ort gilt als Praxisadresse.
 	locs, err := s.st.DistinctLocations(ctx, v.From, v.To)
@@ -197,11 +213,26 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 		if p.Therapist > 0 && a.TherapistID != p.Therapist {
 			continue
 		}
-		// Sperrzeiten haben keinen Ort und bleiben beim Ortsfilter sichtbar.
-		if a.Kind != "block" && p.Location != "" && effectiveLocation(a.Location, s.address()) != p.Location {
+		// Sperrzeiten und Notizen haben keinen Ort und bleiben beim Ortsfilter sichtbar.
+		if a.Kind == "termin" && p.Location != "" && effectiveLocation(a.Location, s.address()) != p.Location {
+			continue
+		}
+		// Notizen ohne Behandler gelten für alle Spalten.
+		if p.Therapist > 0 && a.Kind == "notiz" && a.TherapistID == 0 {
+			filtered = append(filtered, a)
 			continue
 		}
 		filtered = append(filtered, a)
+	}
+	// Ganztägige Einträge kommen als Band über das Zeitraster, der Rest in die Spalten.
+	timed := make([]store.Appointment, 0, len(filtered))
+	var allDay []store.Appointment
+	for _, a := range filtered {
+		if a.AllDay {
+			allDay = append(allDay, a)
+			continue
+		}
+		timed = append(timed, a)
 	}
 	v.Appts = filtered
 	v.Empty = len(filtered) == 0
@@ -215,7 +246,8 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	if v.View == "woche" {
 		v.buildWeek()
 	} else {
-		v.buildDay(all, filtered, p)
+		v.buildDay(all, timed, p)
+		v.buildBands(allDay)
 	}
 	// Editor: ausgewählter Termin samt Konflikten
 	if p.Selected > 0 {
@@ -254,7 +286,7 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 func blockAsAppointment(b store.CalendarBlock) store.Appointment {
 	return store.Appointment{
 		ID: b.ID, Kind: "block", TherapistID: b.TherapistID, TherapistName: b.TherapistName,
-		Start: b.Start, Duration: b.Duration, Title: b.Title, Note: b.Note,
+		Start: b.Start, Duration: b.Duration, AllDay: b.AllDay, Title: b.Title, Note: b.Note,
 	}
 }
 
@@ -269,6 +301,9 @@ func effectiveLocation(loc, fallback string) string {
 func (v *calView) buildDay(all, filtered []store.Appointment, p calParams) {
 	// Zeitraum an die Termine anpassen, damit nichts abgeschnitten wird.
 	for _, a := range all {
+		if a.AllDay {
+			continue // steht als Band oben, nicht im Zeitraster
+		}
 		if m := a.Start.Hour()*60 + a.Start.Minute(); m < v.StartMin {
 			v.StartMin = m
 		}
@@ -278,7 +313,8 @@ func (v *calView) buildDay(all, filtered []store.Appointment, p calParams) {
 	}
 	v.StartMin = max(0, v.StartMin/5*5)
 	v.EndMin = min(24*60, (v.EndMin+4)/5*5)
-	v.Height = calHeader + float64(v.EndMin-v.StartMin)*calPxPerMin + calBottom
+	v.HeaderH = calHeader // wird in buildBands um die Bänder erhöht
+	v.Height = v.HeaderH + float64(v.EndMin-v.StartMin)*calPxPerMin + calBottom
 
 	// Spalten: alle aktiven Behandler plus Behandler, die an diesem Tag Termine haben.
 	type col struct {
@@ -356,7 +392,7 @@ func (v *calView) layoutColumn(as []store.Appointment, x, w float64) []calBlock 
 	for _, a := range as {
 		startMin := a.Start.Hour()*60 + a.Start.Minute()
 		dur := max(a.Duration, 5)
-		y := calHeader + float64(startMin-v.StartMin)*calPxPerMin
+		y := v.HeaderH + float64(startMin-v.StartMin)*calPxPerMin
 		h := float64(dur) * calPxPerMin
 		blocks = append(blocks, calBlock{A: a, X: x + 2, Y: y, W: w - 4, H: max(h, 10)})
 	}
@@ -408,11 +444,48 @@ func (v *calView) buildWeek() {
 		d := v.Day.AddDate(0, 0, i)
 		cd := calDay{Day: d, Label: dayLabel(d), Today: startOfDay(d).Equal(startOfDay(time.Now()))}
 		for _, a := range v.Appts {
+			if a.AllDay {
+				if !a.Start.After(startOfDay(d).AddDate(0, 0, 1)) && a.End().After(startOfDay(d)) {
+					cd.AllDay = append(cd.AllDay, a)
+				}
+				continue
+			}
 			if startOfDay(a.Start).Equal(d) {
 				cd.Appts = append(cd.Appts, a)
 			}
 		}
 		v.Days = append(v.Days, cd)
+	}
+}
+
+// bandH ist die Höhe einer Ganztags-Zeile im Kopf des Tagesplans.
+const bandH = 20.0
+
+// buildBands legt ganztägige Einträge als Bänder über das Zeitraster und schiebt
+// das Raster entsprechend nach unten.
+func (v *calView) buildBands(allDay []store.Appointment) {
+	sort.SliceStable(allDay, func(i, j int) bool {
+		if allDay[i].Start.Equal(allDay[j].Start) {
+			return allDay[i].Title < allDay[j].Title
+		}
+		return allDay[i].Start.Before(allDay[j].Start)
+	})
+	x := calGutter + 2
+	w := v.Width - calGutter - 6
+	for i, a := range allDay {
+		v.AllDay = append(v.AllDay, calBand{
+			A: a, X: x, Y: calHeader + float64(i)*bandH, W: w, H: bandH - 3,
+		})
+	}
+	v.HeaderH = calHeader + float64(len(allDay))*bandH
+	v.Height = v.HeaderH + float64(v.EndMin-v.StartMin)*calPxPerMin + calBottom
+}
+
+// noteAsAppointment macht eine Notiz für die gemeinsame Kalenderdarstellung nutzbar.
+func noteAsAppointment(n store.CalendarNote) store.Appointment {
+	return store.Appointment{
+		ID: n.ID, Kind: "notiz", TherapistID: n.TherapistID, TherapistName: n.TherapistName,
+		Start: n.Start, Duration: n.Duration, AllDay: n.AllDay, Title: n.Title, Note: n.Note,
 	}
 }
 
@@ -444,8 +517,14 @@ func (v *calView) markConflicts() {
 // appointmentConflicts prüft einen Termin gegen alle anderen am selben Tag:
 // Überschneidung im selben Behandler und Doppelbelegung eines Patienten.
 func (s *Server) appointmentConflicts(ctx context.Context, a store.Appointment) ([]string, error) {
+	// Fenster über alle Tage, die der Termin berührt (wichtig für ganztägige
+	// Einträge über mehrere Tage).
 	day := startOfDay(a.Start)
-	as, err := s.st.AppointmentsBetween(ctx, day, day.AddDate(0, 0, 1), 0)
+	end := day.AddDate(0, 0, 1)
+	if last := startOfDay(a.End().Add(-time.Minute)); last.After(day) {
+		end = last.AddDate(0, 0, 1)
+	}
+	as, err := s.st.AppointmentsBetween(ctx, day, end, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -465,15 +544,16 @@ func (s *Server) appointmentConflicts(ctx context.Context, a store.Appointment) 
 			continue
 		}
 		if a.TherapistID > 0 && a.TherapistID == b.TherapistID {
-			add(fmt.Sprintf("Überschneidung mit %s, %s–%s (%s)", b.PatientName, hmOf(b.Start), hmOf(b.End()), b.Title))
+			add(fmt.Sprintf("Überschneidung mit %s, %s (%s)", b.PatientName,
+				spanLabel(b.Start, b.Duration, b.AllDay), b.Title))
 		}
 		if a.PatientID == b.PatientID {
-			add(fmt.Sprintf("%s hat zur gleichen Zeit schon einen Termin: %s–%s%s",
-				b.PatientName, hmOf(b.Start), hmOf(b.End()), withTherapist(b.TherapistName)))
+			add(fmt.Sprintf("%s hat zur gleichen Zeit schon einen Termin: %s%s",
+				b.PatientName, spanLabel(b.Start, b.Duration, b.AllDay), withTherapist(b.TherapistName)))
 		}
 	}
 	// Sperrzeiten (Pause, Urlaub …) belegen die Spalte ebenfalls.
-	blocks, err := s.st.CalendarBlocksBetween(ctx, day, day.AddDate(0, 0, 1))
+	blocks, err := s.st.CalendarBlocksBetween(ctx, day, end)
 	if err != nil {
 		return nil, err
 	}
@@ -483,7 +563,7 @@ func (s *Server) appointmentConflicts(ctx context.Context, a store.Appointment) 
 		}
 		if a.TherapistID > 0 && a.TherapistID == b.TherapistID &&
 			a.Start.Before(b.End()) && b.Start.Before(a.End()) {
-			add(fmt.Sprintf("Sperrzeit: %s, %s–%s", b.Title, hmOf(b.Start), hmOf(b.End())))
+			add(fmt.Sprintf("Sperrzeit: %s, %s", b.Title, spanLabel(b.Start, b.Duration, b.AllDay)))
 		}
 	}
 	return out, nil
@@ -513,7 +593,8 @@ func (s *Server) calendarPage(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, r, "calendar", http.StatusOK, map[string]any{
 		"Cal": v, "BlockForm": s.blockForm(v.Therapists, p.Day),
-		"Error": r.URL.Query().Get("fehler"), "Saved": r.URL.Query().Get("gespeichert") == "1",
+		"NoteForm": s.noteForm(v.Therapists, p.Day),
+		"Error":    r.URL.Query().Get("fehler"), "Saved": r.URL.Query().Get("gespeichert") == "1",
 	})
 }
 
@@ -542,24 +623,56 @@ func (s *Server) moveAppointment(w http.ResponseWriter, r *http.Request) {
 		redirect(w, r, "/kalender?tag=%s&termin=%d&fehler=%s", startOfDay(a.Start).Format("2006-01-02"), id, urlPathEscape(msg))
 	}
 	// Schnellknöpfe (ohne JavaScript): Verschiebung oder Daueränderung als Delta.
-	if d, err := strconv.Atoi(formText(r, "delta_min")); err == nil && d != 0 {
-		a.Start = a.Start.Add(time.Duration(d) * time.Minute)
-	} else {
-		start, err := time.ParseInLocation("2006-01-02 15:04", formText(r, "date")+" "+formText(r, "time"), time.Local)
-		if err != nil {
-			if wantsJSON(r) {
-				writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "Datum oder Uhrzeit ungültig"})
+	if a.AllDay {
+		// Ganztägige Termine werden tageweise geschoben und bleiben auf Mitternacht.
+		day := startOfDay(a.Start)
+		switch d, err := strconv.Atoi(formText(r, "delta_min")); {
+		case err == nil && d != 0:
+			step := d / store.MinutesPerDay
+			if step == 0 {
+				step = 1
+			}
+			day = day.AddDate(0, 0, step)
+		case formText(r, "delta_days") != "":
+			if n, err := strconv.Atoi(formText(r, "delta_days")); err == nil && n != 0 {
+				day = day.AddDate(0, 0, n)
+			}
+		case formText(r, "date") != "":
+			parsed, err := time.ParseInLocation("2006-01-02", formText(r, "date"), time.Local)
+			if err != nil {
+				if wantsJSON(r) {
+					writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "Datum ungültig"})
+					return
+				}
+				back("Datum ist ungültig.")
 				return
 			}
-			back("Datum oder Uhrzeit ist ungültig.")
-			return
+			day = parsed
 		}
-		a.Start = start
-	}
-	if d, err := strconv.Atoi(formText(r, "delta_dur")); err == nil && d != 0 {
-		a.Duration = max(5, min(480, a.Duration+d))
-	} else if dur, err := strconv.Atoi(formText(r, "duration")); err == nil && dur >= 5 && dur <= 480 {
-		a.Duration = dur
+		a.Start = day
+		if n, err := strconv.Atoi(formText(r, "delta_days_dur")); err == nil && n != 0 {
+			a.Duration = max(store.MinutesPerDay, a.Duration+n*store.MinutesPerDay)
+		}
+	} else {
+		if d, err := strconv.Atoi(formText(r, "delta_min")); err == nil && d != 0 {
+			a.Start = a.Start.Add(time.Duration(d) * time.Minute)
+		} else {
+			start, err := time.ParseInLocation("2006-01-02 15:04", formText(r, "date")+" "+formText(r, "time"), time.Local)
+			if err != nil {
+				if wantsJSON(r) {
+					writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "Datum oder Uhrzeit ungültig"})
+					return
+				}
+				back("Datum oder Uhrzeit ist ungültig.")
+				return
+			}
+			a.Start = start
+		}
+		if d, err := strconv.Atoi(formText(r, "delta_dur")); err == nil && d != 0 {
+			a.Duration = max(5, min(480, a.Duration+d))
+		} else if dur, err := strconv.Atoi(formText(r, "duration")); err == nil && dur >= 5 && dur <= 480 {
+			a.Duration = dur
+		}
 	}
 	if formText(r, "therapist") != "" {
 		if tid, ok := formID(r, "therapist"); ok {
@@ -635,11 +748,11 @@ func calendarSVG(v *calView) template.HTML {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, `<svg class="cal-svg" viewBox="0 0 %.0f %.0f" role="img" aria-label="Tagesplan" data-cal-day="%s" data-cal-grid="%d" data-cal-startmin="%d" data-cal-pxmin="%.2f" data-cal-gutter="%.0f" data-cal-header="%.0f" data-cal-width="%.0f" data-cal-therapists="%s">`,
-		v.Width, v.Height, v.Day.Format("2006-01-02"), v.Grid, v.StartMin, calPxPerMin, calGutter, calHeader, v.Width, therapistIDs(v))
+		v.Width, v.Height, v.Day.Format("2006-01-02"), v.Grid, v.StartMin, calPxPerMin, calGutter, v.HeaderH, v.Width, therapistIDs(v))
 
 	// Zeitachse: Linien im eingestellten Raster, Beschriftung im 20-Minuten-Takt.
 	for m := v.StartMin; m <= v.EndMin; m += v.Grid {
-		y := calHeader + float64(m-v.StartMin)*calPxPerMin
+		y := v.HeaderH + float64(m-v.StartMin)*calPxPerMin
 		hour := m%60 == 0
 		cls := "cal-line"
 		if hour {
@@ -654,17 +767,59 @@ func calendarSVG(v *calView) template.HTML {
 	for _, c := range v.Columns {
 		fmt.Fprintf(&b, `<text class="cal-colhead" x="%.1f" y="%.0f" text-anchor="middle">%s</text>`,
 			c.X+c.W/2, calHeader-14, html.EscapeString(c.Name))
-		fmt.Fprintf(&b, `<line class="cal-colsep" x1="%.1f" y1="%.0f" x2="%.1f" y2="%.0f"/>`, c.X, calHeader, c.X, v.Height-calBottom)
+		fmt.Fprintf(&b, `<line class="cal-colsep" x1="%.1f" y1="%.0f" x2="%.1f" y2="%.0f"/>`, c.X, v.HeaderH, c.X, v.Height-calBottom)
 	}
-	fmt.Fprintf(&b, `<line class="cal-colsep" x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f"/>`, v.Width-2, calHeader, v.Width-2, v.Height-calBottom)
+	fmt.Fprintf(&b, `<line class="cal-colsep" x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f"/>`, v.Width-2, v.HeaderH, v.Width-2, v.Height-calBottom)
 
 	// Jetzt-Linie
 	if now := time.Now(); startOfDay(now).Equal(v.Day) {
 		m := now.Hour()*60 + now.Minute()
 		if m >= v.StartMin && m <= v.EndMin {
-			y := calHeader + float64(m-v.StartMin)*calPxPerMin
+			y := v.HeaderH + float64(m-v.StartMin)*calPxPerMin
 			fmt.Fprintf(&b, `<line class="cal-now" x1="%.0f" y1="%.1f" x2="%.0f" y2="%.1f"/>`, calGutter, y, v.Width, y)
 		}
+	}
+
+	// Ganztägige Bänder (Urlaub, Reha, Notizen …)
+	for _, bd := range v.AllDay {
+		a := bd.A
+		cls := "cal-band"
+		switch a.Kind {
+		case "block":
+			cls += " cal-band-blocked"
+		case "notiz":
+			cls += " cal-band-note"
+		}
+		if a.Cancelled {
+			cls += " cal-cancelled"
+		}
+		href := fmt.Sprintf("/kalender?tag=%s&amp;ansicht=tag&amp;termin=%d", v.Day.Format("2006-01-02"), a.ID)
+		switch a.Kind {
+		case "block":
+			href = fmt.Sprintf("/block/%d", a.ID)
+		case "notiz":
+			href = fmt.Sprintf("/notiz/%d", a.ID)
+		}
+		label := a.Title
+		if a.Kind == "termin" && a.PatientName != "" {
+			label = a.PatientName + " · " + a.Title
+		}
+		if a.Kind == "block" && a.TherapistName != "" {
+			label += " · " + a.TherapistName
+		}
+		if a.Kind == "notiz" && a.TherapistName != "" {
+			label += " · " + a.TherapistName
+		}
+		if d := allDaySpanLabel(a); d != "" {
+			label += " · " + d
+		}
+		fmt.Fprintf(&b, `<a class="cal-link" href="%s" data-kind="%s" data-appt="%d" data-tag="%s" data-who="%s" data-allday="1">`,
+			href, a.Kind, a.ID, v.Day.Format("2006-01-02"), html.EscapeString(a.TherapistName))
+		fmt.Fprintf(&b, `<g class="%s">`, cls)
+		fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4"/>`, bd.X, bd.Y, bd.W, bd.H)
+		fmt.Fprintf(&b, `<text class="cal-bandtext" x="%.1f" y="%.1f">%s</text>`,
+			bd.X+6, bd.Y+bd.H-4, html.EscapeString(label))
+		b.WriteString(`</g></a>`)
 	}
 
 	// Blöcke

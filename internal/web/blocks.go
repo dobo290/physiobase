@@ -14,13 +14,9 @@ import (
 
 // parseBlock liest Datum, Uhrzeit, Dauer, Text und die ausgewählten Behandler.
 func parseBlock(r *http.Request) (store.CalendarBlock, []int64, error) {
-	start, err := time.ParseInLocation("2006-01-02 15:04", formText(r, "date")+" "+formText(r, "time"), time.Local)
+	start, dur, allDay, err := parseWhen(r, "", 30)
 	if err != nil {
-		return store.CalendarBlock{}, nil, errors.New("Datum oder Uhrzeit fehlt bzw. ist ungültig") //nolint:staticcheck // ST1005: Meldung wird direkt angezeigt
-	}
-	dur, _ := strconv.Atoi(formText(r, "duration"))
-	if dur < 5 || dur > 480 {
-		dur = 30
+		return store.CalendarBlock{}, nil, err
 	}
 	title := formText(r, "title")
 	if title == "" {
@@ -32,20 +28,21 @@ func parseBlock(r *http.Request) (store.CalendarBlock, []int64, error) {
 			ids = append(ids, id)
 		}
 	}
-	return store.CalendarBlock{Start: start, Duration: dur, Title: title, Note: formText(r, "note")}, ids, nil
+	return store.CalendarBlock{Start: start, Duration: dur, AllDay: allDay, Title: title, Note: formText(r, "note")}, ids, nil
 }
 
 // blockFormData füllt das Formular "Zeit blocken" auf der Kalenderseite.
 type blockFormData struct {
-	Title, Today, Time, Note string
-	Duration                 int
-	Therapists               []store.Therapist
+	Title, Today, DateTo, Time, Note string
+	Duration                         int
+	AllDay                           bool
+	Therapists                       []store.Therapist
 }
 
 func (s *Server) blockForm(therapists []store.Therapist, day time.Time) blockFormData {
 	f := blockFormData{
-		Title: "Pause", Today: day.Format("2006-01-02"), Time: s.rawText("appt_default_time"),
-		Duration: 30, Note: "",
+		Title: "Pause", Today: day.Format("2006-01-02"), DateTo: day.Format("2006-01-02"),
+		Time: s.rawText("appt_default_time"), Duration: 30, Note: "",
 	}
 	for _, t := range therapists {
 		if t.Active {
@@ -210,6 +207,34 @@ func (s *Server) moveBlock(w http.ResponseWriter, r *http.Request) {
 		}
 		redirect(w, r, "/kalender?fehler=%s", urlPathEscape(msg))
 	}
+	if b.AllDay {
+		// Ganztägige Sperrzeiten werden tageweise verschoben und bleiben
+		// auf Mitternacht; Dauer = Anzahl Tage.
+		days := 0
+		if d, err := strconv.Atoi(formText(r, "delta_min")); err == nil && d != 0 {
+			days = d / store.MinutesPerDay
+			if days == 0 {
+				days = 1
+			}
+		} else if d, err := strconv.Atoi(formText(r, "delta_days")); err == nil && d != 0 {
+			days = d
+		}
+		if days != 0 {
+			b.Start = startOfDay(b.Start).AddDate(0, 0, days)
+		} else if day, err := time.ParseInLocation("2006-01-02", formText(r, "date"), time.Local); err == nil {
+			b.Start = day
+		}
+		if err := s.st.MoveCalendarBlockGroup(ctx, b.GroupUID, b.Start, b.Duration, true); err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		if wantsJSON(r) {
+			writeJSON(w, http.StatusOK, map[string]any{"ok": true, "tag": startOfDay(b.Start).Format("2006-01-02")})
+			return
+		}
+		back("")
+		return
+	}
 	if d, err := strconv.Atoi(formText(r, "delta_min")); err == nil && d != 0 {
 		b.Start = b.Start.Add(time.Duration(d) * time.Minute)
 	} else {
@@ -229,7 +254,7 @@ func (s *Server) moveBlock(w http.ResponseWriter, r *http.Request) {
 	} else if dur, err := strconv.Atoi(formText(r, "duration")); err == nil && dur >= 5 && dur <= 480 {
 		b.Duration = dur
 	}
-	if err := s.st.MoveCalendarBlockGroup(ctx, b.GroupUID, b.Start, b.Duration); err != nil {
+	if err := s.st.MoveCalendarBlockGroup(ctx, b.GroupUID, b.Start, b.Duration, b.AllDay); err != nil {
 		s.fail(w, r, err)
 		return
 	}

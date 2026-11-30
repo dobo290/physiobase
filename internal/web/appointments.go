@@ -30,19 +30,18 @@ func startOfDay(t time.Time) time.Time {
 // parseAppt liest die Terminfelder mit Präfix ("" für das Bearbeiten-Formular,
 // "t.appt.3." für Zeile 3 der Sammel-Eingabe). Der Ort gilt für alle Zeilen.
 func (s *Server) parseAppt(r *http.Request, p string) (store.Appointment, error) {
-	start, err := time.ParseInLocation("2006-01-02 15:04", formText(r, p+"date")+" "+formText(r, p+"time"), time.Local)
+	start, dur, allDay, err := parseWhen(r, p, s.defaultDuration())
 	if err != nil {
-		return store.Appointment{}, errors.New("Datum oder Uhrzeit fehlt bzw. ist ungültig") //nolint:staticcheck // ST1005: Meldung wird direkt angezeigt
-	}
-	dur, err := strconv.Atoi(formText(r, p+"duration"))
-	if err != nil || dur < 5 || dur > 480 {
-		dur = s.defaultDuration()
+		return store.Appointment{}, err
 	}
 	loc := formText(r, p+"location")
 	if loc == "" {
 		loc = formText(r, "location")
 	}
-	a := store.Appointment{Start: start, Duration: dur, Title: formText(r, p+"title"), Location: loc, Note: formText(r, p+"note")}
+	a := store.Appointment{
+		Start: start, Duration: dur, AllDay: allDay,
+		Title: formText(r, p+"title"), Location: loc, Note: formText(r, p+"note"),
+	}
 	if a.Title == "" {
 		a.Title = s.text("appt_default_type")
 	}
@@ -441,7 +440,7 @@ func (s *Server) calendarFeed(w http.ResponseWriter, r *http.Request) {
 			loc = s.address()
 		}
 		cal.Events = append(cal.Events, ical.Event{
-			UID: a.UID + "@" + host, Start: a.Start, End: a.End(), Stamp: a.Updated,
+			UID: a.UID + "@" + host, Start: a.Start, End: a.End(), Stamp: a.Updated, AllDay: a.AllDay,
 			Summary: summary, Description: strings.Join(desc, "\n"), Location: loc,
 			Sequence: a.Sequence, Cancelled: a.Cancelled,
 		})

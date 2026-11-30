@@ -378,6 +378,28 @@ CREATE TABLE calendar_blocks (
 CREATE INDEX idx_calendar_blocks_start ON calendar_blocks(starts_at, therapist_id);
 CREATE INDEX idx_calendar_blocks_group ON calendar_blocks(group_uid);
 `},
+	{15, `
+-- Ganztägige Einträge (Urlaub, Kurs, Reha …). all_day = 1 bedeutet:
+-- starts_at ist Mitternacht des ersten Tages, duration_min = Anzahl Tage * 1440.
+ALTER TABLE appointments ADD COLUMN all_day INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE calendar_blocks ADD COLUMN all_day INTEGER NOT NULL DEFAULT 0;
+
+-- Freie Notizen im Kalender: kein Patient, keine Sperre – nur ein Merker
+-- („Rezept bestellen“, „Herr X anrufen“). Behandler ist optional.
+CREATE TABLE calendar_notes (
+    id           INTEGER PRIMARY KEY,
+    uid          TEXT NOT NULL UNIQUE,
+    therapist_id INTEGER REFERENCES therapists(id) ON DELETE CASCADE,
+    starts_at    INTEGER NOT NULL,
+    duration_min INTEGER NOT NULL DEFAULT 30,
+    all_day      INTEGER NOT NULL DEFAULT 0,
+    title        TEXT NOT NULL DEFAULT 'Notiz',
+    note         TEXT NOT NULL DEFAULT '',
+    created_at   INTEGER NOT NULL DEFAULT (unixepoch()),
+    updated_at   INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX idx_calendar_notes_start ON calendar_notes(starts_at);
+`},
 }
 
 func migrate(db *sql.DB) error {

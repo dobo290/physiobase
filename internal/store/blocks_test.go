@@ -37,7 +37,7 @@ func TestCalendarBlockGroup(t *testing.T) {
 		t.Fatalf("GroupForID = %q (%v), erwartet %q", g, err, group)
 	}
 	// Verschieben gilt für die ganze Gruppe.
-	if err := s.MoveCalendarBlockGroup(ctx, group, start.Add(time.Hour), 45); err != nil {
+	if err := s.MoveCalendarBlockGroup(ctx, group, start.Add(time.Hour), 45, false); err != nil {
 		t.Fatal(err)
 	}
 	blocks, _ = s.CalendarBlocksBetween(ctx, day, day.AddDate(0, 0, 1))

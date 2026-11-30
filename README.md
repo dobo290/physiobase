@@ -83,6 +83,12 @@ through export files when another system needs it.
   for the patient. Several appointments are entered in one go: each new row
   copies the previous one, one week later. Calendar subscription per patient
   (secret link and QR code), printable appointment list, practice overview.
+- **All-day and multi-day entries**: appointments and blocked times can be
+  marked as all-day with an inclusive date range – holidays, training or a
+  multi-day course. They appear as a band above the day plan, as cards in the
+  week view and on the printout, and a timed appointment inside one is flagged
+  as a conflict. **Calendar notes** hold reminders that belong to no patient
+  and block nothing (“order the prescription”), optionally bound to a therapist.
 - **Users and passkeys**: several users with the roles admin and user. Sign in
   with a password or a passkey (fingerprint, face or device PIN, no username
   needed). New users get a one-time setup link (24 hours) and create their own

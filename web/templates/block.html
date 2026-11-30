@@ -6,13 +6,17 @@
 {{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
 <article>
   <h2>Sperrzeit bearbeiten</h2>
-  <p class="muted">{{day $b.Start}}, {{hm $b.Start}}–{{hm $b.End}} · {{len .Group}} Behandler</p>
+  <p class="muted">{{if $b.AllDay}}ganztägig {{day $b.Start}}{{if gt $b.AllDayDays 1}} – {{day $b.LastDay}}{{end}}{{else}}{{day $b.Start}}, {{hm $b.Start}}–{{hm $b.End}}{{end}} · {{len .Group}} Behandler</p>
   <form method="post" action="/block/{{$b.ID}}">
     <div class="block-fields">
       <label>Titel <input name="title" value="{{$b.Title}}" required></label>
-      <label>Datum <input type="date" name="date" value="{{ymd $b.Start}}" required></label>
-      <label>Von <input type="time" name="time" value="{{hm $b.Start}}" step="300" required></label>
-      <label>Dauer (Min.) <input type="number" name="duration" value="{{$b.Duration}}" min="5" max="480" step="5"></label>
+      <label>Von <input type="date" name="date" value="{{ymd $b.Start}}" required></label>
+      <span data-when="allday" class="when-row"><label>Bis <input type="date" name="date_to" value="{{ymd $b.LastDay}}"></label></span>
+      <label class="consent wide"><input type="checkbox" name="allday" value="1" data-allday-toggle{{if $b.AllDay}} checked{{end}}> ganztägig (Urlaub, Fortbildung …) – „Bis“ ist einschließlich</label>
+      <span data-when="timed" class="wide when-row">
+        <label>Uhrzeit <input type="time" name="time" value="{{hm $b.Start}}" step="300"></label>
+        <label>Dauer (Min.) <input type="number" name="duration" value="{{$b.Duration}}" min="5" max="480" step="5"></label>
+      </span>
       <label class="wide">Behandler
         <select name="therapists" multiple size="{{len .Therapists}}" aria-label="Behandler">
           {{range .Therapists}}<option value="{{.ID}}"{{if index $.Selected .ID}} selected{{end}}>{{.Name}}{{if not .Active}} (inaktiv){{end}}</option>{{end}}
