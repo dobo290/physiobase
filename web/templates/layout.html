@@ -18,6 +18,7 @@
 <script src="/static/passkey.js?v={{.Version}}" defer></script>
 <script src="/static/sidebar.js?v={{.Version}}" defer></script>
 <script src="/static/calendar.js?v={{.Version}}" defer></script>
+<script src="/static/quick.js?v={{.Version}}" defer></script>
 {{if .Demo}}<script src="/static/demo.js?v={{.Version}}" defer></script>{{end}}
 </head>
 <body{{if .SidebarCollapsed}} class="sidebar-collapsed"{{end}}>
@@ -85,7 +86,10 @@
       <ul>
         {{range .Kinds}}<li><a href="/eintrag/neu?art={{.Key}}">{{.Label}}</a></li>{{end}}
         <li><a href="/patienten#neu">Patient</a></li>
-        <li><a href="/kalender#neu">Termin</a></li>
+        {{/* Ohne JavaScript führt der Link auf die Formulare der Terminseite. */}}
+        <li><a href="/kalender#neu" data-quick="termin">Termin</a></li>
+        <li><a href="/kalender#blocken" data-quick="block">Sperrzeit / Urlaub</a></li>
+        <li><a href="/kalender#notiz" data-quick="notiz">Notiz</a></li>
       </ul>
     </details>
   </aside>
@@ -93,6 +97,84 @@
     {{template "content" .}}
   </main>
 </div>
+{{/* Schnell-Anlage: ein Dialog für Termin, Sperrzeit und Notiz – auf jeder Seite. */}}
+<dialog id="quick" class="quick" aria-labelledby="quick-title">
+  <form method="dialog" class="quick-head">
+    <h2 id="quick-title">Schnell anlegen</h2>
+    <button class="icon-btn" value="schliessen" aria-label="Schließen">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </form>
+  <div class="quick-tabs" role="tablist" aria-label="Art des Eintrags">
+    <button type="button" role="tab" data-quick-tab="termin" aria-selected="true">Termin</button>
+    <button type="button" role="tab" data-quick-tab="block" aria-selected="false">Sperrzeit</button>
+    <button type="button" role="tab" data-quick-tab="notiz" aria-selected="false">Notiz</button>
+  </div>
+  <p class="quick-hint" hidden role="alert"></p>
+
+  {{/* Termin: geht an /termine (Sammel-Eingabe mit einer Zeile). */}}
+  <form method="post" action="/termine" data-quick-pane="termin" class="quick-pane">
+    <input type="hidden" name="t.appt.n" value="1">
+    <input type="hidden" name="back" value="kalender">
+    <label class="wide">Patient
+      <select name="patient" data-quick="patients" required><option value="">wird geladen …</option></select>
+    </label>
+    <div class="quick-grid">
+      <label>Datum <input type="date" name="t.appt.0.date" data-quick="date" required></label>
+      <span data-when="allday" class="when-row"><label>Bis <input type="date" name="t.appt.0.date_to" data-quick="date_to"></label></span>
+      <label class="consent"><input type="checkbox" name="t.appt.0.allday" value="1" data-allday-toggle> ganztägig</label>
+      <span data-when="timed" class="when-row">
+        <label>Uhrzeit <input type="time" name="t.appt.0.time" data-quick="time" step="300"></label>
+        <label>Minuten <input type="number" name="t.appt.0.duration" data-quick="duration" min="5" max="480" step="5"></label>
+      </span>
+      <label>Behandler
+        <select name="t.appt.0.therapist" data-quick="therapist"><option value="0">—</option></select>
+      </label>
+      <label>Art <input name="t.appt.0.title" data-quick="type" placeholder="Physiotherapie"></label>
+      <label class="wide">Hinweis für den Patienten <input name="t.appt.0.note" placeholder="optional"></label>
+    </div>
+    <div class="quick-actions"><button type="submit">Termin speichern</button></div>
+  </form>
+
+  {{/* Sperrzeit: geht an /kalender/block. */}}
+  <form method="post" action="/kalender/block" data-quick-pane="block" class="quick-pane" hidden>
+    <div class="quick-grid">
+      <label class="wide">Titel <input name="title" value="Urlaub" required></label>
+      <label>Von <input type="date" name="date" data-quick="date" required></label>
+      <span data-when="allday" class="when-row"><label>Bis <input type="date" name="date_to" data-quick="date_to"></label></span>
+      <label class="consent"><input type="checkbox" name="allday" value="1" data-allday-toggle checked> ganztägig</label>
+      <span data-when="timed" class="when-row">
+        <label>Uhrzeit <input type="time" name="time" data-quick="time" step="300"></label>
+        <label>Minuten <input type="number" name="duration" data-quick="duration" min="5" max="480" step="5"></label>
+      </span>
+      <label class="wide">Behandler
+        <select name="therapists" data-quick="therapists" multiple size="4" aria-label="Behandler"></select>
+      </label>
+      <label class="wide">Hinweis <input name="note" placeholder="optional"></label>
+    </div>
+    <p class="muted small">Mehrere Behandler mit Strg/Cmd auswählen. „Bis“ ist einschließlich.</p>
+    <div class="quick-actions"><button type="submit">Sperrzeit speichern</button></div>
+  </form>
+
+  {{/* Notiz: geht an /kalender/notiz. */}}
+  <form method="post" action="/kalender/notiz" data-quick-pane="notiz" class="quick-pane" hidden>
+    <div class="quick-grid">
+      <label class="wide">Notiz <input name="note" placeholder="Was ist zu tun?" required></label>
+      <label>Titel <input name="title" placeholder="Notiz"></label>
+      <label>Von <input type="date" name="date" data-quick="date" required></label>
+      <span data-when="allday" class="when-row"><label>Bis <input type="date" name="date_to" data-quick="date_to"></label></span>
+      <label class="consent"><input type="checkbox" name="allday" value="1" data-allday-toggle> ganztägig</label>
+      <span data-when="timed" class="when-row">
+        <label>Uhrzeit <input type="time" name="time" data-quick="time" step="300"></label>
+        <label>Minuten <input type="number" name="duration" data-quick="duration" min="5" max="480" step="5"></label>
+      </span>
+      <label class="wide">Behandler (optional)
+        <select name="therapist" data-quick="therapist"><option value="0">— alle</option></select>
+      </label>
+    </div>
+    <div class="quick-actions"><button type="submit">Notiz speichern</button></div>
+  </form>
+</dialog>
 <footer class="site-footer">
   <span class="muted">PhysioBase {{.Version}}{{if .Demo}} · Demo{{end}}</span>
   {{with .Me}}<span class="muted">{{.Name}}</span> · <a href="/konto">Konto</a> · {{end}}<form method="post" action="/logout" class="inline"><button type="submit" class="link">Abmelden</button></form>

@@ -494,6 +494,14 @@ product and code-quality items.
 
 ## Done
 
+- [x] ~~**Quick create dialog** - a dialog reachable from every page ("+ Neu" in the
+      sidebar, "+ Termin" in the calendar header, right click or long press on free
+      space in the day plan) creates an appointment, a blocked time or a note without
+      leaving the page, pre-filled with the clicked date, time and therapist. Lists
+      come from `GET /api/quick` on first open; the forms post to the existing
+      endpoints, so validation and conflict checks stay in one place. Without
+      JavaScript the menu entries stay plain links to the forms on the appointments
+      page (0.21.0)~~
 - [x] ~~**All-day and multi-day calendar entries, plus free notes** - appointments and
       blocked times can be marked as all-day with an inclusive date range ("until"
       counts), stored as midnight of the first day plus days * 1440 minutes, so the

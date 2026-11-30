@@ -141,6 +141,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /handout/{id}/druck", s.printHandout)
 
 	mux.HandleFunc("GET /api/tests", s.apiSearchTests)
+	mux.HandleFunc("GET /api/quick", s.quickAPI) // Daten für den Schnell-Dialog („+ Neu“)
 	mux.HandleFunc("GET /patienten", s.listPatients)
 	mux.HandleFunc("POST /patienten", s.createPatient)
 	mux.HandleFunc("POST /patienten/import", s.importBefunde)

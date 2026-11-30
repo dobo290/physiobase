@@ -225,7 +225,10 @@
     if (d) d.value = date;
     if (t) t.value = time;
     const sel = form.querySelector('select[name="therapists"]');
-    if (sel) for (const o of sel.options) o.selected = o.value === String(therapist);
+    if (sel) {
+      const known = Array.from(sel.options).some((o) => o.value === String(therapist));
+      for (const o of sel.options) o.selected = known ? o.value === String(therapist) : true;
+    }
     form.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
@@ -237,9 +240,17 @@
     const col = Math.max(0, Math.min(cols.length - 1, Math.floor((p.x - gutter) / colW)));
     const time = hhmm(mins);
     const therapist = cols[col] || "0";
+    // Bevorzugt der Schnell-Dialog (quick.js) – er funktioniert auf jeder Seite.
+    // Ohne Dialog: das Formular unten vorbelegen und dorthin springen.
+    const quick = (mode) => {
+      if (window.quickOpen && window.quickOpen(mode, { date: day, time, therapist })) return;
+      if (mode === "termin") prefillAppointment(day, time, therapist);
+      else prefillBlock(day, time, therapist);
+    };
     openMenu(clientX, clientY, [
-      { label: time + " – Termin anlegen", action: () => prefillAppointment(day, time, therapist) },
-      { label: time + " – Zeit blocken", action: () => prefillBlock(day, time, therapist) },
+      { label: time + " – Termin anlegen", action: () => quick("termin") },
+      { label: time + " – Zeit blocken", action: () => quick("block") },
+      { label: time + " – Notiz", action: () => quick("notiz") },
     ]);
     return true;
   };

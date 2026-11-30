@@ -83,6 +83,11 @@ through export files when another system needs it.
   for the patient. Several appointments are entered in one go: each new row
   copies the previous one, one week later. Calendar subscription per patient
   (secret link and QR code), printable appointment list, practice overview.
+- **Quick create from anywhere**: “+ Neu” in the sidebar (and “+ Termin” in the
+  calendar header, a right click or a long press on free space in the day plan)
+  opens a small dialog for an appointment, a blocked time or a note – pre-filled
+  with the clicked date, time and therapist. Works on every page; without
+  JavaScript the same entries link to the forms on the appointments page.
 - **All-day and multi-day entries**: appointments and blocked times can be
   marked as all-day with an inclusive date range – holidays, training or a
   multi-day course. They appear as a band above the day plan, as cards in the

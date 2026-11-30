@@ -9,6 +9,7 @@
       <a href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=tag{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}"{{if eq $p.View "tag"}} aria-current="page"{{end}}>Tag</a>
       <a href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=woche{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}"{{if eq $p.View "woche"}} aria-current="page"{{end}}>Woche</a>
     </div>
+    <a role="button" class="small" href="/kalender#neu" data-quick="termin" data-quick-date="{{$p.Day.Format "2006-01-02"}}"{{if $p.Therapist}} data-quick-therapist="{{$p.Therapist}}"{{end}}>+ Termin</a>
     <a role="button" class="secondary outline small" href="/kalender/druck?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=tag{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}" target="_blank" rel="noopener">Drucken</a>
   </div>
 </header>
