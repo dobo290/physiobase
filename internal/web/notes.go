@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"forge.gpl-nas.de/physiobase/internal/store"
@@ -19,15 +20,30 @@ func (s *Server) parseNote(r *http.Request) (store.CalendarNote, error) {
 		return store.CalendarNote{}, err
 	}
 	title := formText(r, "title")
-	if title == "" {
-		title = "Notiz"
-	}
 	note := formText(r, "note")
-	if note == "" && formText(r, "title") == "" {
+	if note == "" && title == "" {
 		return store.CalendarNote{}, store.ErrNoteNoTitle
+	}
+	// Ohne eigenen Titel zeigt der Kalender den Notiztext an – sonst stünde dort
+	// nur das Wort „Notiz“.
+	if title == "" {
+		title = noteTitle(note)
 	}
 	tid, _ := formID(r, "therapist")
 	return store.CalendarNote{Start: start, Duration: dur, AllDay: allDay, Title: title, Note: note, TherapistID: tid}, nil
+}
+
+// noteTitle kürzt den Notiztext auf eine Zeile für Kalenderband und Karten.
+func noteTitle(note string) string {
+	line := strings.TrimSpace(strings.SplitN(strings.TrimSpace(note), "\n", 2)[0])
+	if line == "" {
+		return "Notiz"
+	}
+	const max = 60
+	if r := []rune(line); len(r) > max {
+		return strings.TrimSpace(string(r[:max])) + " …"
+	}
+	return line
 }
 
 // noteFormData füllt Schnell-Anlage und Editor.

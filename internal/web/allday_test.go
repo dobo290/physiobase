@@ -91,11 +91,15 @@ func TestAllDayBlockAndNote(t *testing.T) {
 	if err != nil || r.StatusCode != http.StatusSeeOther {
 		t.Fatalf("ganztägige Sperrzeit: %v / %v", err, r.StatusCode)
 	}
-	// Notiz über zwei Tage, ohne Behandler.
+	// Notiz über zwei Tage, ohne Behandler und ohne eigenen Titel: im Kalender
+	// muss der Notiztext stehen, nicht das Wort „Notiz“.
 	if r, err := post(c, ts.URL+"/kalender/notiz", url.Values{
 		"note": {"Rezept bestellen"}, "date": {d(0)}, "date_to": {d(1)}, "allday": {"1"},
 	}); err != nil || r.StatusCode != http.StatusSeeOther {
 		t.Fatalf("Notiz anlegen: %v / %v", err, r.StatusCode)
+	}
+	if _, day := body(t, c, ts.URL+"/kalender?tag="+d(0)); !strings.Contains(day, ">Rezept bestellen") {
+		t.Error("Notizband zeigt nicht den Notiztext")
 	}
 
 	code, html := body(t, c, ts.URL+"/kalender?tag="+d(1))
