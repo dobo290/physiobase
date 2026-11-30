@@ -66,12 +66,13 @@ func TestQuickDialog(t *testing.T) {
 	if _, page := body(t, c, ts.URL+"/patient/1"); !strings.Contains(page, `id="quick"`) {
 		t.Error("Patientenseite ohne Schnell-Dialog")
 	}
-	// Kalenderkopf: „+ Termin“ öffnet den Dialog mit dem gewählten Tag – auch in
-	// der Wochenansicht, wo es kein Raster-Menü gibt.
+	// Kalenderkopf: „+ Termin“ öffnet den Dialog mit dem aufgerufenen Tag – auch in
+	// der Wochenansicht, wo es kein Raster-Menü gibt (dort springt die Ansicht
+	// sonst auf den Montag).
 	for _, view := range []string{"tag", "woche"} {
-		_, cal := body(t, c, ts.URL+"/kalender?tag=2026-05-04&ansicht="+view)
-		if !strings.Contains(cal, `data-quick="termin" data-quick-date="2026-05-04"`) {
-			t.Errorf("Kalenderkopf (%s) ohne Schnell-Anlage mit Datum", view)
+		_, cal := body(t, c, ts.URL+"/kalender?tag=2026-05-06&ansicht="+view)
+		if !strings.Contains(cal, `data-quick="termin" data-quick-date="2026-05-06"`) {
+			t.Errorf("Kalenderkopf (%s) ohne Schnell-Anlage mit dem aufgerufenen Tag", view)
 		}
 	}
 }

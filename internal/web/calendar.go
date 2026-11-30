@@ -33,6 +33,7 @@ const (
 type calParams struct {
 	View      string // "tag" oder "woche"
 	Day       time.Time
+	RawDay    time.Time // Tag aus der Adresse, auch wenn die Woche auf Montag springt
 	Therapist int64
 	Location  string
 	Mine      bool
@@ -93,6 +94,7 @@ type calView struct {
 	Locations  []string
 	MineOK     bool
 	Selected   *store.Appointment
+	QuickDay   time.Time // Vorbelegung für „+ Termin“ im Kopf
 	Conflicts  []string
 	Empty      bool
 	// Vorlage: Navigation, Schnell-Anlage, Druck
@@ -137,6 +139,7 @@ func calParamsFrom(r *http.Request) calParams {
 	if v := q.Get("tag"); v != "" {
 		if t, err := time.ParseInLocation("2006-01-02", v, time.Local); err == nil {
 			p.Day = t
+			p.RawDay = t
 		}
 	}
 	if p.View == "woche" {
@@ -262,6 +265,13 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	}
 	// Überschneidungen sichtbar machen (rote Umrandung), nicht nur beim Speichern.
 	v.markConflicts()
+
+	// Vorbelegung für „+ Termin“: der aufgerufene Tag, in der Wochenansicht der
+	// Tag aus der Adresse (sonst der Wochenanfang).
+	v.QuickDay = v.Day
+	if v.View == "woche" && !p.RawDay.IsZero() && !p.RawDay.Before(v.From) && p.RawDay.Before(v.To) {
+		v.QuickDay = p.RawDay
+	}
 
 	// Navigation und Vorlagen
 	step := 1
