@@ -62,13 +62,14 @@ name = "fuzz"
 # Fragebogen-Schemata, TOTP-Codes). Ein Fund ist ein echter Fehler und bricht ab.
 run_sh = """
 cd project
-# Alle Targets gleichzeitig (die VM hat mehrere Kerne).
-( go test -count=1 -run '^$' -fuzz '^FuzzParse$'              -fuzztime=10s ./internal/befund/ ) &
-( go test -count=1 -run '^$' -fuzz '^FuzzParseQuestionnaire$' -fuzztime=10s ./internal/befund/ ) &
-( go test -count=1 -run '^$' -fuzz '^FuzzParseLegacy$'        -fuzztime=10s ./internal/befund/ ) &
-( go test -count=1 -run '^$' -fuzz '^FuzzVerify$'             -fuzztime=10s ./internal/otp/ )    &
-( go test -count=1 -run '^$' -fuzz '^FuzzNormalize$'          -fuzztime=10s ./internal/otp/ )    &
-wait
+# Die 6-GB-CI-VM kann keine fünf Fuzz-Prozesse mit je einem Worker pro CPU tragen.
+# Deshalb sequenziell und mit zwei Workern pro Target statt Thread-/PID-Erschöpfung.
+export GOMAXPROCS=2
+go test -count=1 -run '^$' -fuzz '^FuzzParse$'              -fuzztime=10s ./internal/befund/
+go test -count=1 -run '^$' -fuzz '^FuzzParseQuestionnaire$' -fuzztime=10s ./internal/befund/
+go test -count=1 -run '^$' -fuzz '^FuzzParseLegacy$'        -fuzztime=10s ./internal/befund/
+go test -count=1 -run '^$' -fuzz '^FuzzVerify$'             -fuzztime=10s ./internal/otp/
+go test -count=1 -run '^$' -fuzz '^FuzzNormalize$'          -fuzztime=10s ./internal/otp/
 """
 
 [[steps]]
