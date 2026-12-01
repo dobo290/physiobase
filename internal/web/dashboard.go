@@ -147,12 +147,9 @@ func (s *Server) toggleSidebar(w http.ResponseWriter, r *http.Request) {
 	}
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: reines UI-Cookie, kein Geheimnis
 		Name: sidebarCookie, Value: state, Path: "/", MaxAge: 365 * 24 * 60 * 60,
-		SameSite: http.SameSiteLaxMode, HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, HttpOnly: true, Secure: s.cfg.IsHTTPS(),
 	})
-	back := r.FormValue("zurueck")
-	if back == "" || back[0] != '/' || len(back) > 512 {
-		back = "/"
-	}
+	back := safeInternalRedirect(r.FormValue("zurueck"))
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }
 

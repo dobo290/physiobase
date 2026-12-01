@@ -30,11 +30,8 @@ func (s *Server) toggleTheme(w http.ResponseWriter, r *http.Request) {
 	}
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: reines UI-Cookie, kein Geheimnis
 		Name: themeCookie, Value: next, Path: "/", MaxAge: 365 * 24 * 60 * 60,
-		SameSite: http.SameSiteLaxMode,
+		Secure: s.cfg.IsHTTPS(), SameSite: http.SameSiteLaxMode,
 	})
-	back := r.FormValue("zurueck")
-	if back == "" || back[0] != '/' || len(back) > 512 {
-		back = "/"
-	}
+	back := safeInternalRedirect(r.FormValue("zurueck"))
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }

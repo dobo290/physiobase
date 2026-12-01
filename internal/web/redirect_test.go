@@ -1,0 +1,76 @@
+package web
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+
+	"forge.gpl-nas.de/physiobase/internal/config"
+)
+
+func TestSafeInternalRedirect(t *testing.T) {
+	for _, tc := range []struct {
+		input, want string
+	}{
+		{"/", "/"},
+		{"/patient/4?tab=termine#termine", "/patient/4?tab=termine#termine"},
+		{"", "/"},
+		{"relative/path", "/"},
+		{"https://attacker.example/path", "/"},
+		{"//attacker.example/path", "/"},
+		{"/\\attacker.example/path", "/"},
+		{"/%5c%5cattacker.example/path", "/"},
+		{"/%2f%2fattacker.example/path", "/"},
+		{"/path\r\nLocation: https://attacker.example", "/"},
+	} {
+		t.Run(tc.input, func(t *testing.T) {
+			if got := safeInternalRedirect(tc.input); got != tc.want {
+				t.Fatalf("safeInternalRedirect(%q) = %q, want %q", tc.input, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestPreferenceHandlersUseSecureCookiesAndLocalRedirects(t *testing.T) {
+	s := &Server{cfg: &config.Config{BaseURL: "https://physio.example"}}
+	tests := []struct {
+		name       string
+		handler    http.HandlerFunc
+		cookieName string
+	}{
+		{"theme", s.toggleTheme, themeCookie},
+		{"sidebar", s.toggleSidebar, sidebarCookie},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			form := url.Values{"zurueck": {"//attacker.example/path"}}
+			r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(form.Encode()))
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			w := httptest.NewRecorder()
+			tc.handler(w, r)
+			if got := w.Header().Get("Location"); got != "/" {
+				t.Fatalf("redirect target = %q, want /", got)
+			}
+			for _, cookie := range w.Result().Cookies() {
+				if cookie.Name == tc.cookieName {
+					if !cookie.Secure {
+						t.Fatal("preference cookie lacks Secure on an HTTPS-configured instance")
+					}
+					return
+				}
+			}
+			t.Fatalf("cookie %q was not set", tc.cookieName)
+		})
+	}
+}
+
+func TestRedirectRejectsExternalTarget(t *testing.T) {
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	w := httptest.NewRecorder()
+	redirect(w, r, "%s", "//attacker.example/path")
+	if got := w.Header().Get("Location"); got != "/" {
+		t.Fatalf("redirect target = %q, want /", got)
+	}
+}
