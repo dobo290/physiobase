@@ -92,6 +92,14 @@
         <li><a href="/kalender#notiz" data-quick="notiz">Notiz</a></li>
       </ul>
     </details>
+    {{if .Me.IsAdmin}}
+    <div class="sidebar-foot">
+      <a class="sidebar-admin" href="/admin"{{if eq .Area "admin"}} aria-current="page"{{end}}>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span class="label">Admin</span>
+      </a>
+    </div>
+    {{end}}
   </aside>
   <main class="main">
     {{template "content" .}}
@@ -147,12 +155,13 @@
         <label>Uhrzeit <input type="time" name="time" data-quick="time" step="300"></label>
         <label>Minuten <input type="number" name="duration" data-quick="duration" min="5" max="480" step="5"></label>
       </span>
-      <label class="wide">Behandler
-        <select name="therapists" data-quick="therapists" multiple size="4" aria-label="Behandler"></select>
-      </label>
+      <fieldset class="wide therapist-checklist">
+        <legend>Behandler</legend>
+        <div class="therapist-options" data-quick="therapists" data-shift-checklist aria-label="Behandler werden beim Öffnen geladen."></div>
+      </fieldset>
       <label class="wide">Hinweis <input name="note" placeholder="optional"></label>
     </div>
-    <p class="muted small">Mehrere Behandler mit Strg/Cmd auswählen. „Bis“ ist einschließlich.</p>
+    <p class="muted small">Behandler per Häkchen auswählen; Umschalt-Klick markiert einen Bereich. „Bis“ ist einschließlich.</p>
     <div class="quick-actions"><button type="submit">Sperrzeit speichern</button></div>
   </form>
 

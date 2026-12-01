@@ -396,8 +396,8 @@ button.icon-btn, button.icon-btn svg { color: inherit; }
 button.icon-btn:hover { background: var(--pico-primary-focus); }
 .sidebar-toggle-form button, .sidebar-toggle-form button svg { color: inherit; opacity: .7; }
 .sidebar-toggle-form button:hover, .sidebar-toggle-form button:hover svg { opacity: 1; }
-.shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
-.sidebar { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 1rem .6rem 1.5rem; border-right: 1px solid var(--pico-muted-border-color); background: var(--pico-card-background-color); }
+.shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; min-height: calc(100vh - 3rem); }
+.sidebar { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; min-height: calc(100vh - 3rem); max-height: calc(100vh - 3rem); overflow-y: auto; padding: 1rem .6rem 1.5rem; border-right: 1px solid var(--pico-muted-border-color); background: var(--pico-card-background-color); }
 .sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: 0 .3rem .55rem; margin-bottom: .45rem; border-bottom: 1px solid var(--pico-muted-border-color); }
 .sidebar-title { font-size: .78em; letter-spacing: .05em; text-transform: uppercase; color: var(--pico-muted-color); }
 .sidebar-head .sidebar-toggle-form button { width: auto; padding: .2rem .35rem; }
@@ -410,7 +410,17 @@ button.icon-btn:hover { background: var(--pico-primary-focus); }
 .sidebar .new-area summary { font-size: .9em; }
 .sidebar .new-area ul { list-style: none; margin: .3rem 0 0; padding: 0; }
 .sidebar .new-area a { display: block; padding: .25rem .6rem; font-size: .88em; text-decoration: none; }
-.sidebar-foot { margin-top: 1.25rem; border-top: 1px solid var(--pico-muted-border-color); padding-top: .75rem; }
+.sidebar-foot { margin-top: auto; padding-top: .75rem; }
+.sidebar-admin { display: flex; align-items: center; gap: .6rem; padding: .5rem .6rem; border: 1px solid var(--pico-primary); border-radius: .45rem; color: var(--pico-primary); font-weight: 600; text-decoration: none; }
+.sidebar-admin:hover, .sidebar-admin[aria-current="page"] { background: var(--pico-primary-focus); }
+.sidebar-admin svg { flex: 0 0 auto; }
+body.sidebar-collapsed .sidebar-admin { justify-content: center; padding-inline: .3rem; }
+.therapist-checklist { border: 0; padding: 0; margin: 0; }
+.therapist-checklist legend { font-size: .88em; margin-bottom: .35rem; }
+.therapist-options { display: flex; flex-wrap: wrap; gap: .35rem .9rem; }
+.therapist-options label { display: inline-flex; align-items: center; gap: .35rem; width: auto; margin: 0; padding: .25rem .4rem; border-radius: .35rem; cursor: pointer; }
+.therapist-options label:has(input:checked) { background: var(--pico-primary-focus); }
+.therapist-options input[type="checkbox"] { width: auto; margin: 0; }
 .sidebar-toggle-form { margin: 0; }
 .sidebar-toggle-form button { width: auto; justify-content: flex-start; background: transparent; border: none; color: var(--pico-muted-color); font-size: .85em; padding: .3rem .6rem; }
 .sidebar-toggle-form button:hover { color: var(--pico-color); background: var(--pico-primary-focus); }
@@ -427,7 +437,7 @@ body.sidebar-collapsed .sidebar-toggle-form button { justify-content: center; }
 .site-footer form { margin: 0; }
 @media (max-width: 900px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { position: fixed; inset: 0 auto 0 0; width: 16rem; z-index: 40; transform: translateX(-102%); transition: transform .18s ease; box-shadow: 0 0 2rem rgba(0,0,0,.25); }
+  .sidebar { position: fixed; inset: 0 auto 0 0; width: 16rem; z-index: 40; min-height: 100vh; transform: translateX(-102%); transition: transform .18s ease; box-shadow: 0 0 2rem rgba(0,0,0,.25); }
   body.sidebar-open .sidebar { transform: none; }
   body.sidebar-collapsed .shell { grid-template-columns: minmax(0, 1fr); }
   body.sidebar-collapsed .sidebar .label,
@@ -569,7 +579,7 @@ dialog.quick::backdrop { background: rgb(0 0 0 / .45); }
 .quick-pane { margin: 0; }
 .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem .8rem; align-items: end; }
 .quick-grid > label { margin: 0; font-size: .88em; }
-.quick-grid > label.wide, .quick-grid > .when-row.wide { grid-column: 1 / -1; }
+.quick-grid > label.wide, .quick-grid > .when-row.wide, .quick-grid > fieldset.wide { grid-column: 1 / -1; }
 .quick-grid input, .quick-grid select { margin-bottom: 0; }
 .quick-grid label.consent { display: flex; align-items: center; gap: .35rem; font-size: .88em; }
 .quick-actions { display: flex; justify-content: flex-end; margin-top: .9rem; }

@@ -192,14 +192,15 @@
         <label>Uhrzeit <input type="time" name="time" value="{{.Time}}" step="300"></label>
         <label>Dauer (Min.) <input type="number" name="duration" value="{{.Duration}}" min="5" max="480" step="5"></label>
       </span>
-      <label class="wide">Behandler
-        <select name="therapists" multiple size="{{len .Therapists}}" aria-label="Behandler">
-          {{range .Therapists}}<option value="{{.ID}}" selected>{{.Name}}</option>{{end}}
-        </select>
-      </label>
+      <fieldset class="wide therapist-checklist">
+        <legend>Behandler</legend>
+        <div class="therapist-options" data-shift-checklist>
+          {{range .Therapists}}<label><input type="checkbox" name="therapists" value="{{.ID}}" checked> {{.Name}}</label>{{end}}
+        </div>
+      </fieldset>
       <label class="wide">Hinweis <input name="note" placeholder="optional"></label>
     </div>
-    <p class="muted small">Mehrere Behandler mit Strg/Cmd auswählen. Vorausgewählt sind alle aktiven Behandler.</p>
+    <p class="muted small">Per Häkchen auswählen; Umschalt-Klick markiert einen Bereich. Vorausgewählt sind alle aktiven Behandler.</p>
     <button type="submit">Sperrzeit speichern</button>
   </form>
   {{else}}<p class="muted">Zuerst einen <a href="/termine#behandler">Behandler anlegen</a>.</p>{{end}}

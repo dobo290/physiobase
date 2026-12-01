@@ -25,9 +25,9 @@ func TestUserManagement(t *testing.T) {
 	ts, admin := newServer(t)
 	login(t, admin, ts.URL) // admin aus der Konfiguration = erster Admin
 
-	// Verwaltung nur über /admin, kein Link in der App
-	if code, html := body(t, admin, ts.URL+"/"); code != 200 || strings.Contains(html, `href="/admin`) {
-		t.Error("Verwaltung ist in der App verlinkt")
+	// Admins sehen den festen Schnellzugriff unten in der Seitenleiste.
+	if code, html := body(t, admin, ts.URL+"/"); code != 200 || !strings.Contains(html, `class="sidebar-admin" href="/admin"`) {
+		t.Error("Admin-Link fehlt in der Seitenleiste")
 	}
 	if code, _ := body(t, admin, ts.URL+"/admin"); code != 200 {
 		t.Fatalf("/admin für Admin: %d", code)
@@ -42,8 +42,10 @@ func TestUserManagement(t *testing.T) {
 		t.Fatalf("anlegen: %s", r.Header.Get("Location"))
 	}
 	anna := loginAs(t, ts.URL, "anna", "anna-geheim-1")
-	if code, _ := body(t, anna, ts.URL+"/patienten"); code != 200 {
+	if code, html := body(t, anna, ts.URL+"/patienten"); code != 200 {
 		t.Error("Benutzer kann die App nicht nutzen")
+	} else if strings.Contains(html, `class="sidebar-admin"`) {
+		t.Error("Nicht-Admin sieht den Admin-Link")
 	}
 	for _, p := range []string{"/admin", "/admin/benutzer", "/admin/einstellungen"} {
 		if code, _ := body(t, anna, ts.URL+p); code != http.StatusNotFound {

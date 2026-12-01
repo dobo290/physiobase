@@ -98,8 +98,14 @@ func TestAllDayBlockAndNote(t *testing.T) {
 	}); err != nil || r.StatusCode != http.StatusSeeOther {
 		t.Fatalf("Notiz anlegen: %v / %v", err, r.StatusCode)
 	}
-	if _, day := body(t, c, ts.URL+"/kalender?tag="+d(0)); !strings.Contains(day, ">Rezept bestellen") {
-		t.Error("Notizband zeigt nicht den Notiztext")
+	if _, day := body(t, c, ts.URL+"/kalender?tag="+d(0)); !strings.Contains(day, ">Rezept bestellen") || !strings.Contains(day, `href="/notiz/1"`) {
+		t.Error("Notizband zeigt nicht den Notiztext oder ist nicht zum Bearbeiten verlinkt")
+	}
+	if _, page := body(t, c, ts.URL+"/block/1"); !strings.Contains(page, `type="checkbox" name="therapists"`) {
+		t.Error("Sperrzeit-Editor verwendet keine Behandler-Häkchen")
+	}
+	if _, page := body(t, c, ts.URL+"/kalender?tag="+d(0)); !strings.Contains(page, `type="checkbox" name="therapists"`) {
+		t.Error("Kalenderformular verwendet keine Behandler-Häkchen")
 	}
 
 	code, html := body(t, c, ts.URL+"/kalender?tag="+d(1))
@@ -112,14 +118,18 @@ func TestAllDayBlockAndNote(t *testing.T) {
 		}
 	}
 	// Notiz-Editor öffnet und speichert.
-	if code, html := body(t, c, ts.URL+"/notiz/1"); code != http.StatusOK || !strings.Contains(html, "Notiz bearbeiten") {
+	if code, html := body(t, c, ts.URL+"/notiz/1"); code != http.StatusOK ||
+		!strings.Contains(html, "Notiz bearbeiten") || !strings.Contains(html, "automatisch aus der ersten Notizzeile") {
 		t.Fatalf("Notiz-Editor: %d", code)
 	}
 	if r, err := post(c, ts.URL+"/notiz/1", url.Values{
-		"note": {"Rezept bestellen und abholen"}, "title": {"Notiz"}, "date": {d(1)},
+		"note": {"Rezept bestellen und abholen"}, "title": {""}, "date": {d(1)},
 		"time": {"09:00"}, "duration": {"30"},
 	}); err != nil || r.StatusCode != http.StatusSeeOther {
 		t.Fatalf("Notiz speichern: %v / %v", err, r.StatusCode)
+	}
+	if _, updated := body(t, c, ts.URL+"/kalender?tag="+d(1)); !strings.Contains(updated, ">Rezept bestellen und abholen") {
+		t.Error("geänderte Notizzeile wird im Kalender nicht angezeigt")
 	}
 
 	// Termin im Urlaub: Bearbeiten meldet die Sperrzeit als Überschneidung.

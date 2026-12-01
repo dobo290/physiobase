@@ -35,6 +35,22 @@
     sel.dataset.filled = "1";
   };
 
+  const fillTherapistChecks = (box, items) => {
+    if (!box || box.dataset.filled === "1") return;
+    box.replaceChildren();
+    for (const it of items) {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = "therapists";
+      input.value = String(it.id);
+      input.checked = true;
+      label.append(input, document.createTextNode(" " + it.name));
+      box.appendChild(label);
+    }
+    box.dataset.filled = "1";
+  };
+
   const load = () => {
     if (data) return Promise.resolve(data);
     if (loading) return loading;
@@ -45,8 +61,8 @@
         for (const sel of dlg.querySelectorAll('[data-quick="patients"]')) {
           fillSelect(sel, d.patients, { value: "", label: "Patient wählen …" });
         }
-        for (const sel of dlg.querySelectorAll('[data-quick="therapists"]')) {
-          fillSelect(sel, d.therapists, null);
+        for (const box of dlg.querySelectorAll('[data-quick="therapists"]')) {
+          fillTherapistChecks(box, d.therapists);
         }
         for (const sel of dlg.querySelectorAll('[data-quick="therapist"]')) {
           fillSelect(sel, d.therapists, { value: "0", label: "—" });
@@ -95,9 +111,11 @@
       }
       const multi = p.querySelector('[data-quick="therapists"]');
       if (multi) {
-        // Ein geklickter Behandler wird allein vorausgewählt, sonst alle aktiven.
-        for (const o of multi.options) {
-          o.selected = want != null ? o.value === want : true;
+        // Nur eine bekannte Behandler-ID wird einzeln vorausgewählt. „Ohne
+        // Behandler“ (0) oder eine unbekannte ID bedeutet: alle aktiven.
+        const known = want != null && data && data.therapists.some((t) => String(t.id) === want);
+        for (const input of multi.querySelectorAll('input[name="therapists"]')) {
+          input.checked = known ? input.value === want : true;
         }
       }
     }
@@ -131,6 +149,30 @@
   for (const t of tabs) {
     t.addEventListener("click", () => selectTab(t.dataset.quickTab));
   }
+
+  // Checkboxen lassen sich einzeln anklicken; Shift-Klick markiert zusätzlich
+  // den Bereich zwischen der letzten und der aktuellen Auswahl.
+  const lastCheck = new WeakMap();
+  document.addEventListener("click", (evt) => {
+    const input = evt.target.closest && evt.target.closest('input[type="checkbox"]');
+    const group = input && input.closest("[data-shift-checklist]");
+    if (!group) return;
+    const boxes = Array.from(group.querySelectorAll('input[type="checkbox"]'));
+    const index = boxes.indexOf(input);
+    if (index < 0) return;
+    const previous = lastCheck.get(group);
+    if (evt.shiftKey && previous != null) {
+      evt.preventDefault();
+      const from = Math.min(previous, index);
+      const to = Math.max(previous, index);
+      // Checkboxen setzen ihren Zustand vor dem click-Handler; bei preventDefault
+      // wird das rückgängig gemacht. Deshalb den Bereich im Microtask markieren.
+      queueMicrotask(() => {
+        for (let i = from; i <= to; i++) boxes[i].checked = true;
+      });
+    }
+    lastCheck.set(group, index);
+  });
 
   // Menü „+ Neu“ in der Seitenleiste und „+ Termin“ im Kalenderkopf.
   // Links können Datum/Uhrzeit/Behandler über data-quick-* mitgeben.

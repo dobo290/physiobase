@@ -10,7 +10,7 @@
   <form method="post" action="/notiz/{{$n.ID}}">
     <div class="block-fields">
       <label class="wide">Notiz <input name="note" value="{{$n.Note}}" placeholder="Was ist zu tun?" required></label>
-      <label>Titel <input name="title" value="{{$n.Title}}"></label>
+      <label>Titel <input name="title" value="{{if not .GeneratedTitle}}{{$n.Title}}{{end}}" placeholder="{{if .GeneratedTitle}}automatisch aus der ersten Notizzeile{{end}}"></label>
       <label>Von <input type="date" name="date" value="{{ymd $n.Start}}" required></label>
       <span data-when="allday" class="when-row"><label>Bis <input type="date" name="date_to" value="{{ymd $n.LastDay}}"></label></span>
       <label class="consent wide"><input type="checkbox" name="allday" value="1" data-allday-toggle{{if $n.AllDay}} checked{{end}}> ganztägig – „Bis“ ist einschließlich</label>

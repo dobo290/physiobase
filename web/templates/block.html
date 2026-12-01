@@ -17,14 +17,15 @@
         <label>Uhrzeit <input type="time" name="time" value="{{hm $b.Start}}" step="300"></label>
         <label>Dauer (Min.) <input type="number" name="duration" value="{{$b.Duration}}" min="5" max="480" step="5"></label>
       </span>
-      <label class="wide">Behandler
-        <select name="therapists" multiple size="{{len .Therapists}}" aria-label="Behandler">
-          {{range .Therapists}}<option value="{{.ID}}"{{if index $.Selected .ID}} selected{{end}}>{{.Name}}{{if not .Active}} (inaktiv){{end}}</option>{{end}}
-        </select>
-      </label>
+      <fieldset class="wide therapist-checklist">
+        <legend>Behandler</legend>
+        <div class="therapist-options" data-shift-checklist>
+          {{range .Therapists}}<label><input type="checkbox" name="therapists" value="{{.ID}}"{{if index $.Selected .ID}} checked{{end}}> {{.Name}}{{if not .Active}} (inaktiv){{end}}</label>{{end}}
+        </div>
+      </fieldset>
       <label class="wide">Hinweis <input name="note" value="{{$b.Note}}" placeholder="optional"></label>
     </div>
-    <p class="muted small">Mehrere Behandler mit Strg/Cmd auswählen.</p>
+    <p class="muted small">Per Häkchen auswählen; Umschalt-Klick markiert einen Bereich.</p>
     <div class="actions">
       <button type="submit">Speichern</button>
       <a role="button" class="secondary" href="/kalender?tag={{ymd $b.Start}}">Zurück zum Kalender</a>

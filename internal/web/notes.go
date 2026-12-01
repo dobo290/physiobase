@@ -103,7 +103,7 @@ func (s *Server) noteEditor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, r, "note", http.StatusOK, map[string]any{
-		"N": n, "Therapists": therapists,
+		"N": n, "Therapists": therapists, "GeneratedTitle": n.Title == noteTitle(n.Note),
 		"Error": r.URL.Query().Get("fehler"), "Saved": r.URL.Query().Get("gespeichert") == "1",
 	})
 }
