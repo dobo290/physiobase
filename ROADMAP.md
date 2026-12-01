@@ -19,32 +19,21 @@ Guiding principles for every decision:
 
 ## 🚧 In progress
 
-- [ ] 🚧 **Prescription-linked appointments** - appointments can link to GKV or
-      private prescriptions and carry multiple billable measures. Planned units are
-      reserved atomically; units count as completed only when the appointment is
-      explicitly marked as performed. Still open: prefill treatment type, duration,
-      therapist and payer when creating an appointment from a prescription; open the
-      patient or assessment directly from the calendar; and decide before billing
-      whether each measure needs its own unit quantity (currently one appointment
-      quantity applies to each selected measure). Optimistic locking is tracked as
-      its own item.
+- [ ] 🚧 **Prescription-linked appointment follow-ups** - prefill treatment type,
+      duration, therapist and payer when creating an appointment from a prescription;
+      open the patient or assessment directly from the calendar; and decide before
+      billing whether each measure needs its own unit quantity. Currently, one
+      appointment quantity applies to each selected measure, while prescription
+      capacity is counted once per appointment. Optimistic locking remains tracked
+      separately.
 
 ## Prescriptions, billing and invoices
 
-- [ ] 🚧 **GKV and private prescription management** *(next)* - maintain multiple
-      prescriptions per patient; capture prescription details and versioned tariff
-      snapshots; link appointments and multiple billable measures; track prescribed,
-      completed, planned and remaining units; and allow early closure with a reason.
-      Patients may have no prescription. The first implementation covers regular
-      GKV and private prescriptions; Blankoverordnungen and BG prescriptions are
-      out of scope for this phase.
-      - The GKV catalog includes 51 regular physiotherapy positions and rates from
-        Anlage 2 effective 01.01.2026. Supplementary positions and private rates
-        remain manual until a dependable update workflow exists.
-      - The appointment's treatment-unit quantity currently applies to every
-        selected measure, while prescription reservation counts the appointment's
-        units once. Per-measure quantities must be settled before billing.
-      - Automatic invoice generation remains a later feature.
+- [ ] **Prescription and tariff follow-ups** - supplementary GKV positions and
+      private rates remain manual until a dependable update workflow exists.
+      Per-measure quantities must be settled before billing. Automatic invoice
+      generation remains a later feature. Blankoverordnungen and BG prescriptions
+      remain out of scope for the initial implementation.
 - [ ] **Invoices and billing** - invoice number, amount, date and payer per
       prescription, plus an overview of open and billed prescriptions. Still open
       whether invoices are written in PhysioBase (own numbering, PDF) or handed to
@@ -472,6 +461,14 @@ product and code-quality items.
 
 ## Done
 
+- [x] ~~**GKV and private prescription management** - multiple prescriptions per
+      patient, prescription details and historical tariff snapshots, linked
+      appointments with multiple measures, planned/completed unit tracking and early
+      closure with a reason. Includes 51 regular GKV physiotherapy positions and
+      rates effective 01.01.2026. Released in 0.24.0 and included in 0.24.1.~~
+- [x] ~~**Security and quality hardening** - bounded repeated-appointment allocation,
+      validated internal redirect targets, and Secure preference cookies on HTTPS
+      deployments (0.24.1).~~
 - [x] ~~**Admin strong authentication (opt-in)** - setting
       `PHYSIOBASE_ADMIN_STRONG_AUTH=1` requires a fresh TOTP/recovery code or
       passkey confirmation before an Admin account can access the application;
