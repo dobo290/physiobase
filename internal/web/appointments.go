@@ -46,6 +46,19 @@ func (s *Server) parseAppt(r *http.Request, p string) (store.Appointment, error)
 		a.Title = s.text("appt_default_type")
 	}
 	a.TherapistID, _ = formID(r, p+"therapist")
+	a.PrescriptionID, _ = formID(r, "prescription")
+	for _, raw := range r.Form["measures"] {
+		id, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || id < 1 {
+			return store.Appointment{}, errors.New("ungültige Maßnahme")
+		}
+		a.MeasureIDs = append(a.MeasureIDs, id)
+	}
+	if units, err := strconv.Atoi(formText(r, "treatment_units")); err == nil && units > 0 {
+		a.TreatmentUnits = min(units, 20)
+	} else {
+		a.TreatmentUnits = 1
+	}
 	return a, nil
 }
 
@@ -60,9 +73,21 @@ func (s *Server) defaultDuration() int {
 type apptFormData struct {
 	Rows                             []struct{}
 	Therapists                       []store.Therapist
+	Prescriptions                    []store.Prescription
+	PrescriptionID                   int64
+	MeasureIDs                       []int64
 	Types                            []string
 	Today, Time, Type, Note, Address string
 	Duration                         int
+}
+
+func (f apptFormData) HasMeasure(id int64) bool {
+	for _, selected := range f.MeasureIDs {
+		if selected == id {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Server) apptForm(therapists []store.Therapist) apptFormData {
@@ -175,11 +200,13 @@ func (s *Server) createAppointment(w http.ResponseWriter, r *http.Request) {
 			back("Bitte mindestens ein Datum eintragen.")
 			return
 		}
-		for _, a := range items { // erst alles prüfen, dann speichern
-			if _, err := s.st.CreateAppointment(ctx, a); err != nil {
+		if _, err := s.st.CreateAppointments(ctx, items); err != nil {
+			if errors.Is(err, store.ErrPrescriptionUnits) || errors.Is(err, store.ErrPrescriptionClosed) || errors.Is(err, store.ErrPrescriptionWrongOwner) {
+				back(err.Error())
+			} else {
 				s.fail(w, r, err)
-				return
 			}
+			return
 		}
 		if r.FormValue("back") == "patient" {
 			redirect(w, r, "/patient/%d#termine", pid)
@@ -202,13 +229,18 @@ func (s *Server) createAppointment(w http.ResponseWriter, r *http.Request) {
 	count = max(1, min(count, 40))
 	every, _ := strconv.Atoi(r.FormValue("every"))
 	every = max(1, min(every, 60))
+	series := make([]store.Appointment, count)
 	for i := range count {
-		x := a
-		x.Start = a.Start.AddDate(0, 0, i*every) // AddDate hält die Uhrzeit auch über die Zeitumstellung
-		if _, err := s.st.CreateAppointment(ctx, x); err != nil {
+		series[i] = a
+		series[i].Start = a.Start.AddDate(0, 0, i*every) // AddDate hält die Uhrzeit auch über die Zeitumstellung
+	}
+	if _, err := s.st.CreateAppointments(ctx, series); err != nil {
+		if errors.Is(err, store.ErrPrescriptionUnits) || errors.Is(err, store.ErrPrescriptionClosed) || errors.Is(err, store.ErrPrescriptionWrongOwner) {
+			back(err.Error())
+		} else {
 			s.fail(w, r, err)
-			return
 		}
+		return
 	}
 	if r.FormValue("back") == "patient" {
 		redirect(w, r, "/patient/%d#termine", pid)
@@ -237,8 +269,13 @@ func (s *Server) showAppointment(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	prescriptions, err := s.st.Prescriptions(r.Context(), a.PatientID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	s.render(w, r, "appointment", http.StatusOK, map[string]any{
-		"A": a, "Therapists": therapists, "Error": r.URL.Query().Get("fehler"),
+		"A": a, "Therapists": therapists, "Prescriptions": prescriptions, "Error": r.URL.Query().Get("fehler"),
 		"AskDelete": r.URL.Query().Get("loeschen") == "1", // Löschblock gleich geöffnet
 	})
 }
@@ -274,8 +311,13 @@ func (s *Server) saveAppointment(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, r, err)
 			return
 		}
+		prescriptions, err := s.st.Prescriptions(r.Context(), old.PatientID)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
 		s.render(w, r, "appointment", http.StatusConflict, map[string]any{
-			"A": a, "Therapists": therapists, "Conflicts": conflicts,
+			"A": a, "Therapists": therapists, "Prescriptions": prescriptions, "Conflicts": conflicts,
 			"Back": r.FormValue("back"), "Error": "Bitte die Überschneidung prüfen.",
 		})
 		return
@@ -314,6 +356,31 @@ func (s *Server) toggleCancel(w http.ResponseWriter, r *http.Request) {
 	}
 	if to := r.FormValue("back"); to == "kalender" {
 		redirect(w, r, "/kalender?tag=%s&gespeichert=1", startOfDay(a.Start).Format("2006-01-02"))
+		return
+	}
+	redirect(w, r, "/patient/%d#termine", a.PatientID)
+}
+
+func (s *Server) completeAppointment(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	a, err := s.st.Appointment(r.Context(), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if r.FormValue("complete") != "1" {
+		http.Error(w, "Bitte die Durchführung ausdrücklich bestätigen", http.StatusBadRequest)
+		return
+	}
+	if err := s.st.CompleteAppointment(r.Context(), id, true); err != nil {
+		redirect(w, r, "/patient/%d?fehler=%s#termine", a.PatientID, urlPathEscape(err.Error()))
 		return
 	}
 	redirect(w, r, "/patient/%d#termine", a.PatientID)
@@ -561,6 +628,23 @@ func (s *Server) patientAppointmentData(r *http.Request, pid int64) (map[string]
 		return nil, err
 	}
 	af := s.apptForm(therapists)
+	af.Prescriptions, err = s.st.PrescriptionOptions(ctx, pid)
+	if err != nil {
+		return nil, err
+	}
+	if id, ok := formID(r, "rezept"); ok {
+		for _, rx := range af.Prescriptions {
+			if rx.ID == id {
+				af.PrescriptionID = id
+				break
+			}
+		}
+	}
+	for _, raw := range r.URL.Query()["massnahme"] {
+		if id, err := strconv.ParseInt(raw, 10, 64); err == nil && id > 0 {
+			af.MeasureIDs = append(af.MeasureIDs, id)
+		}
+	}
 	tok, err := s.st.CalToken(ctx, pid)
 	if err != nil {
 		return nil, err

@@ -204,6 +204,11 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	prescriptions, err := s.st.Prescriptions(ctx, id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	linked, err := s.st.PatientEntries(ctx, id)
 	if err != nil {
 		s.fail(w, r, err)
@@ -291,7 +296,7 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 		sessionsShown, moreSessions = sessions[:recentLimit], len(sessions)
 	}
 	s.render(w, r, "patient", http.StatusOK, map[string]any{
-		"P": p, "Befunde": befundeShown, "Sessions": sessionsShown,
+		"P": p, "Befunde": befundeShown, "Sessions": sessionsShown, "Prescriptions": prescriptions,
 		"MoreBefunde": moreBefunde, "MoreSessions": moreSessions, "AllHref": "/patient/" + strconv.FormatInt(id, 10) + "?alle=1",
 		"Linked": linked, "Linkable": linkable,
 		"RemoveTest": removeTest,

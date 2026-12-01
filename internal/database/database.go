@@ -400,6 +400,79 @@ CREATE TABLE calendar_notes (
 );
 CREATE INDEX idx_calendar_notes_start ON calendar_notes(starts_at);
 `},
+	{16, `
+-- GKV- und Privatverordnungen mit abrechnungsfähigen Wert-Snapshots.
+CREATE TABLE prescriptions (
+    id                    INTEGER PRIMARY KEY,
+    patient_id            INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    previous_id           INTEGER REFERENCES prescriptions(id) ON DELETE SET NULL,
+    kind                  TEXT NOT NULL CHECK (kind IN ('gkv', 'private')),
+    status                TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+    prescription_date     TEXT NOT NULL,
+    valid_until            TEXT NOT NULL DEFAULT '',
+    urgent                 INTEGER NOT NULL DEFAULT 0,
+    prescribed_units       INTEGER NOT NULL DEFAULT 1 CHECK (prescribed_units > 0),
+    doctor_name            TEXT NOT NULL DEFAULT '',
+    doctor_practice        TEXT NOT NULL DEFAULT '',
+    doctor_lanr            TEXT NOT NULL DEFAULT '',
+    doctor_bsnr            TEXT NOT NULL DEFAULT '',
+    insurer_name           TEXT NOT NULL DEFAULT '',
+    insured_number         TEXT NOT NULL DEFAULT '',
+    insured_status         TEXT NOT NULL DEFAULT '',
+    diagnosis              TEXT NOT NULL DEFAULT '',
+    icd10                  TEXT NOT NULL DEFAULT '',
+    diagnosis_group        TEXT NOT NULL DEFAULT '',
+    leading_symptom        TEXT NOT NULL DEFAULT '',
+    therapy_frequency     TEXT NOT NULL DEFAULT '',
+    house_visit            INTEGER NOT NULL DEFAULT 0,
+    report_requested       INTEGER NOT NULL DEFAULT 0,
+    therapy_goal           TEXT NOT NULL DEFAULT '',
+    medical_notes          TEXT NOT NULL DEFAULT '',
+    copay_exempt           INTEGER NOT NULL DEFAULT 0,
+    prescription_fee_cents INTEGER NOT NULL DEFAULT 0 CHECK (prescription_fee_cents >= 0),
+    closure_reason         TEXT NOT NULL DEFAULT '',
+    closed_at              INTEGER,
+    created_at             INTEGER NOT NULL DEFAULT (unixepoch()),
+    updated_at             INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX idx_prescriptions_patient ON prescriptions(patient_id, prescription_date DESC, id DESC);
+CREATE INDEX idx_prescriptions_status ON prescriptions(status, prescription_date);
+
+CREATE TABLE prescription_measures (
+    id                    INTEGER PRIMARY KEY,
+    prescription_id       INTEGER NOT NULL REFERENCES prescriptions(id) ON DELETE CASCADE,
+    position              INTEGER NOT NULL DEFAULT 0,
+    code                  TEXT NOT NULL DEFAULT '',
+    name                  TEXT NOT NULL,
+    prescribed_units      INTEGER NOT NULL DEFAULT 0 CHECK (prescribed_units >= 0),
+    unit_price_cents      INTEGER NOT NULL DEFAULT 0 CHECK (unit_price_cents >= 0),
+    copay_cents           INTEGER NOT NULL DEFAULT 0 CHECK (copay_cents >= 0),
+    price_source          TEXT NOT NULL DEFAULT '',
+    price_valid_from      TEXT NOT NULL DEFAULT '',
+    created_at            INTEGER NOT NULL DEFAULT (unixepoch()),
+    UNIQUE (prescription_id, position)
+);
+CREATE INDEX idx_prescription_measures_rx ON prescription_measures(prescription_id, position);
+
+ALTER TABLE appointments ADD COLUMN prescription_id INTEGER REFERENCES prescriptions(id) ON DELETE SET NULL;
+ALTER TABLE appointments ADD COLUMN treatment_units INTEGER NOT NULL DEFAULT 1 CHECK (treatment_units > 0);
+ALTER TABLE appointments ADD COLUMN completed_at INTEGER;
+ALTER TABLE appointments ADD COLUMN unit_price_cents INTEGER NOT NULL DEFAULT 0 CHECK (unit_price_cents >= 0);
+ALTER TABLE appointments ADD COLUMN unit_copay_cents INTEGER NOT NULL DEFAULT 0 CHECK (unit_copay_cents >= 0);
+ALTER TABLE appointments ADD COLUMN charge_cents INTEGER NOT NULL DEFAULT 0 CHECK (charge_cents >= 0);
+CREATE INDEX idx_appointments_prescription ON appointments(prescription_id, starts_at);
+
+CREATE TABLE appointment_prescription_measures (
+    appointment_id        INTEGER NOT NULL REFERENCES appointments(id) ON DELETE CASCADE,
+    prescription_measure_id INTEGER NOT NULL REFERENCES prescription_measures(id) ON DELETE RESTRICT,
+    name_snapshot         TEXT NOT NULL,
+    code_snapshot         TEXT NOT NULL DEFAULT '',
+    unit_price_cents      INTEGER NOT NULL CHECK (unit_price_cents >= 0),
+    unit_copay_cents      INTEGER NOT NULL CHECK (unit_copay_cents >= 0),
+    PRIMARY KEY (appointment_id, prescription_measure_id)
+);
+CREATE INDEX idx_appointment_prescription_measures_measure ON appointment_prescription_measures(prescription_measure_id);
+`},
 }
 
 func migrate(db *sql.DB) error {

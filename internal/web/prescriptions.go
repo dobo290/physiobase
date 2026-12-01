@@ -1,0 +1,276 @@
+package web
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"forge.gpl-nas.de/physiobase/internal/store"
+)
+
+func parseMoneyCents(raw string) (int64, error) {
+	s := strings.TrimSpace(strings.ReplaceAll(raw, "€", ""))
+	s = strings.ReplaceAll(s, " ", "")
+	if s == "" {
+		return 0, nil
+	}
+	if strings.Contains(s, ",") {
+		s = strings.ReplaceAll(s, ".", "")
+		s = strings.Replace(s, ",", ".", 1)
+	}
+	parts := strings.Split(s, ".")
+	if len(parts) > 2 || parts[0] == "" {
+		return 0, errors.New("betrag ungültig; Beispiel: 32,50")
+	}
+	euros, err := strconv.ParseInt(parts[0], 10, 64)
+	if err != nil || euros < 0 || euros > 1_000_000 {
+		return 0, errors.New("betrag ungültig; maximal 1.000.000,00 EUR")
+	}
+	cents := int64(0)
+	if len(parts) == 2 {
+		fraction := parts[1]
+		if len(fraction) > 2 || fraction == "" {
+			return 0, errors.New("betrag ungültig; Beispiel: 32,50")
+		}
+		if len(fraction) == 1 {
+			fraction += "0"
+		}
+		cents, err = strconv.ParseInt(fraction, 10, 64)
+		if err != nil {
+			return 0, errors.New("betrag ungültig; Beispiel: 32,50")
+		}
+	}
+	return euros*100 + cents, nil
+}
+
+func prescriptionForm(r *http.Request) (store.Prescription, error) {
+	kind := formText(r, "kind")
+	if kind != "gkv" && kind != "private" {
+		return store.Prescription{}, errors.New("bitte GKV oder Privatverordnung wählen")
+	}
+	date := formText(r, "prescription_date")
+	if _, err := time.Parse("2006-01-02", date); err != nil {
+		return store.Prescription{}, errors.New("bitte ein gültiges Verordnungsdatum angeben")
+	}
+	units, err := strconv.Atoi(formText(r, "prescribed_units"))
+	if err != nil || units < 1 || units > 500 {
+		return store.Prescription{}, errors.New("die verordnete Einheitenzahl muss zwischen 1 und 500 liegen")
+	}
+	fee, err := parseMoneyCents(formText(r, "prescription_fee"))
+	if err != nil {
+		return store.Prescription{}, err
+	}
+	p := store.Prescription{
+		Kind: kind, Date: date, PrescribedUnits: units, ValidUntil: formText(r, "valid_until"),
+		Urgent: r.FormValue("urgent") == "1", DoctorName: formText(r, "doctor_name"),
+		DoctorPractice: formText(r, "doctor_practice"), DoctorLANR: formText(r, "doctor_lanr"), DoctorBSNR: formText(r, "doctor_bsnr"),
+		InsurerName: formText(r, "insurer_name"), InsuredNumber: formText(r, "insured_number"), InsuredStatus: formText(r, "insured_status"),
+		Diagnosis: formText(r, "diagnosis"), ICD10: formText(r, "icd10"), DiagnosisGroup: formText(r, "diagnosis_group"),
+		LeadingSymptom: formText(r, "leading_symptom"), TherapyFrequency: formText(r, "therapy_frequency"),
+		HouseVisit:      r.FormValue("house_visit") == "1",
+		ReportRequested: r.FormValue("report_requested") == "1", TherapyGoal: formText(r, "therapy_goal"),
+		MedicalNotes: formText(r, "medical_notes"), CopayExempt: r.FormValue("copay_exempt") == "1",
+		PrescriptionFeeCents: fee,
+	}
+	if p.Kind != "gkv" || p.CopayExempt {
+		p.PrescriptionFeeCents = 0
+	}
+	if p.Kind == "gkv" {
+		p.ValidUntil = "" // GKV-Frist für den Behandlungsbeginn wird aus Datum/Dringlichkeit berechnet.
+	}
+	measureNames := r.Form["measure_name"]
+	measureIDs := r.Form["measure_id"]
+	for i, name := range measureNames {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		get := func(key string) string {
+			values := r.Form["measure_"+key]
+			if i >= len(values) {
+				return ""
+			}
+			return strings.TrimSpace(values[i])
+		}
+		measureUnits := 0
+		if value := get("units"); value != "" {
+			measureUnits, err = strconv.Atoi(value)
+			if err != nil || measureUnits < 0 || measureUnits > units {
+				return store.Prescription{}, errors.New("maßnahmen-Einheiten müssen zwischen 0 und der Gesamtmenge liegen")
+			}
+		}
+		price, err := parseMoneyCents(get("price"))
+		if err != nil {
+			return store.Prescription{}, err
+		}
+		copay, err := parseMoneyCents(get("copay"))
+		if err != nil {
+			return store.Prescription{}, err
+		}
+		measureID := int64(0)
+		if i < len(measureIDs) {
+			measureID, _ = strconv.ParseInt(measureIDs[i], 10, 64)
+		}
+		p.Measures = append(p.Measures, store.PrescriptionMeasure{
+			ID: measureID, Position: i, Name: name, Code: get("code"), Units: measureUnits,
+			UnitPriceCents: price, CopayCents: copay, PriceSource: get("source"), PriceValidFrom: get("valid_from"),
+		})
+	}
+	if len(p.Measures) == 0 {
+		return store.Prescription{}, errors.New("bitte mindestens eine Maßnahme angeben")
+	}
+	if previous, ok := formID(r, "previous_id"); ok {
+		p.PreviousID = previous
+	}
+	return p, nil
+}
+
+func prescriptionStartBy(p store.Prescription) string {
+	date, err := time.Parse("2006-01-02", p.Date)
+	if err != nil {
+		return ""
+	}
+	days := 28
+	if p.Urgent {
+		days = 14
+	}
+	return date.AddDate(0, 0, days).Format("2006-01-02")
+}
+
+func (s *Server) newPrescriptionForm(w http.ResponseWriter, r *http.Request) {
+	patientID, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	p, err := s.st.Patient(r.Context(), patientID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	previousID, _ := strconv.ParseInt(r.URL.Query().Get("folgerezept"), 10, 64)
+	rx := store.Prescription{
+		PatientID: patientID, Kind: "gkv", Status: "open", Date: time.Now().Format("2006-01-02"),
+		PrescribedUnits: 6, PrescriptionFeeCents: 1000, PreviousID: previousID,
+		Measures: []store.PrescriptionMeasure{{}},
+	}
+	previous, err := s.st.Prescriptions(r.Context(), patientID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, "prescription", http.StatusOK, map[string]any{
+		"P": p, "RX": rx, "New": true, "Previous": previous, "Catalog": gkvRates2026,
+		"TariffSource": gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
+		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
+	})
+}
+
+func (s *Server) createPrescription(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	patientID, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	p, err := prescriptionForm(r)
+	if err != nil {
+		redirect(w, r, "/patient/%d/rezept/neu?fehler=%s", patientID, urlPathEscape(err.Error()))
+		return
+	}
+	p.PatientID = patientID
+	if _, err := s.st.Patient(r.Context(), patientID); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	id, err := s.st.CreatePrescription(r.Context(), p)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	redirect(w, r, "/rezept/%d", id)
+}
+
+func (s *Server) showPrescription(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	rx, err := s.st.Prescription(r.Context(), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	p, err := s.st.Patient(r.Context(), rx.PatientID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	previous, err := s.st.Prescriptions(r.Context(), p.ID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, "prescription", http.StatusOK, map[string]any{
+		"P": p, "RX": rx, "New": false, "Previous": previous, "Catalog": gkvRates2026,
+		"TariffSource": gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
+		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
+	})
+}
+
+func (s *Server) updatePrescription(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	old, err := s.st.Prescription(r.Context(), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	p, err := prescriptionForm(r)
+	if err != nil {
+		redirect(w, r, "/rezept/%d?fehler=%s", id, urlPathEscape(err.Error()))
+		return
+	}
+	p.ID, p.PatientID = id, old.PatientID
+	if err := s.st.UpdatePrescription(r.Context(), p); err != nil {
+		redirect(w, r, "/rezept/%d?fehler=%s", id, urlPathEscape(err.Error()))
+		return
+	}
+	redirect(w, r, "/rezept/%d", id)
+}
+
+func (s *Server) closePrescription(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	rx, err := s.st.Prescription(r.Context(), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if rx.PlannedUnits > 0 && r.FormValue("confirm_planned") != "1" {
+		redirect(w, r, "/rezept/%d?fehler=%s", id, urlPathEscape("Es gibt noch geplante Termine. Bitte bestätigen, dass sie nicht mehr über diese Verordnung laufen sollen."))
+		return
+	}
+	if err := s.st.ClosePrescription(r.Context(), id, formText(r, "closure_reason")); err != nil {
+		redirect(w, r, "/rezept/%d?fehler=%s", id, urlPathEscape(err.Error()))
+		return
+	}
+	redirect(w, r, "/rezept/%d", id)
+}

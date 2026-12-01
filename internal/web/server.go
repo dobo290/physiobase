@@ -78,7 +78,7 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 	for _, p := range []string{
 		"index", "entry", "edit", "handouts", "handout", "login", "login_2fa", "patients", "patient", "befund", "compare", "summary", "appointments", "appointment", "settings",
 		"admin", "admin_users", "admin_user", "admin_symbols", "admin_auth", "admin_patients", "account", "setup", "patient_test", "test_history", "assessment_search",
-		"calendar", "dashboard", "block", "note",
+		"calendar", "dashboard", "block", "note", "prescription",
 	} {
 		t, err := template.New("").Funcs(funcs).ParseFS(physiobase.TemplatesFS, "web/templates/layout.html", "web/templates/partials.html", "web/templates/"+p+".html")
 		if err != nil {
@@ -151,6 +151,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /patient/{id}", s.updatePatient)
 	mux.HandleFunc("POST /patient/{id}/archiv", s.archivePatient)
 	mux.HandleFunc("POST /patient/{id}/loeschen", s.deletePatient)
+	mux.HandleFunc("GET /patient/{id}/rezept/neu", s.newPrescriptionForm)
+	mux.HandleFunc("POST /patient/{id}/rezept", s.createPrescription)
+	mux.HandleFunc("GET /rezept/{id}", s.showPrescription)
+	mux.HandleFunc("POST /rezept/{id}", s.updatePrescription)
+	mux.HandleFunc("POST /rezept/{id}/abschliessen", s.closePrescription)
 	mux.HandleFunc("POST /patient/{id}/befund", s.newBefund)
 	mux.HandleFunc("POST /patient/{id}/test", s.linkPatientTest)
 	mux.HandleFunc("GET /patient/{id}/test/{eid}", s.runTestForm)
@@ -192,6 +197,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /termin/{id}", s.showAppointment)
 	mux.HandleFunc("POST /termin/{id}", s.saveAppointment)
 	mux.HandleFunc("POST /termin/{id}/absagen", s.toggleCancel)
+	mux.HandleFunc("POST /termin/{id}/durchgefuehrt", s.completeAppointment)
 	mux.HandleFunc("POST /termin/{id}/loeschen", s.deleteAppointment)
 	mux.HandleFunc("POST /behandler", s.createTherapist)
 	mux.HandleFunc("POST /behandler/{id}", s.updateTherapist)
@@ -335,6 +341,7 @@ var funcs = template.FuncMap{
 		return template.HTML(b.String()) //nolint:gosec // G203
 	},
 	"date":      func(t time.Time) string { return t.Local().Format("02.01.2006") },
+	"isPast":    func(t time.Time) bool { return t.Before(time.Now()) },
 	"add1":      func(i int) int { return i + 1 },
 	"day":       dayLabel,
 	"hasPrefix": strings.HasPrefix,
@@ -343,10 +350,12 @@ var funcs = template.FuncMap{
 	// Spanne ganztägiger Einträge („bis 26.12.2026“), leer bei einem Tag.
 	"allDayspan": allDaySpanLabel,
 	// Diagnose eines Befunds für Listen
-	"diag":    func(raw string) string { d, _ := befund.Parse(raw); return d.Get("diag") },
-	"cell":    func(t, c string, i int) string { return fmt.Sprintf("t.%s.%d.%s", t, i, c) },
-	"fmtNum":  func(f float64) string { return strconv.FormatFloat(f, 'f', 1, 64) },
-	"isoDate": func(t time.Time) string { return t.Local().Format("2006-01-02") },
+	"diag":       func(raw string) string { d, _ := befund.Parse(raw); return d.Get("diag") },
+	"cell":       func(t, c string, i int) string { return fmt.Sprintf("t.%s.%d.%s", t, i, c) },
+	"fmtNum":     func(f float64) string { return strconv.FormatFloat(f, 'f', 1, 64) },
+	"money":      func(c int64) string { return fmt.Sprintf("%d,%02d €", c/100, c%100) },
+	"moneyInput": func(c int64) string { return fmt.Sprintf("%d,%02d", c/100, c%100) },
+	"isoDate":    func(t time.Time) string { return t.Local().Format("2006-01-02") },
 	// Geburtsdatum oder Alter menschengerecht beschriften (siehe dobLabel).
 	"dobLabel": dobLabel,
 	"de": func(iso string) string { // 2025-03-01 → 01.03.2025

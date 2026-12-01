@@ -23,12 +23,12 @@
   <div class="appt{{if .Cancelled}} cancelled{{end}}">
     <span class="appt-time">{{hm .Start}}–{{hm .End}}</span>
     <a href="/patient/{{.PatientID}}#termine"><strong>{{.PatientName}}</strong></a>
-    <span class="muted">{{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{if .Cancelled}} · abgesagt{{end}}</span>
+    <span class="muted">{{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{if .Cancelled}} · abgesagt{{end}}{{if not .CompletedAt.IsZero}} · durchgeführt (brutto {{money .ChargeCents}}{{if gt .UnitCopayCents 0}}, Zuzahlung {{money .CopayChargeCents}}{{end}}){{end}}</span>
     <span class="appt-actions">
       <a href="/termin/{{.ID}}" class="small-link">Bearbeiten</a>
-      <form method="post" action="/termin/{{.ID}}/absagen" class="inline"><input type="hidden" name="back" value="termine">
+      {{if .CompletedAt.IsZero}}<form method="post" action="/termin/{{.ID}}/absagen" class="inline"><input type="hidden" name="back" value="termine">
         <button type="submit" class="link small-link">{{if .Cancelled}}Wieder zusagen{{else}}Absagen{{end}}</button></form>
-      <a href="/termin/{{.ID}}?loeschen=1#loeschen" class="small-link" title="Termin löschen">✕</a>
+      <a href="/termin/{{.ID}}?loeschen=1#loeschen" class="small-link" title="Termin löschen">✕</a>{{end}}
     </span>
   </div>
   {{end}}

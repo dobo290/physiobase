@@ -14,6 +14,8 @@
   <h2>Termin bearbeiten</h2>
   <form method="post" action="/termin/{{$a.ID}}">
     <input type="hidden" name="back" value="{{.Back}}">
+    <input type="hidden" name="prescription_selection_present" value="1">
+    <input type="hidden" name="measure_selection_present" value="1">
     <div class="appt-fields">
       <label>Datum <input type="date" name="date" value="{{ymd $a.Start}}" required></label>
       <span data-when="allday" class="when-row"><label>Bis <input type="date" name="date_to" value="{{ymd $a.LastDay}}"></label></span>
@@ -30,8 +32,19 @@
       <label>Art <input name="title" value="{{$a.Title}}"></label>
       <label>Ort <input name="location" value="{{$a.Location}}"></label>
       <label class="wide">Hinweis für den Patienten <input name="note" value="{{$a.Note}}"></label>
+      <label>Verordnung
+        <select name="prescription" data-rx-select><option value="0">Keine Verordnung</option>
+          {{range .Prescriptions}}<option value="{{.ID}}"{{if eq .ID $a.PrescriptionID}} selected{{end}}>{{if eq .Kind "gkv"}}GKV{{else}}Privat{{end}} #{{.ID}} · {{de .Date}} · {{if eq .Status "open"}}offen{{else}}abgeschlossen{{end}}</option>{{end}}
+        </select>
+      </label>
+      <div class="wide measure-picker" data-measure-picker><strong>Abrechenbare Maßnahmen</strong>
+        {{range .Prescriptions}}{{range .Measures}}<label class="measure-choice" data-prescription="{{.PrescriptionID}}"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $a.HasMeasure .ID}} checked{{end}}> {{.Name}}{{if .Code}} · {{.Code}}{{end}} · Rezept #{{.PrescriptionID}} · {{money .UnitPriceCents}} je Einheit</label>{{end}}{{end}}
+        <small class="muted">Mehrere Maßnahmen pro Termin sind möglich; die Einheitenzahl gilt für jede ausgewählte Maßnahme.</small>
+      </div>
+      <label>Verbrauchte Einheiten <input type="number" name="treatment_units" value="{{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}}" min="1" max="20"></label>
     </div>
-    <label class="consent"><input type="checkbox" name="cancelled" value="1"{{if $a.Cancelled}} checked{{end}}> Abgesagt</label>
+    {{if not $a.CompletedAt.IsZero}}<p class="ok">Durchgeführt am {{date $a.CompletedAt}} · Wert-Snapshot {{money $a.ChargeCents}}</p>{{end}}
+    <label class="consent"><input type="checkbox" name="cancelled" value="1"{{if $a.Cancelled}} checked{{end}}{{if not $a.CompletedAt.IsZero}} disabled{{end}}> Abgesagt</label>
     {{with .Conflicts}}<label class="consent"><input type="checkbox" name="bestaetigen" value="1" required> Überschneidung ist beabsichtigt</label>{{end}}
     <div class="actions"><button type="submit">Speichern</button>
       <a href="/patient/{{$a.PatientID}}#termine">Abbrechen</a>
@@ -39,6 +52,15 @@
     <small class="muted">Änderungen erscheinen im Kalender des Patienten beim nächsten Abgleich (meist innerhalb einer Stunde).</small>
   </form>
 </article>
+{{if gt $a.PrescriptionID 0}}<p class="muted">Verordnung: <a href="/rezept/{{$a.PrescriptionID}}">#{{$a.PrescriptionID}}</a> · {{if $a.MeasureName}}{{$a.MeasureName}} · {{end}}Snapshot brutto {{money $a.UnitPriceCents}} je Einheit{{if gt $a.UnitCopayCents 0}} · Zuzahlung {{money $a.UnitCopayCents}} je Einheit{{end}}</p>{{end}}
+{{if and (not $a.Cancelled) ($a.CompletedAt.IsZero) (isPast $a.End)}}
+<article>
+  <h3>Behandlung dokumentieren</h3>
+  <p>{{if gt $a.PrescriptionID 0}}Diese Durchführung zählt {{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}} Einheit(en) auf Verordnung #{{$a.PrescriptionID}}.{{else}}Der Termin wird ohne Verordnungszuordnung als durchgeführt dokumentiert.{{end}}</p>
+  <form method="post" action="/termin/{{$a.ID}}/durchgefuehrt"><input type="hidden" name="complete" value="1"><button type="submit">Als durchgeführt markieren</button></form>
+</article>
+{{end}}
+{{if $a.CompletedAt.IsZero}}
 <details class="danger" id="loeschen"{{if .AskDelete}} open{{end}}>
   <summary>Termin löschen …</summary>
   <form method="post" action="/termin/{{$a.ID}}/loeschen">
@@ -47,4 +69,5 @@
     <button type="submit" class="danger">Endgültig löschen</button>
   </form>
 </details>
+{{end}}
 {{end}}

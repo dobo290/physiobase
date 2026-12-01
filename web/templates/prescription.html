@@ -1,0 +1,173 @@
+{{define "title"}}{{if .New}}Neue Verordnung{{else}}Verordnung #{{.RX.ID}}{{end}}{{end}}
+{{define "content"}}
+<nav aria-label="breadcrumb"><ul><li><a href="/patienten">Patienten</a></li><li><a href="/patient/{{.P.ID}}">{{.P.Name}}</a></li><li><a href="/patient/{{.P.ID}}#verordnungen">Verordnungen</a></li><li>{{if .New}}Neu{{else}}#{{.RX.ID}}{{end}}</li></ul></nav>
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+<header><h1>{{if .New}}Neue Verordnung für {{.P.Name}}{{else}}Verordnung #{{.RX.ID}}{{end}}</h1></header>
+{{if not .New}}
+<article class="prescription-summary">
+  <p><strong>{{if eq .RX.Kind "gkv"}}GKV-Heilmittelverordnung{{else}}Privatverordnung{{end}}</strong>
+    · {{if eq .RX.Status "open"}}<span class="ok">offen</span>{{else}}<span class="muted">abgeschlossen am {{date .RX.ClosedAt}}</span>{{end}}
+    · Ausgestellt {{de .RX.Date}}</p>
+  <div class="grid">
+    <p><strong>Verordnet:</strong> {{.RX.PrescribedUnits}} Einheiten</p>
+    <p><strong>Durchgeführt:</strong> {{.RX.CompletedUnits}} Einheiten</p>
+    <p><strong>Termine noch nicht durchgeführt:</strong> {{.RX.PlannedUnits}} Einheiten</p>
+    <p><strong>Noch offen:</strong> {{.RX.RemainingUnits}} Einheiten</p>
+    {{if eq .RX.Status "open"}}<p><strong>Noch nicht verplant:</strong> {{.RX.UnplannedUnits}} Einheiten</p>{{end}}
+  </div>
+  {{if .RX.HasEstimatedValue}}<p><strong>Geschätzter Bruttowert der Maßnahmen:</strong> {{money .RX.EstimatedValueCents}}</p>
+    {{if eq .RX.Kind "gkv"}}{{if .RX.CopayExempt}}<p>Zuzahlung: befreit</p>{{else}}<p><strong>Geschätzte gesetzliche Zuzahlung inkl. Rezeptgebühr:</strong> {{money .RX.EstimatedCopayCents}}</p>{{end}}{{end}}
+  {{else}}<p class="muted">Gesamtwert noch nicht berechenbar: Maßnahmenmengen oder aktuelle Einzelpreise fehlen. Hinterlegte Preise werden für spätere Abrechnungen gespeichert.</p>{{end}}
+  {{if eq .RX.Kind "gkv"}}<p>Behandlungsbeginn spätestens bis <strong>{{de .StartBy}}</strong>{{if .RX.Urgent}} (dringlich, 14 Tage){{else}} (28 Tage){{end}}. Die Frist betrifft den Behandlungsbeginn.</p>
+  {{else if .RX.ValidUntil}}<p>Gültig bis {{de .RX.ValidUntil}}</p>{{end}}
+  {{if .RX.ClosureReason}}<p><strong>Abschlussgrund:</strong> {{.RX.ClosureReason}}</p>{{end}}
+  {{if .RX.PreviousID}}<p><a href="/rezept/{{.RX.PreviousID}}">Vorgängerverordnung #{{.RX.PreviousID}}</a></p>{{end}}
+</article>
+{{end}}
+
+{{if eq .RX.Status "open"}}
+<article>
+  <form method="post" action="{{if .New}}/patient/{{.P.ID}}/rezept{{else}}/rezept/{{.RX.ID}}{{end}}" class="prescription-form">
+    <fieldset><legend>Art und Gültigkeit</legend>
+      <div class="grid">
+        <label>Verordnungsart
+          <select name="kind" data-prescription-kind>
+            <option value="gkv"{{if eq .RX.Kind "gkv"}} selected{{end}}>GKV</option>
+            <option value="private"{{if eq .RX.Kind "private"}} selected{{end}}>Privatverordnung</option>
+          </select>
+        </label>
+        <label>Ausstellungsdatum <input type="date" name="prescription_date" value="{{.RX.Date}}" required></label>
+        <label data-gkv-field>Behandlungsbeginn dringend
+          <span class="checkline"><input type="checkbox" name="urgent" value="1"{{if .RX.Urgent}} checked{{end}}> innerhalb von 14 statt 28 Tagen</span>
+        </label>
+        <label data-private-field>Privat: gültig bis <input type="date" name="valid_until" value="{{.RX.ValidUntil}}"></label>
+        <label>Verordnete Behandlungseinheiten <input type="number" name="prescribed_units" value="{{.RX.PrescribedUnits}}" min="1" max="500" required></label>
+        <label data-gkv-field>Rezeptgebühr (EUR) <input name="prescription_fee" inputmode="decimal" value="{{moneyInput .RX.PrescriptionFeeCents}}" placeholder="10,00"></label>
+        <label data-gkv-field class="checkline"><input type="checkbox" name="copay_exempt" value="1"{{if .RX.CopayExempt}} checked{{end}}> von der Zuzahlung befreit</label>
+      </div>
+      <label>Vorgängerverordnung (optional)
+        <select name="previous_id"><option value="0">Keine</option>{{range .Previous}}{{if ne .ID $.RX.ID}}<option value="{{.ID}}"{{if eq .ID $.RX.PreviousID}} selected{{end}}>#{{.ID}} · {{de .Date}} · {{if eq .Kind "gkv"}}GKV{{else}}Privat{{end}}</option>{{end}}{{end}}</select>
+      </label>
+      <small class="muted" data-gkv-field>GKV-Frist: Behandlungsbeginn binnen 28 Kalendertagen, bei dringlichem Bedarf binnen 14 Tagen. Ein späterer Behandlungsabschluss hat keine pauschale Ablauf-Frist.</small>
+      <small class="muted" data-private-field>Bei Privatverordnungen ist die Gültigkeit nicht aus der GKV-Frist abgeleitet; trage eine abweichende Frist nur ein, wenn sie für diese Verordnung gilt.</small>
+    </fieldset>
+
+    <fieldset data-gkv-field><legend>GKV-Angaben</legend>
+      <div class="grid">
+        <label>Krankenkasse / Kostenträger <input name="insurer_name" value="{{.RX.InsurerName}}"></label>
+        <label>Versichertennummer <input name="insured_number" value="{{.RX.InsuredNumber}}"></label>
+        <label>Versichertenstatus <input name="insured_status" value="{{.RX.InsuredStatus}}" placeholder="laut Verordnung"></label>
+        <label>Diagnosegruppe <input name="diagnosis_group" value="{{.RX.DiagnosisGroup}}"></label>
+        <label>ICD-10 <input name="icd10" value="{{.RX.ICD10}}"></label>
+        <label>Leitsymptomatik <input name="leading_symptom" value="{{.RX.LeadingSymptom}}"></label>
+        <label>Therapiefrequenz (laut Verordnung) <input name="therapy_frequency" value="{{.RX.TherapyFrequency}}" placeholder="z. B. 1–3× wöchentlich"></label>
+        <label class="checkline"><input type="checkbox" name="house_visit" value="1"{{if .RX.HouseVisit}} checked{{end}}> Hausbesuch verordnet</label>
+        <label class="checkline"><input type="checkbox" name="report_requested" value="1"{{if .RX.ReportRequested}} checked{{end}}> Therapiebericht angefordert</label>
+      </div>
+    </fieldset>
+
+    <fieldset><legend>Verschreibender Arzt / Ärztin</legend>
+      <div class="grid">
+        <label>Name <input name="doctor_name" value="{{.RX.DoctorName}}" autocomplete="off"></label>
+        <label>Praxis / Stempelangabe <input name="doctor_practice" value="{{.RX.DoctorPractice}}"></label>
+        <label data-gkv-field>LANR <input name="doctor_lanr" value="{{.RX.DoctorLANR}}"></label>
+        <label data-gkv-field>BSNR <input name="doctor_bsnr" value="{{.RX.DoctorBSNR}}"></label>
+      </div>
+    </fieldset>
+
+    <fieldset><legend>Diagnose und Therapieziel</legend>
+      <label>Behandlungsrelevante Diagnose <input name="diagnosis" value="{{.RX.Diagnosis}}"></label>
+      <label>Therapieziel <textarea name="therapy_goal" rows="2">{{.RX.TherapyGoal}}</textarea></label>
+      <label>Weitere medizinische Befunde / Hinweise <textarea name="medical_notes" rows="3">{{.RX.MedicalNotes}}</textarea></label>
+    </fieldset>
+
+    <fieldset><legend>Maßnahmen und Werte</legend>
+      <p class="muted">Einzelpreise werden in Cent gespeichert. Der GKV-Katalog für Heilmittelpositionen basiert auf <a href="{{.TariffURL}}" target="_blank" rel="noopener">{{.TariffSource}}</a>; Stand {{de .TariffValidFrom}}. Tarifwerte werden als Rezept-Snapshot gespeichert. Zusatzpositionen wie Hausbesuch und Berichte sowie Privatpreise bleiben manuell. Das ist noch keine Rechnungsstellung.</p>
+      <div class="prescription-measures" data-measure-list>
+        {{range .RX.Measures}}
+        <div class="prescription-measure">
+          <label data-gkv-field>GKV-Tarifkatalog
+            <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range $.Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Code}} · {{.Name}}</option>{{end}}</select>
+          </label>
+          <label>Positionscode <input name="measure_code" value="{{.Code}}"></label>
+          <label>Maßnahme <input name="measure_name" value="{{.Name}}" required></label>
+          <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="{{.Units}}" min="0" max="{{$.RX.PrescribedUnits}}"></label>
+          <label>Wert je Einheit (EUR) <input name="measure_price" inputmode="decimal" value="{{moneyInput .UnitPriceCents}}" placeholder="z. B. 29,63"></label>
+          <label data-gkv-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal" value="{{moneyInput .CopayCents}}" placeholder="optional"></label>
+          <label>Preisquelle / Tarifstand <input name="measure_source" value="{{.PriceSource}}" placeholder="z. B. GKV Anlage 2"></label>
+          <label>Gültig ab <input type="date" name="measure_valid_from" value="{{.PriceValidFrom}}"></label>
+          <input type="hidden" name="measure_id" value="{{.ID}}">
+        </div>
+        {{else}}
+        <div class="prescription-measure">
+          <label data-gkv-field>GKV-Tarifkatalog
+            <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range .Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Code}} · {{.Name}}</option>{{end}}</select>
+          </label>
+          <label>Positionscode <input name="measure_code"></label>
+          <label>Maßnahme <input name="measure_name" required></label>
+          <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="0" min="0" max="{{.RX.PrescribedUnits}}"></label>
+          <label>Wert je Einheit (EUR) <input name="measure_price" inputmode="decimal" placeholder="z. B. 29,63"></label>
+          <label data-gkv-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal" placeholder="optional"></label>
+          <label>Preisquelle / Tarifstand <input name="measure_source" placeholder="z. B. GKV Anlage 2"></label>
+          <label>Gültig ab <input type="date" name="measure_valid_from"></label>
+          <input type="hidden" name="measure_id" value="0">
+        </div>
+        {{end}}
+      </div>
+      <button type="button" class="secondary outline small" data-add-measure>+ Maßnahme</button>
+      <template data-measure-template><div class="prescription-measure">
+        <label data-gkv-field>GKV-Tarifkatalog
+          <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range .Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Code}} · {{.Name}}</option>{{end}}</select>
+        </label>
+        <label>Positionscode <input name="measure_code"></label>
+        <label>Maßnahme <input name="measure_name"></label>
+        <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="0" min="0" max="{{.RX.PrescribedUnits}}"></label>
+        <label>Wert je Einheit (EUR) <input name="measure_price" inputmode="decimal"></label>
+        <label data-gkv-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal"></label>
+        <label>Preisquelle / Tarifstand <input name="measure_source"></label>
+        <label>Gültig ab <input type="date" name="measure_valid_from"></label>
+        <input type="hidden" name="measure_id" value="0">
+        <button type="button" class="link small-link" data-remove-measure>Maßnahme entfernen</button>
+      </div></template>
+    </fieldset>
+    <div class="actions"><button type="submit">{{if .New}}Verordnung anlegen{{else}}Änderungen speichern{{end}}</button><a href="/patient/{{.P.ID}}#verordnungen">Zurück zum Patienten</a></div>
+  </form>
+</article>
+{{else}}
+<article>
+  <h2>Verordnungsdaten</h2>
+  <dl class="prescription-details">
+    <dt>Art</dt><dd>{{if eq .RX.Kind "gkv"}}GKV{{else}}Privat{{end}}</dd>
+    <dt>Behandlungseinheiten</dt><dd>{{.RX.PrescribedUnits}}</dd>
+    <dt>Diagnose</dt><dd>{{.RX.Diagnosis}}{{with .RX.ICD10}} · ICD-10 {{.}}{{end}}</dd>
+    <dt>Diagnosegruppe / Leitsymptomatik</dt><dd>{{.RX.DiagnosisGroup}} · {{.RX.LeadingSymptom}}</dd>
+    <dt>Therapiefrequenz</dt><dd>{{.RX.TherapyFrequency}}</dd>
+    <dt>Arzt / Ärztin</dt><dd>{{.RX.DoctorName}} {{.RX.DoctorPractice}}</dd>
+    <dt>Kostenträger</dt><dd>{{.RX.InsurerName}}</dd>
+    {{range .RX.Measures}}<dt>Maßnahme</dt><dd>{{.Name}}{{with .Code}} ({{.}}){{end}} · {{if .Units}}{{.Units}} Einheiten · {{end}}{{if gt .UnitPriceCents 0}}{{money .UnitPriceCents}} je Einheit{{else}}Wert offen{{end}}</dd>{{end}}
+  </dl>
+  <p>Diese Verordnung wurde geschlossen. Sie kann nicht weiter bearbeitet oder für neue durchgeführte Termine verwendet werden.</p>
+  <a role="button" class="secondary outline" href="/patient/{{.P.ID}}#verordnungen">Zum Patienten</a>
+</article>
+{{end}}
+
+{{if and (not .New) (eq .RX.Status "open")}}
+<article class="danger">
+  <h2>Verordnung abschließen</h2>
+  <p>Die Verordnung kann auch mit ungenutzten Einheiten abgeschlossen werden. Danach können keine weiteren Termine dafür als durchgeführt markiert werden.</p>
+  {{if gt .RX.RemainingUnits 0}}
+  <form method="post" action="/rezept/{{.RX.ID}}/abschliessen">
+    <label>Abschlussgrund (bei ungenutzten Einheiten erforderlich) <input name="closure_reason" required placeholder="z. B. Behandlung beendet, Therapie gewechselt"></label>
+    {{if gt .RX.PlannedUnits 0}}<label class="checkline"><input type="checkbox" name="confirm_planned" value="1" required> Mir ist bewusst, dass {{.RX.PlannedUnits}} Einheiten in Terminen noch nicht als durchgeführt markiert sind und nach dem Abschluss nicht mehr über diese Verordnung laufen können.</label>{{end}}
+    <button type="submit" class="danger">Verordnung abschließen</button>
+  </form>
+  {{else}}
+  <form method="post" action="/rezept/{{.RX.ID}}/abschliessen">
+    {{if gt .RX.PlannedUnits 0}}<label class="checkline"><input type="checkbox" name="confirm_planned" value="1" required> Mir ist bewusst, dass {{.RX.PlannedUnits}} Einheiten in Terminen noch nicht als durchgeführt markiert sind und nach dem Abschluss nicht mehr über diese Verordnung laufen können.</label>{{end}}
+    <button type="submit" class="danger">Verordnung abschließen</button>
+  </form>
+  {{end}}
+</article>
+{{end}}
+<script src="/static/prescription.js?v={{.Version}}" defer></script>
+{{end}}

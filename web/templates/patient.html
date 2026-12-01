@@ -58,6 +58,26 @@
 </article>
 {{end}}
 
+<article id="verordnungen">
+  <h3>Verordnungen</h3>
+  {{if .Prescriptions}}
+  <div class="tablewrap"><table class="list">
+    <thead><tr><th>Verordnung</th><th>Datum</th><th>Diagnose / Maßnahmen</th><th>Einheiten</th><th>Status / Wert</th><th></th></tr></thead>
+    <tbody>{{range .Prescriptions}}
+      <tr>
+        <td><strong>{{if eq .Kind "gkv"}}GKV{{else}}Privat{{end}} #{{.ID}}</strong></td>
+        <td>{{de .Date}}</td>
+        <td>{{.Diagnosis}}{{with .ICD10}} · {{.}}{{end}}<br><small class="muted">{{range $i, $m := .Measures}}{{if $i}} · {{end}}{{$m.Name}}{{end}}</small></td>
+        <td>{{.CompletedUnits}} durchgeführt / {{.PrescribedUnits}} verordnet{{if eq .Status "open"}}<br><strong>{{.RemainingUnits}} offen</strong>{{if .PlannedUnits}} · {{.PlannedUnits}} in Terminen offen{{end}}{{end}}</td>
+        <td>{{if eq .Status "open"}}offen{{else}}abgeschlossen{{end}}{{if .HasEstimatedValue}}<br><small>brutto {{money .EstimatedValueCents}}</small>{{end}}</td>
+        <td class="nowrap"><a href="/rezept/{{.ID}}">Öffnen</a>{{if eq .Status "open"}}<br><a href="/patient/{{$p.ID}}?rezept={{.ID}}#termine">Termine planen</a>{{end}}</td>
+      </tr>
+    {{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted">Noch keine Verordnung erfasst.</p>{{end}}
+  <a role="button" class="secondary" href="/patient/{{$p.ID}}/rezept/neu">+ GKV- oder Privatverordnung</a>
+</article>
+
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 <article id="termine">
   <h3>Termine</h3>
@@ -66,17 +86,20 @@
   {{range .}}
     <div class="appt{{if .Cancelled}} cancelled{{end}}">
       <span class="appt-time">{{day .Start}} · {{hm .Start}}–{{hm .End}}</span>
-      <span>{{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{if .Cancelled}} · <strong>abgesagt</strong>{{end}}</span>
+      <span>{{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{if .MeasureName}} · {{.MeasureName}} ({{.TreatmentUnits}} Einh.){{end}}{{if .Cancelled}} · <strong>abgesagt</strong>{{end}}{{if not .CompletedAt.IsZero}} · <strong>durchgeführt</strong>{{end}}</span>
       <span class="appt-actions">
         <a href="/termin/{{.ID}}" class="small-link">Bearbeiten</a>
-        <form method="post" action="/termin/{{.ID}}/absagen" class="inline"><button type="submit" class="link small-link">{{if .Cancelled}}Wieder zusagen{{else}}Absagen{{end}}</button></form>
+        {{if not .CompletedAt.IsZero}}<span class="muted">brutto {{money .ChargeCents}}{{if gt .UnitCopayCents 0}} · Zuzahlung {{money .CopayChargeCents}}{{end}}</span>{{else if and (not .Cancelled) (isPast .End)}}<form method="post" action="/termin/{{.ID}}/durchgefuehrt" class="inline"><input type="hidden" name="complete" value="1"><button type="submit" class="link small-link">Durchgeführt</button></form>{{end}}
+        {{if .CompletedAt.IsZero}}<form method="post" action="/termin/{{.ID}}/absagen" class="inline"><button type="submit" class="link small-link">{{if .Cancelled}}Wieder zusagen{{else}}Absagen{{end}}</button></form>{{end}}
       </span>
     </div>
   {{end}}
   </div>
   {{else}}<p class="muted">Keine anstehenden Termine.</p>{{end}}
   {{with .Appt.Past}}<details><summary>Vergangene Termine ({{len .}})</summary>
-    <ul class="past-appts">{{range .}}<li>{{day .Start}} {{hm .Start}} · {{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{if .Cancelled}} · abgesagt{{end}}</li>{{end}}</ul>
+    <ul class="past-appts">{{range .}}<li>{{day .Start}} {{hm .Start}} · {{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{if .MeasureName}} · {{.MeasureName}} ({{.TreatmentUnits}} Einh.){{end}}{{if .Cancelled}} · abgesagt{{end}}
+      {{if not .CompletedAt.IsZero}} · durchgeführt (brutto {{money .ChargeCents}}{{if gt .UnitCopayCents 0}}, Zuzahlung {{money .CopayChargeCents}}{{end}}){{else if not .Cancelled}} · <form method="post" action="/termin/{{.ID}}/durchgefuehrt" class="inline"><input type="hidden" name="complete" value="1"><button type="submit" class="link small-link">Als durchgeführt markieren</button></form>{{end}}
+      · <a href="/termin/{{.ID}}">Bearbeiten</a></li>{{end}}</ul>
   </details>{{end}}
 
   <details{{if not .Appt.Upcoming}} open{{end}}>

@@ -76,27 +76,28 @@ type calDay struct {
 
 // calView ist alles, was die Vorlage zum Zeichnen braucht.
 type calView struct {
-	View       string
-	Day        time.Time
-	From, To   time.Time
-	Grid       int
-	StartMin   int
-	EndMin     int
-	Width      float64
-	Height     float64
-	Columns    []calColumn
-	Days       []calDay
-	AllDay     []calBand
-	HeaderH    float64
-	Appts      []store.Appointment
-	Therapists []store.Therapist
-	Filter     calParams
-	Locations  []string
-	MineOK     bool
-	Selected   *store.Appointment
-	QuickDay   time.Time // Vorbelegung für „+ Termin“ im Kopf
-	Conflicts  []string
-	Empty      bool
+	View                  string
+	Day                   time.Time
+	From, To              time.Time
+	Grid                  int
+	StartMin              int
+	EndMin                int
+	Width                 float64
+	Height                float64
+	Columns               []calColumn
+	Days                  []calDay
+	AllDay                []calBand
+	HeaderH               float64
+	Appts                 []store.Appointment
+	Therapists            []store.Therapist
+	Filter                calParams
+	Locations             []string
+	MineOK                bool
+	Selected              *store.Appointment
+	SelectedPrescriptions []store.Prescription
+	QuickDay              time.Time // Vorbelegung für „+ Termin“ im Kopf
+	Conflicts             []string
+	Empty                 bool
 	// Vorlage: Navigation, Schnell-Anlage, Druck
 	PrevDay, NextDay string
 	WeekLabel        string
@@ -256,6 +257,10 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	if p.Selected > 0 {
 		if a, err := s.st.Appointment(ctx, p.Selected); err == nil {
 			v.Selected = &a
+			v.SelectedPrescriptions, err = s.st.Prescriptions(ctx, a.PatientID)
+			if err != nil {
+				return nil, err
+			}
 			conflicts, err := s.appointmentConflicts(ctx, a)
 			if err != nil {
 				return nil, err
@@ -690,6 +695,28 @@ func (s *Server) moveAppointment(w http.ResponseWriter, r *http.Request) {
 		} else {
 			a.TherapistID = 0
 		}
+	}
+	if formText(r, "prescription_selection_present") == "1" {
+		id, err := strconv.ParseInt(formText(r, "prescription"), 10, 64)
+		if err != nil || id < 0 {
+			back("Ungültige Verordnung.")
+			return
+		}
+		a.PrescriptionID = id
+	}
+	if formText(r, "measure_selection_present") == "1" {
+		a.MeasureIDs = nil
+		for _, raw := range r.Form["measures"] {
+			measureID, err := strconv.ParseInt(raw, 10, 64)
+			if err != nil || measureID < 1 {
+				back("Ungültige Maßnahme.")
+				return
+			}
+			a.MeasureIDs = append(a.MeasureIDs, measureID)
+		}
+	}
+	if units, err := strconv.Atoi(formText(r, "treatment_units")); err == nil && units > 0 {
+		a.TreatmentUnits = min(units, 20)
 	}
 	conflicts, err := s.appointmentConflicts(r.Context(), a)
 	if err != nil {

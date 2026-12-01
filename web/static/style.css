@@ -249,6 +249,10 @@ label.consent input { flex: 0 0 auto; margin-top: .2rem; }
 .appt-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0 .8rem; margin-top: .6rem; }
 .appt-fields .wide { grid-column: 1 / -1; }
 .appt-fields label { font-size: .88em; }
+.measure-picker { display: grid; gap: .35rem; }
+.measure-picker > strong { margin-bottom: .15rem; }
+.measure-choice { display: flex; align-items: flex-start; gap: .45rem; padding: .3rem .4rem; border: 1px solid var(--pico-muted-border-color); border-radius: .35rem; }
+.measure-choice input { flex: 0 0 auto; margin: .2rem 0 0; }
 .past-appts { font-size: .88em; }
 .cal-share { display: flex; gap: 1.2rem; align-items: flex-start; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--pico-muted-border-color); }
 .cal-share .qr { width: 9rem; height: 9rem; flex: 0 0 auto; background: #fff; border-radius: .3rem; }
@@ -592,3 +596,13 @@ dialog.quick::backdrop { background: rgb(0 0 0 / .45); }
 .quick-actions { display: flex; justify-content: flex-end; margin-top: .9rem; }
 .quick-hint { color: var(--pico-del-color); font-size: .85em; margin: .4rem 0 0; }
 @media (max-width: 32rem) { .quick-grid { grid-template-columns: 1fr; } }
+
+/* Verordnungen und abrechnungsfähige Wert-Snapshots */
+.prescription-summary .grid { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .25rem .8rem; }
+.prescription-summary .grid p { margin: .2rem 0; }
+.prescription-measures { display: grid; gap: .7rem; }
+.prescription-measure { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .45rem .7rem; padding: .7rem; border: 1px solid var(--pico-muted-border-color); border-radius: .4rem; }
+.prescription-measure label { margin: 0; font-size: .88em; }
+.prescription-details { display: grid; grid-template-columns: minmax(9rem, .35fr) 1fr; gap: .25rem .7rem; }
+.prescription-details dt { font-weight: 700; }
+.prescription-details dd { margin: 0; }

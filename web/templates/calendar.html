@@ -66,6 +66,8 @@
   <p class="muted">{{$a := .}}{{$a.PatientName}} · {{day $a.Start}}</p>
   <form method="post" action="/termin/{{.ID}}">
     <input type="hidden" name="back" value="kalender">
+    <input type="hidden" name="prescription_selection_present" value="1">
+    <input type="hidden" name="measure_selection_present" value="1">
     <input type="hidden" name="tag" value="{{$c.Filter.Day.Format "2006-01-02"}}">
     <input type="hidden" name="ansicht" value="{{$c.Filter.View}}">
     <input type="hidden" name="behandler" value="{{$c.Filter.Therapist}}">
@@ -82,8 +84,19 @@
       <label>Art <input name="title" value="{{.Title}}"></label>
       <label>Ort <input name="location" value="{{.Location}}"></label>
       <label class="wide">Hinweis für den Patienten <input name="note" value="{{.Note}}"></label>
+      <label>Verordnung
+        <select name="prescription" data-rx-select><option value="0">Keine Verordnung</option>
+          {{range $c.SelectedPrescriptions}}<option value="{{.ID}}"{{if eq .ID $a.PrescriptionID}} selected{{end}}>{{if eq .Kind "gkv"}}GKV{{else}}Privat{{end}} #{{.ID}} · {{de .Date}} · {{if eq .Status "open"}}offen{{else}}abgeschlossen{{end}}</option>{{end}}
+        </select>
+      </label>
+      <div class="wide measure-picker" data-measure-picker><strong>Abrechenbare Maßnahmen</strong>
+        {{range $c.SelectedPrescriptions}}{{range .Measures}}<label class="measure-choice" data-prescription="{{.PrescriptionID}}"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $a.HasMeasure .ID}} checked{{end}}> {{.Name}}{{if .Code}} · {{.Code}}{{end}} · Rezept #{{.PrescriptionID}} · {{money .UnitPriceCents}} je Einheit</label>{{end}}{{end}}
+        <small class="muted">Mehrere Maßnahmen pro Termin sind möglich; die Einheitenzahl gilt für jede ausgewählte Maßnahme.</small>
+      </div>
+      <label>Verbrauchte Einheiten <input type="number" name="treatment_units" value="{{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}}" min="1" max="20"></label>
     </div>
-    <label class="consent"><input type="checkbox" name="cancelled" value="1"{{if .Cancelled}} checked{{end}}> Abgesagt</label>
+    {{if not .CompletedAt.IsZero}}<p class="ok">Durchgeführt · brutto {{money .ChargeCents}}{{if gt .UnitCopayCents 0}} · Zuzahlung {{money .CopayChargeCents}}{{end}}</p>{{end}}
+    <label class="consent"><input type="checkbox" name="cancelled" value="1"{{if .Cancelled}} checked{{end}}{{if not .CompletedAt.IsZero}} disabled{{end}}> Abgesagt</label>
     {{if $c.Conflicts}}
     <div class="confirm-box">
       <strong>Überschneidung:</strong>
@@ -103,6 +116,7 @@
     <form method="post" action="/termin/{{.ID}}/verschieben" class="inline"><input type="hidden" name="delta_dur" value="-15"><button type="submit" class="secondary outline small">Dauer −15</button></form>
     <form method="post" action="/termin/{{.ID}}/verschieben" class="inline"><input type="hidden" name="delta_dur" value="15"><button type="submit" class="secondary outline small">Dauer +15</button></form>
   </div>
+  {{if $a.CompletedAt.IsZero}}
   <details class="danger">
     <summary>Termin löschen …</summary>
     <form method="post" action="/termin/{{.ID}}/loeschen">
@@ -111,6 +125,7 @@
       <button type="submit" class="danger">Endgültig löschen</button>
     </form>
   </details>
+  {{end}}
 </aside>
 {{end}}
 {{else}}
@@ -156,7 +171,7 @@
       </a>
       <a class="cal-card-patient" href="/patient/{{.PatientID}}#termine" target="_blank" rel="noopener" title="Patientenakte von {{.PatientName}}">↗</a>
       {{end}}
-      <a class="cal-card-delete" href="{{if eq .Kind "block"}}/block/{{.ID}}#loeschen{{else}}/kalender?tag={{ymd .Start}}&amp;termin={{.ID}}#loeschen{{end}}" data-kind="{{.Kind}}" data-appt="{{.ID}}" data-tag="{{ymd .Start}}" data-who="{{.TherapistName}}" title="{{if eq .Kind "block"}}Sperrzeit{{else}}Termin{{end}} löschen">×</a>
+      {{if or (eq .Kind "block") .CompletedAt.IsZero}}<a class="cal-card-delete" href="{{if eq .Kind "block"}}/block/{{.ID}}#loeschen{{else}}/kalender?tag={{ymd .Start}}&amp;termin={{.ID}}#loeschen{{end}}" data-kind="{{.Kind}}" data-appt="{{.ID}}" data-tag="{{ymd .Start}}" data-who="{{.TherapistName}}" title="{{if eq .Kind "block"}}Sperrzeit{{else}}Termin{{end}} löschen">×</a>{{end}}
     </div>
     {{end}}{{else}}{{if not .AllDay}}<p class="muted small">frei</p>{{end}}{{end}}
   </article>

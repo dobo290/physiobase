@@ -1,6 +1,19 @@
 {{/* Terminzeilen für die Sammel-Eingabe. Erwartet .AF (siehe apptForm in appointments.go). */}}
 {{define "apptrows"}}{{$f := .AF}}
 <datalist id="dl-appttypes">{{range $f.Types}}<option value="{{.}}">{{end}}</datalist>
+{{if $f.Prescriptions}}
+<div class="grid appointment-prescription-link">
+  <label>Verordnung für diese Termine
+    <select name="prescription" data-rx-select><option value="0">Keine Verordnung</option>{{range $f.Prescriptions}}<option value="{{.ID}}"{{if eq .ID $f.PrescriptionID}} selected{{end}}>{{if eq .Kind "gkv"}}GKV{{else}}Privat{{end}} #{{.ID}} · {{de .Date}}</option>{{end}}</select>
+  </label>
+  <div class="wide measure-picker" data-measure-picker><strong>Abrechenbare Maßnahmen für jeden Termin</strong>
+    {{range $f.Prescriptions}}{{range .Measures}}<label class="measure-choice" data-prescription="{{.PrescriptionID}}"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $f.HasMeasure .ID}} checked{{end}}> {{.Name}}{{if .Code}} · {{.Code}}{{end}} · Rezept #{{.PrescriptionID}} · {{money .UnitPriceCents}} je Einheit</label>{{end}}{{end}}
+    <small class="muted">Mehrere Maßnahmen sind möglich; die Einheitenzahl gilt für jede ausgewählte Maßnahme.</small>
+  </div>
+  <label>Einheiten je Termin <input type="number" name="treatment_units" value="1" min="1" max="20"></label>
+</div>
+<small class="muted">Termine werden erst nach Durchführung gezählt. Einzelpreise werden beim Anlegen als Snapshot gespeichert.</small>
+{{end}}
 <div class="tablewrap">
   <table class="etable appt-rows" data-table="appt" data-step-days="7">
     <thead><tr><th>Datum</th><th>Uhrzeit</th><th>Min.</th><th>Behandler</th><th>Art</th><th>Hinweis für den Patienten</th></tr></thead>

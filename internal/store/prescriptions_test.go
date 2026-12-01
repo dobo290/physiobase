@@ -1,0 +1,123 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+)
+
+func TestPrescriptionCompletionSnapshotsAndEarlyClose(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	patientID, err := s.CreatePatient(ctx, Patient{Name: "Verordnungstest"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rxID, err := s.CreatePrescription(ctx, Prescription{
+		PatientID: patientID, Kind: "gkv", Date: time.Now().Format("2006-01-02"), PrescribedUnits: 4,
+		PrescriptionFeeCents: 1000, Measures: []PrescriptionMeasure{
+			{Name: "Krankengymnastik", Units: 2, UnitPriceCents: 2500, CopayCents: 500, PriceSource: "GKV-Tarif"},
+			{Name: "Wärmetherapie", Units: 2, UnitPriceCents: 500, CopayCents: 100, PriceSource: "GKV-Tarif"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rx, err := s.Prescription(ctx, rxID)
+	if err != nil || len(rx.Measures) != 2 {
+		t.Fatalf("load prescription: measures=%d err=%v", len(rx.Measures), err)
+	}
+	measureIDs := []int64{rx.Measures[0].ID, rx.Measures[1].ID}
+	past := time.Now().Add(-time.Hour)
+	appointmentID, err := s.CreateAppointment(ctx, Appointment{
+		PatientID: patientID, PrescriptionID: rxID, MeasureIDs: measureIDs, TreatmentUnits: 2,
+		Start: past, Duration: 30, Title: "KG + Wärme",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := s.Appointment(ctx, appointmentID)
+	if err != nil || a.UnitPriceCents != 3000 || a.UnitCopayCents != 600 || a.MeasureName != "Krankengymnastik + Wärmetherapie" || len(a.MeasureIDs) != 2 {
+		t.Fatalf("appointment multi-measure price snapshot: %+v err=%v", a, err)
+	}
+	var snapshotCount int
+	if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM appointment_prescription_measures WHERE appointment_id=?`, appointmentID).Scan(&snapshotCount); err != nil || snapshotCount != 2 {
+		t.Fatalf("expected two billable line snapshots, count=%d err=%v", snapshotCount, err)
+	}
+	a.Title = "KG + Wärme angepasst"
+	if err := s.UpdateAppointment(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	a, err = s.Appointment(ctx, appointmentID)
+	if err != nil || len(a.MeasureIDs) != 2 || a.UnitPriceCents != 3000 {
+		t.Fatalf("appointment edit lost its measure lines: %+v err=%v", a, err)
+	}
+	if err := s.CompleteAppointment(ctx, appointmentID, true); err != nil {
+		t.Fatal(err)
+	}
+	rx, err = s.Prescription(ctx, rxID)
+	if err != nil || rx.CompletedUnits != 2 || rx.RemainingUnits != 2 || !rx.HasEstimatedValue || rx.EstimatedValueCents != 6000 || rx.EstimatedCopayCents != 2200 {
+		t.Fatalf("prescription accounting: %+v err=%v", rx, err)
+	}
+	if _, err := s.DeleteAppointment(ctx, appointmentID); err == nil {
+		t.Fatal("completed appointment should be retained")
+	}
+
+	// Editing the price list keeps the historical appointment's charge snapshot.
+	rx.Measures[0].UnitPriceCents = 3500
+	if err := s.UpdatePrescription(ctx, rx); err != nil {
+		t.Fatal(err)
+	}
+	a, err = s.Appointment(ctx, appointmentID)
+	if err != nil || a.UnitPriceCents != 3000 || a.ChargeCents != 6000 {
+		t.Fatalf("historical snapshot changed: %+v err=%v", a, err)
+	}
+
+	if _, err := s.CreateAppointment(ctx, Appointment{
+		PatientID: patientID, PrescriptionID: rxID, MeasureIDs: measureIDs, TreatmentUnits: 3,
+		Start: past.Add(time.Minute), Duration: 30, Title: "Doppelbehandlung",
+	}); !errors.Is(err, ErrPrescriptionUnits) {
+		t.Fatalf("expected reservation limit error, got %v", err)
+	}
+	batch := []Appointment{
+		{PatientID: patientID, PrescriptionID: rxID, MeasureIDs: measureIDs, TreatmentUnits: 2, Start: time.Now().Add(time.Hour), Duration: 30, Title: "Serie 1"},
+		{PatientID: patientID, PrescriptionID: rxID, MeasureIDs: measureIDs, TreatmentUnits: 2, Start: time.Now().Add(2 * time.Hour), Duration: 30, Title: "Serie 2"},
+	}
+	if _, err := s.CreateAppointments(ctx, batch); !errors.Is(err, ErrPrescriptionUnits) {
+		t.Fatalf("expected atomic batch reservation failure, got %v", err)
+	}
+	var appointmentCount int
+	if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM appointments WHERE prescription_id=?`, rxID).Scan(&appointmentCount); err != nil || appointmentCount != 1 {
+		t.Fatalf("failed batch left partial appointments: count=%d err=%v", appointmentCount, err)
+	}
+
+	futureID, err := s.CreateAppointment(ctx, Appointment{
+		PatientID: patientID, PrescriptionID: rxID, MeasureIDs: measureIDs, TreatmentUnits: 1,
+		Start: time.Now().Add(24 * time.Hour), Duration: 30, Title: "Folgetermin",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rx, err = s.Prescription(ctx, rxID)
+	if err != nil || rx.PlannedUnits != 1 { // fehlgeschlagene Überbuchung zählt nicht als durchgeführt
+		t.Fatalf("planned units: %+v err=%v", rx, err)
+	}
+	if err := s.ClosePrescription(ctx, rxID, ""); err == nil {
+		t.Fatal("closing with unused units requires a reason")
+	}
+	if err := s.ClosePrescription(ctx, rxID, "Behandlung beendet"); err != nil {
+		t.Fatal(err)
+	}
+	future, err := s.Appointment(ctx, futureID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	future.Start = time.Now().Add(-time.Hour)
+	if err := s.UpdateAppointment(ctx, future); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CompleteAppointment(ctx, futureID, true); !errors.Is(err, ErrPrescriptionClosed) {
+		t.Fatalf("closed prescription accepted a treatment: %v", err)
+	}
+}

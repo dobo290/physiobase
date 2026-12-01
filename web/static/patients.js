@@ -1,3 +1,23 @@
+// Verordnungsabhängige Mehrfachauswahl abrechenbarer Maßnahmen.
+(() => {
+  document.querySelectorAll("[data-rx-select]").forEach((rx) => {
+    const form = rx.closest("form");
+    const picker = form?.querySelector("[data-measure-picker]");
+    if (!picker) return;
+    const sync = () => {
+      picker.querySelectorAll(".measure-choice[data-prescription]").forEach((choice) => {
+        const input = choice.querySelector("[data-measure-choice]");
+        const hidden = choice.dataset.prescription !== rx.value;
+        choice.hidden = hidden;
+        input.disabled = hidden;
+        if (hidden) input.checked = false;
+      });
+    };
+    rx.addEventListener("change", sync);
+    sync();
+  });
+})();
+
 // Live-Suche und clientseitige Navigation für die serverseitig paginierte Patientenliste.
 (() => {
   "use strict";

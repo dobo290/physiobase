@@ -19,45 +19,32 @@ Guiding principles for every decision:
 
 ## 🚧 In progress
 
-- [ ] 🚧 **Appointment calendar: link to prescriptions** - the day and week view with
-      one column per therapist, the in-place editing (click opens the editor, drag
-      moves, dragging the lower edge changes the duration, snapping to the grid),
-      the conflict warnings with explicit confirmation, the filters (therapist,
-      location, "my column only", horizontal scrolling) and the print view are done
-      (0.15.0). Still open: a block opens the patient page, the prescription the
-      appointment belongs to, or the assessment if one exists; creating an
-      appointment from a prescription pre-fills treatment type, duration, therapist
-      and payer (licence filter for statutory patients), and the units counter of the
-      prescription updates on completion. These wait for the prescriptions feature.
-      Optimistic locking is tracked as its own item.
+- [ ] 🚧 **Prescription-linked appointments** - appointments can link to GKV or
+      private prescriptions and carry multiple billable measures. Planned units are
+      reserved atomically; units count as completed only when the appointment is
+      explicitly marked as performed. Still open: prefill treatment type, duration,
+      therapist and payer when creating an appointment from a prescription; open the
+      patient or assessment directly from the calendar; and decide before billing
+      whether each measure needs its own unit quantity (currently one appointment
+      quantity applies to each selected measure). Optimistic locking is tracked as
+      its own item.
 
 ## Prescriptions, billing and invoices
 
-- [ ] **Prescriptions as the folder for a course of treatment** *(next)*
-      - Every patient has at least one prescription; a patient without a
-        prescription does not exist. The first prescription is created together
-        with the patient.
-      - A prescription holds: date, diagnosis, treatment method (Behandlungsart),
-        prescribed number of appointments/units, frequency, payer, prescribing
-        doctor, validity, billed flag with date and invoice number, status and a
-        note.
-      - Appointments and treatment method are **optional**: a blank prescription
-        ("Blankorezept") allows choosing the method and the number of units per
-        appointment. The treatment method comes from the treatment types an admin
-        maintains; therapists are filtered by their licence (see "Therapists,
-        treatment types and licences").
-      - Everything that belongs to the treatment hangs off the prescription:
-        assessments, sessions, tests, documents, summaries and appointments. The
-        patient page opens the newest active prescription and keeps an "all data"
-        view across prescriptions.
-      - Follow-up prescriptions (Verlängerung / Folgeverordnung) chain under the
-        previous one (`parent_id`). The previous prescription is closed when the
-        follow-up starts, whether or not appointments are left over; **leftover
-        units are never carried over** - nothing may be billed that was not
-        provided.
-      - Unit counter ("4 of 6"), warning when the prescribed number is exceeded or
-        the prescription expires.
-      - The demo gets two example prescriptions including a follow-up.
+- [ ] 🚧 **GKV and private prescription management** *(next)* - maintain multiple
+      prescriptions per patient; capture prescription details and versioned tariff
+      snapshots; link appointments and multiple billable measures; track prescribed,
+      completed, planned and remaining units; and allow early closure with a reason.
+      Patients may have no prescription. The first implementation covers regular
+      GKV and private prescriptions; Blankoverordnungen and BG prescriptions are
+      out of scope for this phase.
+      - The GKV catalog includes 51 regular physiotherapy positions and rates from
+        Anlage 2 effective 01.01.2026. Supplementary positions and private rates
+        remain manual until a dependable update workflow exists.
+      - The appointment's treatment-unit quantity currently applies to every
+        selected measure, while prescription reservation counts the appointment's
+        units once. Per-measure quantities must be settled before billing.
+      - Automatic invoice generation remains a later feature.
 - [ ] **Invoices and billing** - invoice number, amount, date and payer per
       prescription, plus an overview of open and billed prescriptions. Still open
       whether invoices are written in PhysioBase (own numbering, PDF) or handed to
