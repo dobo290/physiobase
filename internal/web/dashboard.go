@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -150,8 +151,9 @@ func (s *Server) toggleSidebar(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode, HttpOnly: true, Secure: s.cfg.IsHTTPS(),
 	})
 	back := r.FormValue("zurueck")
-	if back == "" || len(back) > 512 || back[0] != '/' ||
-		(len(back) > 1 && (back[1] == '/' || back[1] == '\\')) {
+	u, err := url.Parse(back)
+	if back == "" || len(back) > 512 || err != nil || u.IsAbs() || u.Host != "" ||
+		!strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") || strings.HasPrefix(back, "/\\") {
 		back = "/"
 	}
 	http.Redirect(w, r, back, http.StatusSeeOther)

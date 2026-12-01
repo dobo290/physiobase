@@ -472,8 +472,10 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 func redirect(w http.ResponseWriter, r *http.Request, format string, args ...any) {
 	// Ziele sind interne Pfade; URL-Parameter dürfen daraus kein externes Ziel machen.
 	target := fmt.Sprintf(format, args...)
-	if len(target) == 0 || len(target) > 8192 || target[0] != '/' || strings.ContainsAny(target, "\r\n") ||
-		(len(target) > 1 && (target[1] == '/' || target[1] == '\\')) {
+	u, err := url.Parse(target)
+	if len(target) == 0 || len(target) > 8192 || err != nil || u.IsAbs() || u.Host != "" ||
+		!strings.HasPrefix(target, "/") || strings.HasPrefix(target, "//") || strings.HasPrefix(target, "/\\") ||
+		strings.ContainsAny(target, "\r\n") {
 		target = "/"
 	}
 	http.Redirect(w, r, target, http.StatusSeeOther) //nolint:gosec // G710: Ziel ist auf internen absoluten Pfad beschränkt

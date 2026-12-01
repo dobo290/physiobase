@@ -1,6 +1,10 @@
 package web
 
-import "net/http"
+import (
+	"net/http"
+	"net/url"
+	"strings"
+)
 
 // Hell-/Dunkelmodus pro Gerät. Der Server liest das Cookie beim Rendern, damit
 // die Seite nicht erst hell aufblitzt; das Skript schaltet sofort um.
@@ -33,8 +37,9 @@ func (s *Server) toggleTheme(w http.ResponseWriter, r *http.Request) {
 		Secure: s.cfg.IsHTTPS(), SameSite: http.SameSiteLaxMode,
 	})
 	back := r.FormValue("zurueck")
-	if back == "" || len(back) > 512 || back[0] != '/' ||
-		(len(back) > 1 && (back[1] == '/' || back[1] == '\\')) {
+	u, err := url.Parse(back)
+	if back == "" || len(back) > 512 || err != nil || u.IsAbs() || u.Host != "" ||
+		!strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") || strings.HasPrefix(back, "/\\") {
 		back = "/"
 	}
 	http.Redirect(w, r, back, http.StatusSeeOther)
