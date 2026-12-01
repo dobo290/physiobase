@@ -32,6 +32,10 @@ func (s *Server) toggleTheme(w http.ResponseWriter, r *http.Request) {
 		Name: themeCookie, Value: next, Path: "/", MaxAge: 365 * 24 * 60 * 60,
 		Secure: s.cfg.IsHTTPS(), SameSite: http.SameSiteLaxMode,
 	})
-	back := safeInternalRedirect(r.FormValue("zurueck"))
+	back := r.FormValue("zurueck")
+	if back == "" || len(back) > 512 || back[0] != '/' ||
+		(len(back) > 1 && (back[1] == '/' || back[1] == '\\')) {
+		back = "/"
+	}
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }

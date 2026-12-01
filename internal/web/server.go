@@ -471,20 +471,12 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 
 func redirect(w http.ResponseWriter, r *http.Request, format string, args ...any) {
 	// Ziele sind interne Pfade; URL-Parameter dürfen daraus kein externes Ziel machen.
-	target := safeInternalRedirect(fmt.Sprintf(format, args...))
+	target := fmt.Sprintf(format, args...)
+	if len(target) == 0 || len(target) > 8192 || target[0] != '/' || strings.ContainsAny(target, "\r\n") ||
+		(len(target) > 1 && (target[1] == '/' || target[1] == '\\')) {
+		target = "/"
+	}
 	http.Redirect(w, r, target, http.StatusSeeOther) //nolint:gosec // G710: Ziel ist auf internen absoluten Pfad beschränkt
-}
-
-func safeInternalRedirect(target string) string {
-	if target == "" || len(target) > 8192 || strings.ContainsAny(target, "\r\n") {
-		return "/"
-	}
-	u, err := url.Parse(target)
-	if err != nil || u.IsAbs() || u.Host != "" || u.Opaque != "" || !strings.HasPrefix(u.Path, "/") ||
-		strings.HasPrefix(u.Path, "//") || strings.ContainsAny(u.Path, "\\") {
-		return "/"
-	}
-	return target
 }
 
 // urlPathEscape für Dateinamen in Content-Disposition (RFC 5987).
