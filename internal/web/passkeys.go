@@ -217,6 +217,66 @@ func (s *Server) passkeyRegisterFinish(w http.ResponseWriter, r *http.Request) {
 
 // ---------- Anmelden ----------
 
+// adminAuthPasskeyStart startet eine Passkey-Step-up-Prüfung für den aktuellen Admin.
+func (s *Server) adminAuthPasskeyStart(w http.ResponseWriter, r *http.Request) {
+	if s.wa == nil || !s.cfg.AdminStrongAuth {
+		jsonErr(w, http.StatusServiceUnavailable, "Passkey-Bestätigung ist nicht verfügbar.")
+		return
+	}
+	me, ok := currentUser(r)
+	if !ok || !me.IsAdmin() {
+		jsonErr(w, http.StatusNotFound, "Nicht gefunden.")
+		return
+	}
+	opts, data, err := s.wa.BeginDiscoverableLogin()
+	if err != nil {
+		jsonErr(w, http.StatusInternalServerError, "Bestätigung konnte nicht vorbereitet werden.")
+		return
+	}
+	s.putCeremony(w, ceremony{data: *data, userID: me.ID})
+	jsonOut(w, http.StatusOK, opts)
+}
+
+func (s *Server) adminAuthPasskeyFinish(w http.ResponseWriter, r *http.Request) {
+	if s.wa == nil || !s.cfg.AdminStrongAuth {
+		jsonErr(w, http.StatusServiceUnavailable, "Passkey-Bestätigung ist nicht verfügbar.")
+		return
+	}
+	me, ok := currentUser(r)
+	if !ok || !me.IsAdmin() {
+		jsonErr(w, http.StatusNotFound, "Nicht gefunden.")
+		return
+	}
+	c, ok := s.takeCeremony(r)
+	if !ok || c.userID != me.ID {
+		jsonErr(w, http.StatusBadRequest, "Zeitüberschreitung – bitte noch einmal versuchen.")
+		return
+	}
+	var found store.User
+	handler := func(_, userHandle []byte) (webauthn.User, error) {
+		u, err := s.st.UserByWebAuthnID(r.Context(), userHandle)
+		if err != nil || !u.Active || !u.IsAdmin() || u.ID != me.ID {
+			return nil, errors.New("passkey gehört nicht zum aktuellen admin")
+		}
+		found = u
+		return s.loadWAUser(r.Context(), u)
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+	cred, err := s.wa.FinishDiscoverableLogin(handler, c.data, r)
+	if err != nil {
+		s.log.Warn("admin passkey bestätigung fehlgeschlagen", "benutzer", me.Username, "err", err)
+		jsonErr(w, http.StatusUnauthorized, "Bestätigung mit diesem Passkey nicht möglich.")
+		return
+	}
+	data, _ := json.Marshal(cred)
+	if err := s.st.UpdatePasskeyUse(r.Context(), cred.ID, string(data)); err != nil {
+		s.log.Warn("admin passkey zähler", "err", err)
+	}
+	s.setAdminAuthCookie(w, found)
+	s.log.Info("admin-bereich durch passkey freigegeben", "benutzer", found.Username)
+	jsonOut(w, http.StatusOK, map[string]string{"ok": "bestätigt", "redirect": "/admin"})
+}
+
 func (s *Server) passkeyLoginBegin(w http.ResponseWriter, _ *http.Request) {
 	if s.wa == nil {
 		jsonErr(w, http.StatusServiceUnavailable, "Passkeys gehen nur über die HTTPS-Adresse der Praxis.")
@@ -264,5 +324,8 @@ func (s *Server) passkeyLoginFinish(w http.ResponseWriter, r *http.Request) {
 		s.log.Warn("passkey zähler", "err", err)
 	}
 	s.startSession(w, r, found)
+	if s.cfg.AdminStrongAuth && found.IsAdmin() {
+		s.setAdminAuthCookie(w, found)
+	}
 	jsonOut(w, http.StatusOK, map[string]string{"ok": "angemeldet", "redirect": "/"})
 }

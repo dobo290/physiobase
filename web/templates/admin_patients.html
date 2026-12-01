@@ -1,0 +1,18 @@
+{{define "title"}}Patientenliste{{end}}
+{{define "content"}}
+<nav aria-label="Breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li>Alle Patienten</li></ul></nav>
+<h2>Alle Patienten</h2>
+<p class="muted">Vollständiges Verzeichnis, einschließlich archivierter Patienten. Sortiert nach zuletzt bearbeitet.</p>
+<form method="get" action="/admin/patienten" role="search" class="search">
+  <input type="search" name="q" value="{{.Q}}" placeholder="Name oder Geburtsdatum" aria-label="Patient suchen">
+  <button type="submit">Suchen</button>
+</form>
+{{if .Patients}}
+<div class="tablewrap"><table class="list">
+  <thead><tr><th>Name</th><th>Status</th><th>Geburtsdatum</th><th>Befunde</th><th>Behandlungen</th><th>Zuletzt</th></tr></thead>
+  <tbody>{{range .Patients}}
+    <tr><td><a href="/patient/{{.ID}}"><strong>{{.Name}}</strong></a></td><td>{{if .Archived}}Archiv{{else}}Aktiv{{end}}</td><td>{{dobLabel .}}</td><td>{{.Befunde}}</td><td>{{.Sessions}}</td><td>{{de .LastDate}}</td></tr>
+  {{end}}</tbody>
+</table></div>
+{{else}}<p class="muted">Keine Patienten gefunden.</p>{{end}}
+{{end}}

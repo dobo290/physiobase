@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -27,17 +28,116 @@ func validDate(s string) string {
 
 // ---------- Patientenliste ----------
 
+const patientListPageSize = 8
+
+type patientListItem struct {
+	ID       int64  `json:"id"`
+	Name     string `json:"name"`
+	Dob      string `json:"dob"`
+	Befunde  int    `json:"befunde"`
+	Sessions int    `json:"sessions"`
+	LastDate string `json:"lastDate"`
+}
+
+type patientListResponse struct {
+	Patients []patientListItem `json:"patients"`
+	Total    int               `json:"total"`
+	Page     int               `json:"page"`
+	Pages    int               `json:"pages"`
+}
+
+func patientListItems(ps []store.Patient) []patientListItem {
+	out := make([]patientListItem, 0, len(ps))
+	for _, p := range ps {
+		out = append(out, patientListItem{
+			ID: p.ID, Name: p.Name, Dob: dobLabel(p), Befunde: p.Befunde,
+			Sessions: p.Sessions, LastDate: deDate(p.LastDate),
+		})
+	}
+	return out
+}
+
+func parsePatientPage(raw string) int {
+	page, err := strconv.Atoi(raw)
+	if err != nil || page < 1 {
+		return 1
+	}
+	return page
+}
+
+func patientPageHref(q string, archived bool, page int) string {
+	v := url.Values{}
+	if q != "" {
+		v.Set("q", q)
+	}
+	if archived {
+		v.Set("archiv", "1")
+	}
+	if page > 1 {
+		v.Set("page", strconv.Itoa(page))
+	}
+	if encoded := v.Encode(); encoded != "" {
+		return "/patienten?" + encoded
+	}
+	return "/patienten"
+}
+
 func (s *Server) listPatients(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	archived := r.URL.Query().Get("archiv") == "1"
-	ps, err := s.st.Patients(r.Context(), q, archived)
+	page := parsePatientPage(r.URL.Query().Get("page"))
+	ps, total, err := s.st.PatientPage(r.Context(), q, archived, patientListPageSize, (page-1)*patientListPageSize)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
+	pages := max(1, (total+patientListPageSize-1)/patientListPageSize)
+	if page > pages {
+		page = pages
+		ps, _, err = s.st.PatientPage(r.Context(), q, archived, patientListPageSize, (page-1)*patientListPageSize)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
+	}
 	s.render(w, r, "patients", http.StatusOK, map[string]any{
 		"Patients": ps, "Q": q, "Archived": archived, "Imported": r.URL.Query().Get("importiert"),
+		"Total": total, "Page": page, "Pages": pages, "PrevPage": max(1, page-1), "NextPage": min(pages, page+1),
+		"HasPrev": page > 1, "HasNext": page < pages,
+		"PrevHref": patientPageHref(q, archived, max(1, page-1)), "NextHref": patientPageHref(q, archived, min(pages, page+1)),
 	})
+}
+
+// apiPatients sucht und paginiert live, ohne die Patientenseite neu zu laden.
+func (s *Server) apiPatients(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	archived := r.URL.Query().Get("archiv") == "1"
+	page := parsePatientPage(r.URL.Query().Get("page"))
+	ps, total, err := s.st.PatientPage(r.Context(), q, archived, patientListPageSize, (page-1)*patientListPageSize)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	pages := max(1, (total+patientListPageSize-1)/patientListPageSize)
+	if page > pages {
+		page = pages
+		ps, _, err = s.st.PatientPage(r.Context(), q, archived, patientListPageSize, (page-1)*patientListPageSize)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, patientListResponse{Patients: patientListItems(ps), Total: total, Page: page, Pages: pages})
+}
+
+func (s *Server) adminAllPatients(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	ps, err := s.st.AllPatients(r.Context(), q)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, "admin_patients", http.StatusOK, map[string]any{"Patients": ps, "Q": q})
 }
 
 // patientMeta liest die erweiterten Stammdaten aus dem Formular.

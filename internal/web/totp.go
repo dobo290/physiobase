@@ -142,6 +142,9 @@ func (s *Server) loginTwoFactor(w http.ResponseWriter, r *http.Request) {
 func (s *Server) finishTwoFactor(w http.ResponseWriter, r *http.Request, u store.User) {
 	s.clearTwoFactor(w)
 	s.startSession(w, r, u)
+	if s.cfg.AdminStrongAuth && u.IsAdmin() {
+		s.setAdminAuthCookie(w, u)
+	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 

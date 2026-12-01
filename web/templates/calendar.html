@@ -126,6 +126,7 @@
       </a>{{else if eq .Kind "notiz"}}<a class="cal-card-body" href="/notiz/{{.ID}}">
         <span class="cal-card-time">ganztägig</span><strong>{{.Title}}</strong>
         <span class="muted">Notiz{{with .TherapistName}} · {{.}}{{end}}{{with allDayspan .}} · {{.}}{{end}}</span>
+        <span class="cal-card-edit">✎ Bearbeiten</span>
       </a>{{else}}<a class="cal-card-body" href="/kalender?tag={{ymd .Start}}&amp;ansicht=tag&amp;termin={{.ID}}">
         <span class="cal-card-time">ganztägig</span><strong>{{.PatientName}}</strong>
         <span class="muted">{{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{with allDayspan .}} · {{.}}{{end}}</span>
@@ -145,6 +146,7 @@
         <span class="cal-card-time">{{hm .Start}}–{{hm .End}}</span>
         <strong>{{.Title}}</strong>
         <span class="muted">Notiz{{with .TherapistName}} · {{.}}{{end}}</span>
+        <span class="cal-card-edit">✎ Bearbeiten</span>
       </a>
       {{else}}
       <a class="cal-card-body" href="/kalender?tag={{ymd .Start}}&amp;ansicht=tag&amp;termin={{.ID}}">

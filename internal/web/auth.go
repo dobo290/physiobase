@@ -25,6 +25,8 @@ import (
 // Deaktivieren) → Sitzung ungültig, und zwar auf allen Geräten.
 const (
 	sessionCookie       = "physiobase_session"
+	adminAuthCookie     = "physiobase_admin_auth"
+	adminAuthTTL        = 15 * time.Minute
 	sessionTTL          = 30 * 24 * time.Hour
 	maxConcurrentLogins = 2               // bcrypt ist absichtlich langsam
 	loginWait           = 3 * time.Second // so lange wird auf einen Slot gewartet
@@ -85,6 +87,48 @@ func (s *Server) mac(uid, ver, exp int64) string {
 	return hex.EncodeToString(m.Sum(nil))
 }
 
+func (s *Server) adminAuthMAC(uid, ver, exp int64) string {
+	m := hmac.New(sha256.New, s.sessionKey)
+	_, _ = fmt.Fprintf(m, "admin-auth|%d|%d|%d", uid, ver, exp)
+	return hex.EncodeToString(m.Sum(nil))
+}
+
+func (s *Server) setAdminAuthCookie(w http.ResponseWriter, u store.User) {
+	exp := time.Now().Add(adminAuthTTL).Unix()
+	value := fmt.Sprintf("%d.%d.%d.%s", u.ID, u.SessionVersion, exp, s.adminAuthMAC(u.ID, u.SessionVersion, exp))
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: die Flags sind unten explizit gesetzt
+		Name: adminAuthCookie, Value: value, Path: "/", MaxAge: int(adminAuthTTL.Seconds()),
+		HttpOnly: true, Secure: s.cfg.IsHTTPS(), SameSite: http.SameSiteStrictMode,
+	})
+}
+
+func (s *Server) clearAdminAuthCookie(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: die Flags sind unten explizit gesetzt
+		Name: adminAuthCookie, Value: "", Path: "/", MaxAge: -1,
+		HttpOnly: true, Secure: s.cfg.IsHTTPS(), SameSite: http.SameSiteStrictMode,
+	})
+}
+
+func (s *Server) hasRecentAdminAuth(r *http.Request, u store.User) bool {
+	c, err := r.Cookie(adminAuthCookie)
+	if err != nil {
+		return false
+	}
+	parts := strings.Split(c.Value, ".")
+	if len(parts) != 4 {
+		return false
+	}
+	var vals [3]int64
+	for i := range vals {
+		if vals[i], err = strconv.ParseInt(parts[i], 10, 64); err != nil {
+			return false
+		}
+	}
+	uid, ver, exp := vals[0], vals[1], vals[2]
+	return uid == u.ID && ver == u.SessionVersion && time.Now().Unix() < exp &&
+		hmac.Equal([]byte(parts[3]), []byte(s.adminAuthMAC(uid, ver, exp)))
+}
+
 func (s *Server) setCookie(w http.ResponseWriter, value string, maxAge int) {
 	// Secure nur hinter HTTPS (PHYSIOBASE_BASE_URL=https://…); im LAN läuft die App auch per HTTP.
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure hängt bewusst von der Konfiguration ab
@@ -142,9 +186,21 @@ func publicPath(p string) bool {
 		strings.HasPrefix(p, "/passkey/registrieren/")
 }
 
+func adminFactorSetupPath(path string) bool {
+	return path == "/konto" || strings.HasPrefix(path, "/konto/") ||
+		path == "/admin/auth" || strings.HasPrefix(path, "/admin/auth/") ||
+		strings.HasPrefix(path, "/passkey/registrieren/") ||
+		strings.HasPrefix(path, "/static/") || strings.HasPrefix(path, "/branding/") ||
+		path == "/manifest.webmanifest" || path == "/healthz" || path == "/logout"
+}
+
 func (s *Server) requireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if u, ok := s.sessionUser(r); ok {
+			if s.cfg.AdminStrongAuth && u.IsAdmin() && !s.hasRecentAdminAuth(r, u) && !adminFactorSetupPath(r.URL.Path) {
+				http.Redirect(w, r, "/admin/auth", http.StatusSeeOther)
+				return
+			}
 			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, u)))
 			return
 		}
@@ -159,8 +215,13 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 // adminOnly: Nicht-Admins sehen 404 – die Verwaltung soll nicht auffallen.
 func (s *Server) adminOnly(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if u, ok := currentUser(r); !ok || !u.IsAdmin() {
+		u, ok := currentUser(r)
+		if !ok || !u.IsAdmin() {
 			http.NotFound(w, r)
+			return
+		}
+		if s.cfg.AdminStrongAuth && !s.hasRecentAdminAuth(r, u) {
+			http.Redirect(w, r, "/admin/auth", http.StatusSeeOther)
 			return
 		}
 		h(w, r)
@@ -219,6 +280,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 
 // logout beendet alle Sitzungen dieses Benutzers (z. B. auch auf einem verlorenen Tablet).
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
+	s.clearAdminAuthCookie(w)
 	if s.cfg.Demo {
 		s.resetDemo(r.Context(), w) // löscht Daten und beendet die Sitzung
 		http.Redirect(w, r, "/login", http.StatusSeeOther)

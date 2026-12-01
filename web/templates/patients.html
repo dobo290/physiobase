@@ -4,24 +4,28 @@
 {{with .Imported}}<p class="ok" role="status">{{.}} Befund(e) importiert.</p>{{end}}
 {{with .ImportErrors}}<div class="error" role="alert"><p>Nicht importiert:</p><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
 
-<form method="get" action="/patienten" role="search" class="search">
-  <input type="search" name="q" value="{{.Q}}" placeholder="Name oder Geburtsdatum" aria-label="Patient suchen">
+<form method="get" action="/patienten" role="search" class="search" data-patient-search-form>
+  <input type="search" name="q" value="{{.Q}}" placeholder="Name oder Geburtsdatum" aria-label="Patient suchen" data-patient-search>
   {{if .Archived}}<input type="hidden" name="archiv" value="1">{{end}}
   <button type="submit">Suchen</button>
 </form>
 
-{{if .Patients}}
 <div class="tablewrap">
-<table class="list">
+<table class="list" data-patient-list aria-busy="false">
   <thead><tr><th>Name</th><th>Geburtsdatum</th><th>Befunde</th><th>Behandlungen</th><th>Zuletzt</th></tr></thead>
-  <tbody>
+  <tbody data-patient-rows>
   {{range .Patients}}
-    <tr><td><a href="/patient/{{.ID}}"><strong>{{.Name}}</strong></a></td><td>{{dobLabel .}}</td><td>{{.Befunde}}</td><td>{{.Sessions}}</td><td>{{de .LastDate}}</td></tr>
+    <tr data-patient-row><td><a href="/patient/{{.ID}}"><strong>{{.Name}}</strong></a></td><td>{{dobLabel .}}</td><td>{{.Befunde}}</td><td>{{.Sessions}}</td><td>{{de .LastDate}}</td></tr>
   {{end}}
   </tbody>
 </table>
 </div>
-{{else}}<p class="muted">Keine Patienten gefunden.</p>{{end}}
+<p class="muted" data-patient-empty{{if .Patients}} hidden{{end}}>Keine Patienten gefunden.</p>
+<nav class="patient-pages" aria-label="Patientenseiten" data-patient-pages data-page="{{.Page}}" data-pages="{{.Pages}}" data-total="{{.Total}}">
+  <a role="button" class="secondary outline small{{if not .HasPrev}} disabled{{end}}" href="{{.PrevHref}}" data-patient-prev{{if not .HasPrev}} aria-disabled="true"{{end}} aria-label="Vorherige Seite">← Zurück</a>
+  <span data-patient-page-label>Seite {{.Page}} von {{.Pages}} · {{.Total}} Patienten</span>
+  <a role="button" class="secondary outline small{{if not .HasNext}} disabled{{end}}" href="{{.NextHref}}" data-patient-next{{if not .HasNext}} aria-disabled="true"{{end}} aria-label="Nächste Seite">Weiter →</a>
+</nav>
 <p>{{if .Archived}}<a href="/patienten">← Aktive Patienten</a>{{else}}<a href="/patienten?archiv=1">Archiv anzeigen</a>{{end}}</p>
 
 <div class="grid">

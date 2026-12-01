@@ -3,6 +3,7 @@ package config
 import "testing"
 
 func TestLoadRequiresCredentials(t *testing.T) {
+	t.Setenv("PHYSIOBASE_ADMIN_STRONG_AUTH", "0")
 	t.Setenv("PHYSIOBASE_USERNAME", "")
 	t.Setenv("PHYSIOBASE_PASSWORD_HASH", "")
 	if _, err := Load(); err != nil {
@@ -19,7 +20,16 @@ func TestLoadRequiresCredentials(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.DBPath != "/x/physiobase.db" || c.MediaDir != "/x/medien" || c.Port != 8080 {
+	if c.DBPath != "/x/physiobase.db" || c.MediaDir != "/x/medien" || c.Port != 8080 || c.AdminStrongAuth {
 		t.Errorf("Defaults falsch: %+v", c)
+	}
+	t.Setenv("PHYSIOBASE_ADMIN_STRONG_AUTH", "true")
+	c, err = Load()
+	if err != nil || !c.AdminStrongAuth {
+		t.Errorf("Admin-Strong-Auth opt-in: config=%+v err=%v", c, err)
+	}
+	t.Setenv("PHYSIOBASE_ADMIN_STRONG_AUTH", "invalid")
+	if _, err = Load(); err == nil {
+		t.Error("ungültiger Admin-Strong-Auth-Wert akzeptiert")
 	}
 }

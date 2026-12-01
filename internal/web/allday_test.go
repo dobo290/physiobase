@@ -101,6 +101,14 @@ func TestAllDayBlockAndNote(t *testing.T) {
 	if _, day := body(t, c, ts.URL+"/kalender?tag="+d(0)); !strings.Contains(day, ">Rezept bestellen") || !strings.Contains(day, `href="/notiz/1"`) {
 		t.Error("Notizband zeigt nicht den Notiztext oder ist nicht zum Bearbeiten verlinkt")
 	}
+	if r, err := post(c, ts.URL+"/kalender/notiz", url.Values{
+		"note": {"Patient zurückrufen"}, "date": {d(0)}, "time": {"11:00"}, "duration": {"15"},
+	}); err != nil || r.StatusCode != http.StatusSeeOther {
+		t.Fatalf("Zeitnotiz anlegen: %v / %v", err, r.StatusCode)
+	}
+	if _, day := body(t, c, ts.URL+"/kalender?tag="+d(0)); !strings.Contains(day, `href="/notiz/2" data-kind="notiz"`) {
+		t.Error("Zeitnotiz im Tagesplan ist nicht zum Bearbeiten verlinkt")
+	}
 	if _, page := body(t, c, ts.URL+"/block/1"); !strings.Contains(page, `type="checkbox" name="therapists"`) {
 		t.Error("Sperrzeit-Editor verwendet keine Behandler-Häkchen")
 	}
@@ -119,7 +127,7 @@ func TestAllDayBlockAndNote(t *testing.T) {
 	}
 	// Notiz-Editor öffnet und speichert.
 	if code, html := body(t, c, ts.URL+"/notiz/1"); code != http.StatusOK ||
-		!strings.Contains(html, "Notiz bearbeiten") || !strings.Contains(html, "automatisch aus der ersten Notizzeile") {
+		!strings.Contains(html, "Notiz bearbeiten") || !strings.Contains(html, `name="title" value="" placeholder="automatisch aus der ersten Notizzeile"`) {
 		t.Fatalf("Notiz-Editor: %d", code)
 	}
 	if r, err := post(c, ts.URL+"/notiz/1", url.Values{

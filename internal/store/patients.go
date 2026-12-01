@@ -43,6 +43,13 @@ type Befund struct {
 	Created, Updated time.Time
 }
 
+type BefundSearchHit struct {
+	ID, PatientID int64
+	PatientName   string
+	Date, Title   string
+	Excerpt       string
+}
+
 type Session struct {
 	ID, PatientID    int64
 	Date, Goal, Note string
@@ -51,27 +58,56 @@ type Session struct {
 // ---------- Patienten ----------
 
 func (s *Store) Patients(ctx context.Context, q string, archived bool) ([]Patient, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT p.id, p.name, p.dob, p.dob_precision, p.dob_raw, p.phone, p.notes, p.email, p.email_consent, p.archived, p.created_at, p.updated_at, p.address, p.job, p.doctor, p.doctors, p.insurance, p.payer_self, p.payer_private, p.payer_beihilfe, p.payer_bg,
+	out, _, err := s.patientList(ctx, q, &archived, 500, 0)
+	return out, err
+}
+
+// PatientPage liefert eine paginierte Liste und die Gesamtzahl der Treffer.
+func (s *Store) PatientPage(ctx context.Context, q string, archived bool, limit, offset int) ([]Patient, int, error) {
+	return s.patientList(ctx, q, &archived, limit, offset)
+}
+
+// AllPatients liefert im Adminbereich alle aktiven und archivierten Patienten.
+func (s *Store) AllPatients(ctx context.Context, q string) ([]Patient, error) {
+	out, _, err := s.patientList(ctx, q, nil, 0, 0)
+	return out, err
+}
+
+func (s *Store) patientList(ctx context.Context, q string, archived *bool, limit, offset int) ([]Patient, int, error) {
+	where := `(? = '' OR p.name LIKE '%' || ? || '%' OR p.dob LIKE '%' || ? || '%' OR p.dob_raw LIKE '%' || ? || '%')`
+	args := []any{q, q, q, q}
+	if archived != nil {
+		where = "p.archived = ? AND " + where
+		args = append([]any{*archived}, args...)
+	}
+	var total int
+	if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM patients p WHERE `+where, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	query := `SELECT p.id, p.name, p.dob, p.dob_precision, p.dob_raw, p.phone, p.notes, p.email, p.email_consent, p.archived, p.created_at, p.updated_at, p.address, p.job, p.doctor, p.doctors, p.insurance, p.payer_self, p.payer_private, p.payer_beihilfe, p.payer_bg,
 		(SELECT count(*) FROM befunde b WHERE b.patient_id = p.id),
 		(SELECT count(*) FROM sessions x WHERE x.patient_id = p.id),
 		COALESCE(max((SELECT max(date) FROM befunde b WHERE b.patient_id = p.id),
 		             (SELECT max(date) FROM sessions x WHERE x.patient_id = p.id)), '')
-		FROM patients p
-		WHERE p.archived = ? AND (? = '' OR p.name LIKE '%' || ? || '%' OR p.dob LIKE '%' || ? || '%' OR p.dob_raw LIKE '%' || ? || '%')
-		ORDER BY p.updated_at DESC LIMIT 500`, archived, q, q, q, q)
+		FROM patients p WHERE ` + where + ` ORDER BY p.updated_at DESC, p.id DESC`
+	if limit > 0 {
+		query += ` LIMIT ? OFFSET ?`
+		args = append(args, limit, offset)
+	}
+	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
 	var out []Patient
 	for rows.Next() {
 		p, err := scanPatient(rows, true)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		out = append(out, p)
 	}
-	return out, rows.Err()
+	return out, total, rows.Err()
 }
 
 func scanPatient(sc scanner, withStats bool) (Patient, error) {
@@ -191,6 +227,39 @@ func (s *Store) Befunde(ctx context.Context, pid int64) ([]Befund, error) {
 func (s *Store) Befund(ctx context.Context, id int64) (Befund, error) {
 	b, err := scanBefund(s.db.QueryRowContext(ctx, `SELECT `+befundCols+` FROM befunde WHERE id = ?`, id))
 	return b, notFound(err)
+}
+
+// SearchBefunde durchsucht Diagnose und Textfelder der Befunde (JSON1) sowie
+// Patientenname und Befundtitel. Nur aktive Patienten werden zurückgegeben.
+func (s *Store) SearchBefunde(ctx context.Context, q string, limit int) ([]BefundSearchHit, error) {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return nil, nil
+	}
+	if limit < 1 || limit > 200 {
+		limit = 50
+	}
+	like := "%" + q + "%"
+	rows, err := s.db.QueryContext(ctx, `SELECT b.id, b.patient_id, p.name, b.date, b.title,
+		COALESCE((SELECT CAST(j.value AS TEXT) FROM json_tree(CASE WHEN json_valid(b.data) THEN b.data ELSE '{}' END) j
+		          WHERE j.type = 'text' AND CAST(j.value AS TEXT) LIKE ? LIMIT 1), b.title, '')
+		FROM befunde b JOIN patients p ON p.id = b.patient_id
+		WHERE p.archived = 0 AND (p.name LIKE ? OR b.title LIKE ? OR EXISTS (
+			SELECT 1 FROM json_tree(CASE WHEN json_valid(b.data) THEN b.data ELSE '{}' END) j WHERE j.type = 'text' AND CAST(j.value AS TEXT) LIKE ?))
+		ORDER BY b.updated_at DESC, b.id DESC LIMIT ?`, like, like, like, like, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []BefundSearchHit
+	for rows.Next() {
+		var hit BefundSearchHit
+		if err := rows.Scan(&hit.ID, &hit.PatientID, &hit.PatientName, &hit.Date, &hit.Title, &hit.Excerpt); err != nil {
+			return nil, err
+		}
+		out = append(out, hit)
+	}
+	return out, rows.Err()
 }
 
 func (s *Store) CreateBefund(ctx context.Context, b Befund) (int64, error) {

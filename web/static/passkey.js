@@ -52,6 +52,18 @@
     } catch (e) { show(msg, friendly(e), false); btn.disabled = false; }
   }));
 
+  // Admin-Bereich mit einem Passkey zusätzlich freigeben (Step-up).
+  document.querySelectorAll("[data-passkey-admin]").forEach((btn) => btn.addEventListener("click", async () => {
+    const msg = btn.parentElement.querySelector("[data-passkey-msg]");
+    btn.disabled = true;
+    try {
+      const opts = await post("/admin/auth/passkey/start");
+      const cred = await navigator.credentials.get({ publicKey: requestOpts(opts.publicKey) });
+      const r = await post("/admin/auth/passkey/finish", credJSON(cred));
+      window.location.href = r.redirect || "/admin";
+    } catch (e) { show(msg, friendly(e), false); btn.disabled = false; }
+  }));
+
   // Passkey anlegen (eigenes Konto oder mit data-token über einen Einrichtungs-Link)
   document.querySelectorAll("[data-passkey-register]").forEach((btn) => btn.addEventListener("click", async () => {
     const box = btn.closest("article, div");

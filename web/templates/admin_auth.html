@@ -1,0 +1,30 @@
+{{define "title"}}Admin-Zugang bestätigen{{end}}
+{{define "content"}}
+<nav aria-label="Breadcrumb"><ul><li><a href="/">Übersicht</a></li><li>Admin-Zugang</li></ul></nav>
+<h2>Admin-Zugang bestätigen</h2>
+<p>Für den Verwaltungsbereich muss die Anmeldung mit einem zweiten Faktor bestätigt werden. Die Freigabe gilt 15 Minuten.</p>
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{if .HasTOTP}}
+<article>
+  <h3>Mit Zwei-Faktor-Code bestätigen</h3>
+  <form method="post" action="/admin/auth/totp" class="admin-auth-actions">
+    <label>Authenticator-Code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,8}" placeholder="123456" autofocus></label>
+    <label>Oder Wiederherstellungscode <input name="recovery" autocomplete="off"></label>
+    <button type="submit">Bestätigen</button>
+  </form>
+</article>
+{{end}}
+{{if .HasPasskey}}
+<article class="js-only" data-admin-passkey>
+  <h3>Mit Passkey bestätigen</h3>
+  <button type="button" data-passkey-admin>🔑 Passkey verwenden</button>
+  <p class="error" data-passkey-msg hidden role="alert"></p>
+</article>
+{{end}}
+{{if not (or .HasTOTP .HasPasskey)}}
+<article>
+  <p>Für dieses Konto ist noch kein zweiter Faktor eingerichtet. Richte auf der Kontoseite entweder einen Passkey oder die Zwei-Faktor-Anmeldung ein. Danach kommst du hierher zurück.</p>
+  <a role="button" href="/konto#passkeys">Zur Kontoseite</a>
+</article>
+{{end}}
+{{end}}

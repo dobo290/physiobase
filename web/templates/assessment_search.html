@@ -1,0 +1,23 @@
+{{define "title"}}Befundsuche{{end}}
+{{define "content"}}
+<h2>Befundsuche</h2>
+<p class="muted">Suche in Diagnose, Befundtexten und Notizen aktiver Patienten.</p>
+<form method="get" action="/befunde" role="search" class="search">
+  <input type="search" name="q" value="{{.Q}}" placeholder="Diagnose oder Text suchen …" aria-label="Befunde durchsuchen" required autofocus>
+  <button type="submit">Suchen</button>
+</form>
+{{if .Q}}
+  {{if .Hits}}
+  <p>{{len .Hits}} Treffer (maximal 100).</p>
+  <div class="cards">{{range .Hits}}
+    <a class="card" href="/befund/{{.ID}}">
+      <strong>{{.PatientName}} · {{de .Date}}</strong>
+      <span>{{.Title}}</span>
+      <span class="summary">{{.Excerpt}}</span>
+    </a>
+  {{end}}</div>
+  {{else}}<p class="muted">Keine passenden Befunde gefunden.</p>{{end}}
+{{else}}
+  <p class="muted">Gib mindestens einen Suchbegriff ein.</p>
+{{end}}
+{{end}}

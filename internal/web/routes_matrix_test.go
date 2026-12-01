@@ -25,15 +25,15 @@ func TestRouteMatrix(t *testing.T) {
 	user := loginAs(t, ts.URL, "matrixuser", "matrix-geheim-1")
 
 	admin := []string{
-		"/", "/patienten", "/patient/1", "/befund/1", "/termine", "/handouts",
-		"/handout/1", "/konto", "/admin", "/admin/benutzer", "/admin/einstellungen", "/admin/symbole",
-		"/eintrag/1", "/patient/1/vergleich", "/api/tests?q=Test", "/api/quick",
+		"/", "/patienten", "/patient/1", "/befunde", "/befund/1", "/termine", "/handouts",
+		"/handout/1", "/konto", "/admin", "/admin/patienten", "/admin/benutzer", "/admin/einstellungen", "/admin/symbole",
+		"/eintrag/1", "/patient/1/vergleich", "/api/tests?q=Test", "/api/quick", "/api/patienten",
 	}
 	// Seiten, die auch ein normaler Benutzer sehen darf.
 	shared := map[string]bool{
-		"/": true, "/patienten": true, "/patient/1": true, "/befund/1": true,
+		"/": true, "/patienten": true, "/patient/1": true, "/befunde": true, "/befund/1": true,
 		"/termine": true, "/handouts": true, "/handout/1": true, "/konto": true,
-		"/eintrag/1": true, "/patient/1/vergleich": true, "/api/tests?q=Test": true, "/api/quick": true,
+		"/eintrag/1": true, "/patient/1/vergleich": true, "/api/tests?q=Test": true, "/api/quick": true, "/api/patienten": true,
 	}
 
 	for _, path := range admin {

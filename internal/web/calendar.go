@@ -851,7 +851,9 @@ func calendarSVG(v *calView) template.HTML {
 				cls += " cal-split"
 			}
 			href := fmt.Sprintf("/block/%d", a.ID)
-			if !isBlock {
+			if a.Kind == "notiz" {
+				href = fmt.Sprintf("/notiz/%d", a.ID)
+			} else if !isBlock {
 				href = fmt.Sprintf("/kalender?tag=%s&amp;ansicht=tag&amp;termin=%d", v.Day.Format("2006-01-02"), a.ID)
 				if v.Filter.Therapist > 0 {
 					href += "&behandler=" + strconv.FormatInt(v.Filter.Therapist, 10)
@@ -860,6 +862,9 @@ func calendarSVG(v *calView) template.HTML {
 			fmt.Fprintf(&b, `<a class="cal-link" href="%s" data-kind="%s" data-appt="%d" data-patient="%d" data-tag="%s" data-who="%s" data-startmin="%d" data-duration="%d" data-therapist="%d" data-col="%d">`,
 				href, a.Kind, a.ID, a.PatientID, v.Day.Format("2006-01-02"), html.EscapeString(c.Name),
 				a.Start.Hour()*60+a.Start.Minute(), a.Duration, a.TherapistID, c.TherapistID)
+			if a.Kind == "notiz" {
+				fmt.Fprintf(&b, `<title>Notiz bearbeiten: %s</title>`, html.EscapeString(a.Title))
+			}
 			fmt.Fprintf(&b, `<g class="%s">`, cls)
 			fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4"/>`, blk.X, blk.Y, blk.W, blk.H)
 			// Text: Name (Nachname + Initial), Art, Behandler – je nach Höhe.
@@ -886,7 +891,7 @@ func calendarSVG(v *calView) template.HTML {
 			if blk.W >= 40 && blk.H >= 20 {
 				b.WriteString(`<g class="cal-actions">`)
 				right := blk.X + blk.W - 10
-				if !isBlock {
+				if a.Kind == "termin" {
 					fmt.Fprintf(&b, `<a class="cal-patient" href="/patient/%d#termine" target="_blank" rel="noopener">`, a.PatientID)
 					fmt.Fprintf(&b, `<title>Patientenakte von %s</title>`, html.EscapeString(a.PatientName))
 					fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="7"/>`, right, blk.Y+10)

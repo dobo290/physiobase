@@ -46,7 +46,8 @@
     if (!confirm(msg)) return;
     const form = document.createElement("form");
     form.method = "post";
-    form.action = "/" + (kind === "block" ? "block" : "termin") + "/" + id + "/loeschen";
+    const resource = kind === "block" ? "block" : kind === "notiz" ? "notiz" : "termin";
+    form.action = "/" + resource + "/" + id + "/loeschen";
     const add = (name, value) => {
       const input = document.createElement("input");
       input.type = "hidden";

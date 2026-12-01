@@ -8,12 +8,19 @@
 
 <h3>Verfügbare Symbole</h3>
 <div class="tablewrap"><table class="list">
-  <thead><tr><th>Zeichen</th><th>Name</th><th>Herkunft</th><th></th></tr></thead>
+  <thead><tr><th>Vorschau</th><th>Zeichen</th><th>Name</th><th>Herkunft</th><th>Aktion</th></tr></thead>
   <tbody>
   {{range .Symbols}}
-    <tr><td class="sym-preview">{{.Char}}</td><td>{{.Name}}</td>
-      <td>{{if hasPrefix .Key "custom-"}}eigenes{{else}}eingebaut{{end}}</td>
-      <td>{{if hasPrefix .Key "custom-"}}<form method="post" action="/admin/symbole/{{.Key}}/loeschen" class="inline"><button type="submit" class="link" title="Symbol entfernen">✕</button></form>{{end}}</td></tr>
+    {{$key := .Key}}
+    <tr><td class="sym-preview">{{.Char}}</td>
+      {{if hasPrefix .Key "custom-"}}<td>{{.Char}}</td><td>{{.Name}}</td>
+        <td>eigenes</td>
+        <td><form method="post" action="/admin/symbole/{{.Key}}/loeschen" class="inline"><button type="submit" class="link" title="Symbol entfernen">✕</button></form></td>
+      {{else}}<td><input form="symbol-{{$key}}" name="char" value="{{.Char}}" maxlength="4" required aria-label="Zeichen für {{.Name}}"></td>
+        <td><input form="symbol-{{$key}}" name="name" value="{{.Name}}" maxlength="40" required aria-label="Name für {{.Name}}"></td>
+        <td>eingebaut</td>
+        <td><form id="symbol-{{$key}}" method="post" action="/admin/symbole/{{$key}}"></form><button type="submit" form="symbol-{{$key}}">Speichern</button></td>
+      {{end}}</tr>
   {{end}}
   </tbody>
 </table></div>

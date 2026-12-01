@@ -77,7 +77,7 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 	s.wa = wa
 	for _, p := range []string{
 		"index", "entry", "edit", "handouts", "handout", "login", "login_2fa", "patients", "patient", "befund", "compare", "summary", "appointments", "appointment", "settings",
-		"admin", "admin_users", "admin_user", "admin_symbols", "account", "setup", "patient_test", "test_history",
+		"admin", "admin_users", "admin_user", "admin_symbols", "admin_auth", "admin_patients", "account", "setup", "patient_test", "test_history", "assessment_search",
 		"calendar", "dashboard", "block", "note",
 	} {
 		t, err := template.New("").Funcs(funcs).ParseFS(physiobase.TemplatesFS, "web/templates/layout.html", "web/templates/partials.html", "web/templates/"+p+".html")
@@ -143,6 +143,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/tests", s.apiSearchTests)
 	mux.HandleFunc("GET /api/quick", s.quickAPI) // Daten für den Schnell-Dialog („+ Neu“)
 	mux.HandleFunc("GET /patienten", s.listPatients)
+	mux.HandleFunc("GET /api/patienten", s.apiPatients)
+	mux.HandleFunc("GET /befunde", s.searchAssessments)
 	mux.HandleFunc("POST /patienten", s.createPatient)
 	mux.HandleFunc("POST /patienten/import", s.importBefunde)
 	mux.HandleFunc("GET /patient/{id}", s.showPatient)
@@ -198,14 +200,20 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /patient/{id}/termine/druck", s.printAppointments)
 	mux.HandleFunc("GET /kalender/{file}", s.calendarFeed)
 
-	// Verwaltung: nur über /admin erreichbar (kein Knopf in der App), nur für Admins – sonst 404
+	// Verwaltung: nur für Admins – sonst 404.
 	mux.HandleFunc("GET /admin", s.adminOnly(s.adminHome))
+	mux.HandleFunc("GET /admin/auth", s.adminAuthPage)
+	mux.HandleFunc("POST /admin/auth/totp", s.adminAuthTOTP)
+	mux.HandleFunc("POST /admin/auth/passkey/start", s.adminAuthPasskeyStart)
+	mux.HandleFunc("POST /admin/auth/passkey/finish", s.adminAuthPasskeyFinish)
+	mux.HandleFunc("GET /admin/patienten", s.adminOnly(s.adminAllPatients))
 	mux.HandleFunc("GET /admin/einstellungen", s.adminOnly(s.settingsPage))
 	mux.HandleFunc("POST /admin/einstellungen", s.adminOnly(s.saveSettings))
 	mux.HandleFunc("POST /admin/einstellungen/logo", s.adminOnly(s.uploadLogo))
 	mux.HandleFunc("POST /admin/einstellungen/logo/loeschen", s.adminOnly(s.deleteLogo))
 	mux.HandleFunc("GET /admin/symbole", s.adminOnly(s.symbolsPage))
 	mux.HandleFunc("POST /admin/symbole", s.adminOnly(s.addSymbol))
+	mux.HandleFunc("POST /admin/symbole/{key}", s.adminOnly(s.updateBuiltinSymbol))
 	mux.HandleFunc("POST /admin/symbole/{key}/loeschen", s.adminOnly(s.deleteSymbol))
 	mux.HandleFunc("GET /admin/benutzer", s.adminOnly(s.adminUsers))
 	mux.HandleFunc("POST /admin/benutzer", s.adminOnly(s.adminCreateUser))

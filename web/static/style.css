@@ -541,6 +541,13 @@ body.sidebar-collapsed .sidebar-toggle-form button { justify-content: center; }
 .cal-card.cancelled { text-decoration: line-through; opacity: .7; }
 .cal-card strong { display: block; }
 .cal-card-body { display: block; text-decoration: none; color: inherit; padding-right: 1.2rem; }
+.cal-card-edit { display: inline-block; margin-top: .25rem; color: var(--pico-primary); font-size: .78em; font-weight: 600; }
+.patient-pages { display: flex; align-items: center; justify-content: center; gap: .75rem; margin: .75rem 0 1.25rem; }
+.patient-pages [aria-disabled="true"] { pointer-events: none; opacity: .45; }
+[data-patient-list][aria-busy="true"] { opacity: .6; }
+.patient-pages [data-patient-page-label] { min-width: 10rem; text-align: center; font-size: .9em; }
+.admin-auth-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.admin-auth-actions label { flex: 1 1 12rem; }
 .cal-card-patient { position: absolute; top: .15rem; right: .25rem; padding: .1rem .25rem; border-radius: .25rem; text-decoration: none; font-size: .95em; line-height: 1; color: var(--pico-muted-color); }
 .cal-card-patient:hover, .cal-card-patient:focus-visible { background: var(--pico-primary-focus); color: var(--pico-primary); }
 .cal-card.blocked { border-style: dashed; }

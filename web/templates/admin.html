@@ -1,14 +1,16 @@
 {{define "title"}}Verwaltung{{end}}
 {{define "content"}}
 <h2>Verwaltung</h2>
-<p class="muted">Nur für Admins. Diese Seite ist absichtlich nirgends verlinkt – Adresse merken: <code>/admin</code></p>
+<p class="muted">Nur für Admins. Wenn die starke Admin-Authentifizierung aktiviert ist, braucht es einen Passkey oder Zwei-Faktor-Code.</p>
 <div class="cards">
+  <a class="card" href="/admin/patienten"><strong>Alle Patienten</strong>
+    <span class="summary">Vollständiges Patientenverzeichnis einschließlich Archiv</span></a>
   <a class="card" href="/admin/benutzer"><strong>Benutzer &amp; Passkeys</strong>
     <span class="summary">{{len .Users}} Benutzer · anlegen, Rollen, Passwörter, Einrichtungs-Links, Passkeys</span></a>
   <a class="card" href="/admin/einstellungen"><strong>Einstellungen</strong>
     <span class="summary">Praxisname, Logo, alle Texte auf Ausdrucken und in E-Mails, Termin-Vorgaben</span></a>
   <a class="card" href="/admin/symbole"><strong>Symbole</strong>
-    <span class="summary">Eigene Stempel-Symbole für das Körperschema verwalten</span></a>
+    <span class="summary">Mitgelieferte Symbole anpassen und eigene Stempel-Symbole verwalten</span></a>
 </div>
 {{if not .Passkeys}}<p class="error">Passkeys sind aus, weil keine HTTPS-Adresse eingestellt ist (PHYSIOBASE_BASE_URL).</p>{{end}}
 {{end}}

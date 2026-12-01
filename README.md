@@ -227,6 +227,7 @@ are embedded in the binary.
 | `PHYSIOBASE_SEED` | `1` | Insert sample entries into an empty database |
 | `PHYSIOBASE_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 | `PHYSIOBASE_LOG_FORMAT` | `text` | `text` or `json`; logs go to stderr |
+| `PHYSIOBASE_ADMIN_STRONG_AUTH` | `0` | Require a fresh TOTP or passkey confirmation before Admin accounts can access the application (account setup remains available) |
 
 Users live in the database. On first start, `PHYSIOBASE_USERNAME` and
 `PHYSIOBASE_PASSWORD_HASH` create the first admin; without them and without
@@ -244,7 +245,11 @@ Passkeys need `PHYSIOBASE_BASE_URL` set to the `https://` address of the app.
   with the secret stored per user and recovery codes stored only as SHA-256
   hashes, each usable once. Turning it off asks for the password again; admins
   can reset it for a user who lost their device. A passkey counts as the second
-  factor on its own, so passkey sign-in skips the code.
+  factor on its own, so passkey sign-in skips the code. Set
+  `PHYSIOBASE_ADMIN_STRONG_AUTH=1` to require recent TOTP or passkey
+  confirmation for an Admin account before application access; `/konto` remains
+  available to set up a factor. The signed, HttpOnly step-up cookie expires after
+  15 minutes.
 - Logins are rate limited: at most two bcrypt checks run at once, and each
   failed attempt waits a second.
 - Strict Content Security Policy: no inline scripts or styles, and

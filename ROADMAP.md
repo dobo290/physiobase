@@ -1,6 +1,6 @@
 # Roadmap
 
-**Last updated:** 27.11.2026
+**Last updated:** 01.12.2026
 
 **Legend:** `[x]` done · `[ ]` planned · 🚧 currently in progress ·
 *(next)* = coming in the next releases · *(mid term)* · *(long term)*
@@ -158,8 +158,6 @@ Guiding principles for every decision:
         the two tables and the column, inserts the built-in schema as version 1 of
         `physio-standard` and backfills every existing finding with it, so behaviour
         does not change on upgrade.
-- [ ] **Assessment search** - full text search across assessments (diagnosis,
-      notes), not only across the knowledge base *(next)*
 - [ ] **Report export** - medical report / summary as a clean PDF with practice
       logo and header *(next)*
 - [ ] **Handout templates** - save sets of exercises as a template and apply them
@@ -467,18 +465,6 @@ product and code-quality items.
       test collection and handouts per profession, chosen per template. *(long term)*
 - [ ] **Multi-tenancy** - several practitioners with separate data sets in one
       instance *(long term)*
-- [ ] **Installable web app (PWA, stage 1)** *(next)*
-      - `manifest.webmanifest` with name, short name, start URL, `display: standalone`,
-        theme and background colour; icons in 192 and 512 px plus `apple-touch-icon`
-        (180 px), generated from the practice logo; `theme-color` and the
-        `apple-mobile-web-app-*` meta tags in the layout.
-      - A one-line hint on the login page ("add to home screen" on iOS, install button on
-        Android) and `worker-src 'self'` in the content security policy so stage 2 can
-        register a service worker later.
-      - **No offline behaviour yet** - the app becomes installable and starts without
-        browser chrome on phone and tablet, which is the visible step. Stage 2
-        (service worker, offline capture queue, conflict handling) stays in the
-        "Offline-capable UI (PWA)" item below.
 - [ ] **Offline-capable UI (PWA)** - record assessments in the treatment room
       without a stable Wi-Fi connection and synchronise later. Stage 1 makes the app
       installable (own item), stage 2 adds the service worker, an offline queue for
@@ -494,6 +480,17 @@ product and code-quality items.
 
 ## Done
 
+- [x] ~~**Admin strong authentication (opt-in)** - setting
+      `PHYSIOBASE_ADMIN_STRONG_AUTH=1` requires a fresh TOTP/recovery code or
+      passkey confirmation before an Admin account can access the application;
+      `/konto` remains available for factor setup. The signed, HttpOnly step-up
+      cookie expires after 15 minutes; the setting is off by default (0.23.0).~~
+- [x] ~~**Patient directory usability** - the everyday patient list searches live,
+      orders patients by last edit (newest first), shows eight at a time and offers
+      previous/next controls; Admin has a separate directory containing active and
+      archived patients (0.23.0).~~
+- [x] ~~**Assessment search** - search active patients, assessment titles and text
+      values in assessment JSON from `/befunde`, with patient and assessment links (0.23.0).~~
 - [x] ~~**Quick create dialog** - a dialog reachable from every page ("+ Neu" in the
       sidebar, "+ Termin" in the calendar header, right click or long press on free
       space in the day plan) creates an appointment, a blocked time or a note without
@@ -602,7 +599,9 @@ product and code-quality items.
 - [x] ~~**Tests on patients** - search inside the assessment, dedicated block in the
       patient overview, result and repeat run without an assessment, demo data
       (0.9.2)~~
-- [x] ~~**Custom stamp symbols** - manage symbols via `/admin/symbole` (0.9.1)~~
+- [x] ~~**Custom stamp symbols** - manage symbols via `/admin/symbole`; built-in
+      symbol labels and characters are editable without changing stable keys or the
+      appearance of existing stamps (0.9.1, built-in overrides in 0.23.0)~~
 - [x] ~~**Body chart with stamps, pain sources (P1, P2 ...), scoring questionnaires**
       (0.9.0)~~
 

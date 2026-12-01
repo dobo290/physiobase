@@ -19,6 +19,7 @@
 <script src="/static/sidebar.js?v={{.Version}}" defer></script>
 <script src="/static/calendar.js?v={{.Version}}" defer></script>
 <script src="/static/quick.js?v={{.Version}}" defer></script>
+<script src="/static/patients.js?v={{.Version}}" defer></script>
 {{if .Demo}}<script src="/static/demo.js?v={{.Version}}" defer></script>{{end}}
 </head>
 <body{{if .SidebarCollapsed}} class="sidebar-collapsed"{{end}}>
@@ -64,6 +65,9 @@
         <li><a href="/patienten"{{if eq .Area "patienten"}} aria-current="page"{{end}}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.7-5 6-5s6 2 6 5"/><path d="M17 11a3 3 0 100-6"/><path d="M21 20c0-2.5-1.8-4-4-4"/></svg>
           <span class="label">Patienten</span></a></li>
+        <li><a href="/befunde"{{if eq .Area "befunde"}} aria-current="page"{{end}}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M8 10.5h5M10.5 8v5"/></svg>
+          <span class="label">Befundsuche</span></a></li>
         <li><a href="/wissen"{{if eq .Area "wissen"}} aria-current="page"{{end}}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h12v18H6a2 2 0 01-2-2z"/><path d="M8 7h8M8 11h8"/></svg>
           <span class="label">Wissen</span></a></li>
@@ -141,7 +145,7 @@
       <label>Art <input name="t.appt.0.title" data-quick="type" placeholder="Physiotherapie"></label>
       <label class="wide">Hinweis für den Patienten <input name="t.appt.0.note" placeholder="optional"></label>
     </div>
-    <div class="quick-actions"><button type="submit">Termin speichern</button></div>
+    <div class="quick-actions"><button type="submit" data-quick-submit disabled>Termin speichern</button></div>
   </form>
 
   {{/* Sperrzeit: geht an /kalender/block. */}}
@@ -162,7 +166,7 @@
       <label class="wide">Hinweis <input name="note" placeholder="optional"></label>
     </div>
     <p class="muted small">Behandler per Häkchen auswählen; Umschalt-Klick markiert einen Bereich. „Bis“ ist einschließlich.</p>
-    <div class="quick-actions"><button type="submit">Sperrzeit speichern</button></div>
+    <div class="quick-actions"><button type="submit" data-quick-submit disabled>Sperrzeit speichern</button></div>
   </form>
 
   {{/* Notiz: geht an /kalender/notiz. */}}
@@ -181,7 +185,7 @@
         <select name="therapist" data-quick="therapist"><option value="0">— alle</option></select>
       </label>
     </div>
-    <div class="quick-actions"><button type="submit">Notiz speichern</button></div>
+    <div class="quick-actions"><button type="submit" data-quick-submit disabled>Notiz speichern</button></div>
   </form>
 </dialog>
 <footer class="site-footer">

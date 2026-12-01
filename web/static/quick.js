@@ -16,6 +16,19 @@
   let lastMode = "termin";
 
   const paneOf = (mode) => panes.find((p) => p.dataset.quickPane === mode) || panes[0];
+  const hint = dlg.querySelector(".quick-hint");
+  const showHint = (message) => {
+    if (!hint) return;
+    hint.textContent = message;
+    hint.hidden = !message;
+  };
+  const availabilityHint = (mode) => {
+    if (!data) return "Patienten und Behandler werden geladen …";
+    if (mode === "termin" && !data.patients.length) return "Es gibt noch keine Patienten. Lege zuerst einen Patienten an.";
+    if (mode === "block" && !data.therapists.length) return "Es gibt noch keine Behandler. Lege zuerst einen Behandler an.";
+    return "";
+  };
+  for (const button of dlg.querySelectorAll("[data-quick-submit]")) button.disabled = true;
 
   const fillSelect = (sel, items, first) => {
     if (!sel || sel.dataset.filled === "1") return;
@@ -65,8 +78,14 @@
           fillTherapistChecks(box, d.therapists);
         }
         for (const sel of dlg.querySelectorAll('[data-quick="therapist"]')) {
-          fillSelect(sel, d.therapists, { value: "0", label: "—" });
+          fillSelect(sel, d.therapists, { value: "0", label: "— alle" });
         }
+        for (const button of dlg.querySelectorAll("[data-quick-submit]")) button.disabled = false;
+        const appointmentButton = paneOf("termin").querySelector("[data-quick-submit]");
+        const blockButton = paneOf("block").querySelector("[data-quick-submit]");
+        if (!d.patients.length && appointmentButton) appointmentButton.disabled = true;
+        if (!d.therapists.length && blockButton) blockButton.disabled = true;
+        showHint(availabilityHint(lastMode));
         return d;
       })
       .catch((err) => {
@@ -84,6 +103,7 @@
     lastMode = mode;
     for (const t of tabs) t.setAttribute("aria-selected", String(t.dataset.quickTab === mode));
     for (const p of panes) p.hidden = p.dataset.quickPane !== mode;
+    if (data) showHint(availabilityHint(mode));
   };
 
   // Werte in allen Panes setzen, damit ein Wechsel des Reiters sie behält.
@@ -128,18 +148,17 @@
     applyWhen(options);
     applyTherapist(options);
     if (!dlg.open) dlg.showModal();
+    showHint(data ? "" : "Patienten und Behandler werden geladen …");
     load()
       .then(() => {
         applyTherapist(options); // Behandler-Auswahl gibt es erst nach dem Laden
+        showHint(availabilityHint(lastMode));
         const pane = paneOf(lastMode);
         const focus = pane.querySelector('[data-quick="patients"]') || pane.querySelector("input,select,button");
         if (focus) focus.focus();
       })
       .catch(() => {
-        const hint = dlg.querySelector(".quick-hint");
-        if (!hint) return;
-        hint.textContent = "Patienten und Behandler konnten nicht geladen werden – bitte Seite neu laden.";
-        hint.hidden = false;
+        showHint("Patienten und Behandler konnten nicht geladen werden – bitte Seite neu laden.");
       });
     return true;
   };
