@@ -229,12 +229,12 @@ func (s *Server) createAppointment(w http.ResponseWriter, r *http.Request) {
 	count = max(1, min(count, 40))
 	every, _ := strconv.Atoi(r.FormValue("every"))
 	every = max(1, min(every, 60))
-	series := make([]store.Appointment, count)
+	var series [40]store.Appointment
 	for i := range count {
 		series[i] = a
 		series[i].Start = a.Start.AddDate(0, 0, i*every) // AddDate hält die Uhrzeit auch über die Zeitumstellung
 	}
-	if _, err := s.st.CreateAppointments(ctx, series); err != nil {
+	if _, err := s.st.CreateAppointments(ctx, series[:count]); err != nil {
 		if errors.Is(err, store.ErrPrescriptionUnits) || errors.Is(err, store.ErrPrescriptionClosed) || errors.Is(err, store.ErrPrescriptionWrongOwner) {
 			back(err.Error())
 		} else {

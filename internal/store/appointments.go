@@ -375,7 +375,7 @@ func (s *Store) UpdateAppointment(ctx context.Context, a Appointment) error {
 		if a.Cancelled || !sameLink || a.TreatmentUnits != old.TreatmentUnits {
 			return errors.New("durchgeführte Termine können nicht abgesagt oder einer anderen Verordnung zugeordnet werden")
 		}
-		a.UnitPriceCents, a.UnitCopayCents, a.ChargeCents = old.UnitPriceCents, old.UnitCopayCents, old.ChargeCents
+		a.UnitPriceCents, a.UnitCopayCents = old.UnitPriceCents, old.UnitCopayCents
 	} else {
 		if a.TreatmentUnits < 1 {
 			a.TreatmentUnits = 1
