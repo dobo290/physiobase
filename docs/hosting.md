@@ -1,6 +1,6 @@
 # Hosting PhysioBase – recommendations
 
-**As of:** 25.11.2026 · Version 0.13.6
+**As of:** 01.12.2026 · Version 0.23.0
 
 PhysioBase is a single Go binary with one SQLite database. It runs on one machine
 and is reached over the network. This document describes what that machine needs,
@@ -27,8 +27,10 @@ health data, so:
   agreement (Art. 28 GDPR) is required, including the server, the backups and any
   remote maintenance access. Practice staff must still be able to work if the
   provider is unavailable.
-- **Data stays in the practice's control** in both models: no telemetry, no cloud
-  API, no vendor access. The database is a file the practice can copy and keep.
+- **Data stays in the practice's control** in both models: the application has no
+  telemetry or vendor backend. A hosting provider can have technical access to its
+  host and storage; account for that in the processor agreement and access policy.
+  The database is a file the practice can copy and keep.
 
 Decide and write down: who has root/admin on the host, who holds the backups, who
 is called during an outage, and who is allowed to restore.
@@ -37,8 +39,9 @@ is called during an outage, and who is allowed to restore.
 
 ## 2. Server sizing
 
-Baseline: one instance, one database, one machine. Numbers below come from the load
-model in `ROADMAP.md` ("Stability for practices with up to 250 therapists").
+Baseline: one instance, one database, one machine. Numbers below are planning
+estimates from the load model in `ROADMAP.md` ("Stability for practices with up to
+250 therapists"), not a validated capacity guarantee; see the benchmark caveat below.
 
 | Practice size | Appointments/week | CPU | RAM | Database after 10 years | Notes |
 |---|---|---|---|---|---|
@@ -52,18 +55,20 @@ model in `ROADMAP.md` ("Stability for practices with up to 250 therapists").
   random access, which makes it the right place for backups and long-term snapshots
   and the wrong place for the live database.
 - **RAM** helps through the filesystem cache; SQLite profits from it directly.
-- The measured ceiling of the current design is two orders of magnitude above the
-  largest row in this table (23,000 inserts/s, 29,000 reads/s single-connection),
-  so sizing is about comfort, not about reaching a limit.
+- **Microbenchmark reference:** SQLite + WAL with the modernc driver on one
+  SSD-backed test host measured 23,000 inserts/s and 29,000 reads/s with one
+  connection. This is not an end-to-end capacity test or a guarantee for a practice.
+  The live homelab instance stores data on HDD-backed `/nas`; repeat storage and UI
+  load measurements on the target deployment before claiming headroom.
 
 ---
 
 ## 3. Operating system and runtime
 
 - **Debian** (or a Debian derivative) with automatic security updates.
-- **Podman** or **Docker** plus `podman-compose`/`docker compose`. The published
-  image is `forge.gpl-nas.de/physiobase:latest`; it is also available as
-  `vX.Y.Z` tags for pinned deployments.
+- **Podman** with `podman-compose` or `podman compose`. The published image is
+  `forge.gpl-nas.de/physiobase:latest`; it is also available as `vX.Y.Z` tags for
+  pinned deployments.
 - **Reverse proxy with TLS** in front (Caddy, nginx, Traefik). The container itself
   speaks plain HTTP on port 8080 and expects a proxy for HTTPS; set
   `PHYSIOBASE_BASE_URL=https://…` so cookies become `Secure` and HSTS is sent.
@@ -109,7 +114,8 @@ hosting setup normally sets:
 `PHYSIOBASE_BACKUP_KEEP`, `PHYSIOBASE_PRACTICE_NAME`, `PHYSIOBASE_PRACTICE_ADDRESS`,
 `PHYSIOBASE_SMTP_*`, `PHYSIOBASE_LOG_FORMAT=json`, and the first admin via
 `PHYSIOBASE_USERNAME` + `PHYSIOBASE_PASSWORD_HASH` (or the setup wizard, once
-available).
+available). `PHYSIOBASE_ADMIN_STRONG_AUTH=1` is an optional Admin-account gate; it
+requires TOTP/recovery-code or passkey confirmation and remains off by default.
 
 ---
 
@@ -119,7 +125,8 @@ available).
   internet.
 - **Remote access through a VPN tunnel** (WireGuard, or SSH port forwarding) to the
   practice network. Do not publish the admin area on the internet, not even behind
-  a password.
+  a password. The optional Admin second-factor gate is additional protection, not a
+  replacement for network restrictions.
 - **Patient-facing pieces** (calendar subscription links) can be published through
   the reverse proxy; they are protected by a secret token in the URL.
 - **The public website** runs on its own port (`PHYSIOBASE_SITE_PORT`, for example
@@ -186,11 +193,12 @@ systemctl start physiobase
 - [ ] Firewall: only proxy and LAN ports reachable
 - [ ] Reverse proxy with TLS, HSTS and a current certificate
 - [ ] Admin accounts in PhysioBase limited to the people who need them, **second
-      factor enabled** for everyone with access to health data
+      factor enabled** for everyone with access to health data; optionally set
+      `PHYSIOBASE_ADMIN_STRONG_AUTH=1` to enforce it for Admin accounts
 - [ ] **Password manager for the team** in place - recommended: **Vaultwarden**
-      (self-hosted Bitwarden server, runs fine next to PhysioBase). One vault account
-      per employee, shared practice credentials in a collection instead of on sticky
-      notes, and the TOTP codes for the logins in the same vault
+      (self-hosted Bitwarden-compatible server). One vault account per employee,
+      shared practice credentials in a collection instead of on sticky notes; prefer
+      passkeys or a separate authenticator for second factors
 - [ ] Monitoring: container healthy, snapshot age, free disk space, TLS expiry
 - [ ] Backup target reachable and checked (a restore is the only proof)
 - [ ] Log retention decided (host logs may contain connection metadata)
@@ -201,11 +209,12 @@ A practice has more logins than people expect: PhysioBase, e-mail, the practice
 management system, the router, the hosting account, the domain. Reused or written-down
 passwords are the most common way in. Recommendation:
 
-- **Vaultwarden** (a self-hosted Bitwarden server, small container) as the team's
-  password manager: one account per employee, shared credentials in a collection, the
-  built-in generator for every new password, and the TOTP codes for those logins in the
-  same entry. Enrolment takes minutes per person, and removing an employee is one click
-  plus rotating whatever they could reach.
+- **Vaultwarden** (a self-hosted Bitwarden-compatible server) as the team's password
+  manager: one account per employee, shared credentials in a collection and the
+  built-in generator for every new password. Prefer a passkey or an authenticator
+  separate from the password vault for the second factor. Storing TOTP beside the
+  password is a pragmatic fallback, but it weakens factor separation. Removing an
+  employee is one click plus rotating whatever they could reach.
 - Protect the vault itself properly: strong master password, **second factor on the
   Vaultwarden account**, and a backup of the vault database (a lost vault must not mean
   lost access).
@@ -228,9 +237,10 @@ passwords are the most common way in. Recommendation:
   and `/healthz`. Downtime is a few seconds; schedule it outside treatment hours.
 - Read the release notes in the repository (`ROADMAP.md` → Done) before updating;
   database migrations run automatically and are additive.
-- CI builds and tests every commit, publishes the image, and the repository holds
-  the version so a rollback is a tag change plus a restore of the matching
-  snapshot if a migration is involved.
+- Forge CI tests commits and tags, including fuzzing; the tagged release pipeline
+  builds and scans the image before publishing the versioned tag and `:latest`.
+  The repository holds the application version so a rollback is a tag change plus a
+  restore of the matching snapshot if a migration is involved.
 
 ---
 
@@ -255,9 +265,9 @@ practice with up to 250 therapists.
 ## 9. Off-site hosting at a provider (VPS)
 
 **Software-wise nothing changes.** The image runs on any virtual server with a
-container runtime, a persistent volume and a reverse proxy. A €5–30/month VPS at a
-European provider (Hetzner, netcup, IONOS, Scaleway …) is enough for every size in
-the table in section 2. What changes is the surrounding setup:
+container runtime, a persistent volume and a reverse proxy. Costs depend on the
+capacity required in section 2; do not assume a low-cost VPS is sufficient for the
+largest practice tier. What changes is the surrounding setup:
 
 | Topic | On-site (practice server) | Off-site (VPS at a provider) |
 |---|---|---|
@@ -337,11 +347,12 @@ grows or has to be recovered.
         ~1.4 million per year. Writes average **0.2 per second** with bursts of a
         few hundred when slot boundaries align; reads reach **100–200 requests per
         second** in reality (theoretical peak 500), each page costing 10–40 queries.
-      - **Baseline measured today** (SQLite + WAL, modernc driver, one SSD-backed
-        host): 23,000 inserts/s and 29,000 reads/s with a single connection, no
-        errors while writing and reading in parallel. The load above therefore fits
-        the engine by a factor of 10–500; the work is in connection handling,
-        indexes and UI concurrency, not in replacing the database.
+      - **Microbenchmark reference:** SQLite + WAL with the modernc driver on one
+        SSD-backed test host measured 23,000 inserts/s and 29,000 reads/s with one
+        connection. This is not an end-to-end capacity test or a guarantee for a
+        practice. The live homelab instance stores data on HDD-backed `/nas`; repeat
+        storage and UI-load measurements on the target deployment before claiming
+        headroom.
       - Work items: **separate pools** (one writer, 4–8 readers, WAL allows parallel
         readers), **indexes** for the real access patterns
         (`appointments(therapist_id, start)`, `prescriptions(patient_id, status)`,
@@ -361,11 +372,11 @@ grows or has to be recovered.
       - Admin view: database size, last backup duration, archive state.
 
 - [ ] **Disaster recovery on other hardware** *(mid term)*
-      - Assumed and already in place: **UPS, redundant power supply, RAID** on the
-        server, a NAS on HDDs for snapshots. Power loss and a single failing disk
-        are therefore covered; the open risks are OS or container corruption, human
-        error, a compromised host, several disks failing at once, and losing the room
-        itself (water, fire, theft).
+      - The helios deployment has a **UPS, redundant power supply, RAID** and an HDD
+        NAS for snapshots. Other installations must verify these protections rather
+        than assume they exist. They cover power loss and a single failing disk, not
+        OS/container corruption, human error, a compromised host, multiple disk
+        failures or losing the room itself (water, fire, theft).
       - The server-side recommendations (sizing, network, backup, hardening, what a
         hosting provider has to know) are in `docs/hosting.md`; this item is the
         practice-side runbook that goes with it.

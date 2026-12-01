@@ -102,9 +102,12 @@ through export files when another system needs it.
   active admin cannot be removed. Optionally each user adds a **second factor**:
   time-based one-time codes (TOTP, RFC 6238) from any authenticator app – set up
   with a QR code in the account page, with eight single-use recovery codes and an
-  admin reset when a device is lost.
-- **Administration under `/admin`** (deliberately not linked in the app, admins
-  only, everyone else gets 404): user management including other users'
+  admin reset when a device is lost. Set `PHYSIOBASE_ADMIN_STRONG_AUTH=1` to
+  require Admin accounts to confirm with TOTP/recovery code or passkey before using
+  the application; `/konto` remains available to configure a factor. The setting is
+  off by default.
+- **Administration under `/admin`** (linked in the sidebar for admins only;
+  everyone else gets 404): user management including other users'
   passkeys, and the settings below.
 - **Settings page** (`/admin/einstellungen`): practice name, address, contact and logo (SVG, PNG,
   WebP or JPG) replace "PhysioBase" in the header, on printouts, in emails and
@@ -140,7 +143,7 @@ there appears everywhere.
 A public image is built by CI and hosted in the repository's registry:
 
 ```sh
-podman pull forge.gpl-nas.de/physiobase:latest     # or: docker pull …
+podman pull forge.gpl-nas.de/physiobase:latest
 ```
 
 Then use the image directly (no local build needed):
@@ -160,7 +163,7 @@ With `compose.yml` (builds locally instead):
 cp .env.example .env
 echo 'your-password' | podman run --rm -i forge.gpl-nas.de/physiobase hash-password
 # paste the hash into .env
-podman compose up -d        # or: docker compose up -d
+podman compose up -d
 ```
 
 `compose.yml` builds the image, mounts `./data` and publishes port 8080. It also
@@ -169,7 +172,7 @@ mounts `/etc/localtime` read-only and sets `TZ` (host value, otherwise
 time zone including daylight saving. The zone data is embedded in the binary as
 well, so neither a tzdata package nor network access is needed at build time.
 
-### From source / Docker Hub mirror
+### From source / container registry mirror
 
 When pulling base images directly from Docker Hub hits its anonymous rate
 limit, use Google's mirror (the build files already do):
@@ -323,7 +326,8 @@ gofumpt -l -extra .
 The same checks, plus `go mod tidy` and `govulncheck`, run in CI on every push
 (see [`.hearthforge-ci.toml`](.hearthforge-ci.toml)). On every push to
 `master`, CI also builds the container image and publishes it to
-`forge.gpl-nas.de/physiobase:latest`.
+`forge.gpl-nas.de/physiobase:latest`; tagged releases publish both the versioned
+image and `:latest` after the image scan passes.
 
 ## Use of AI
 

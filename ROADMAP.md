@@ -363,6 +363,11 @@ Guiding principles for every decision:
 
 ## Security, data protection and operations
 
+The software-security and privacy backlog is in [docs/compliance.md](docs/compliance.md);
+host hardening, backups and recovery are in [docs/hosting.md](docs/hosting.md).
+`SECURITY.md` is the vulnerability-reporting policy, not a feature backlog. Keep these
+as linked sources of truth rather than duplicating tasks here.
+
 - [ ] **Compliance roadmap** *(next/mid/long, see the document)* - the data
       protection and medical items (ten-year retention, deletion and audit log,
       patient data export, privacy notice, incident process, consent management,
@@ -491,6 +496,12 @@ product and code-quality items.
       archived patients (0.23.0).~~
 - [x] ~~**Assessment search** - search active patients, assessment titles and text
       values in assessment JSON from `/befunde`, with patient and assessment links (0.23.0).~~
+- [x] ~~**Note editing and therapist selection** - calendar notes can be edited;
+      the therapist selector uses checkboxes with Shift-range selection; the Admin
+      link is available to admins in the sidebar (0.22.0).~~
+- [x] ~~**Calendar and quick-create polish** - legacy generated note titles remain
+      optional, timed note cards link to their editor, and the quick-create dialog
+      reports loading/errors and handles empty lists (0.23.0).~~
 - [x] ~~**Quick create dialog** - a dialog reachable from every page ("+ Neu" in the
       sidebar, "+ Termin" in the calendar header, right click or long press on free
       space in the day plan) creates an appointment, a blocked time or a note without
@@ -607,7 +618,10 @@ product and code-quality items.
 
 ## Deliberately not planned
 
-- [x] ~~Cloud hosting or SaaS operation by third parties~~ - rejected
+- [x] ~~Vendor-operated cloud service / SaaS~~ - rejected. A practice may self-manage
+      an instance on a provider VPS as an operations choice (see `docs/hosting.md`);
+      that is not a PhysioBase-hosted service and requires the appropriate processor
+      agreement.
 - [x] ~~Telemetry, external analytics or "phoning home"~~ - rejected
 - [x] ~~Forcing an external account or login service~~ - rejected
 - [x] ~~Proprietary, licensed test content in the repository~~ - instruments are
@@ -647,21 +661,22 @@ After 1.0.0 the same table applies with the major digit in front: features bump
 
 ## Release process
 
-1. `internal/version/version.go` bump according to the table above.
-2. Format, lint and test locally the way CI does: `gofumpt -l -extra .`,
-   `go vet ./...`, `golangci-lint run ./...`, `govulncheck ./...`,
-   `go test -race -count=1 ./...`.
-3. Commit and annotated tag `vX.Y.Z`, then `git push origin master --tags`. `origin`
-   has three push URLs (own forge, GitHub, GitLab), so one push publishes to all
-   of them; check that every remote reports success.
-4. Watch the pipeline on the forge (tidy, format, lint, vulncheck, test, build, image).
-5. CI publishes `forge.gpl-nas.de/physiobase:vX.Y.Z` and `:latest`.
-6. Create a GitHub release with the changelog: `scripts/github-release.sh vX.Y.Z`
-   (or `scripts/github-release.sh vX.Y.Z notes.md` for a longer changelog). The
-   release notes are in English and name the highlights, the details and the upgrade
-   step. Every release from 0.15.0 on gets a changelog; earlier tags have none.
-7. `scripts/wiki-sync.sh` mirrors `ROADMAP.md` into the GitHub wiki.
-8. Update both running instances from the published image – never build locally:
-   `podman-compose pull && systemctl restart physio` and the same in
-   `/nvme/container/physio-demo`. Then check `healthz` and the version on the login
-   page of both.
+1. Bump `internal/version/version.go` according to the table above; update the
+   release notes and the roadmap's Done section.
+2. Run `make check` locally. The Forge pipeline additionally runs fuzz targets and
+   scans the release image with Trivy.
+3. Commit and create the annotated tag `vX.Y.Z`. Push to the two supported remotes
+   explicitly (never use the multi-push `origin`, which also targets GitLab):
+   `git push forge-helios:physiobase master vX.Y.Z` and
+   `git push github master vX.Y.Z`.
+4. Wait for both Forge pipelines (master and tag) to finish successfully. Confirm
+   that the tag pipeline published `forge.gpl-nas.de/physiobase:vX.Y.Z` and
+   `:latest` and that the image scan completed.
+5. Create a GitHub release with the English changelog:
+   `scripts/github-release.sh vX.Y.Z [notes.md]`. Include highlights, details and
+   upgrade instructions. Every release from 0.15.0 on gets a changelog.
+6. Sync the GitHub wiki without targeting GitLab:
+   `env WIKI_URL=https://github.com/dobo290/physiobase.wiki.git scripts/wiki-sync.sh`.
+7. Deploy only the published tag. On helios use
+   `/root/scripts/deploy-physio.sh vX.Y.Z`; verify the version and `healthz` on
+   both Live and Demo. Never build a deployment image locally.

@@ -1,6 +1,6 @@
 # Data protection and medical requirements – current state and open points
 
-**As of:** 25.11.2026 · Version 0.13.6
+**As of:** 01.12.2026 · Version 0.23.0
 
 This document collects which data protection and medical requirements apply to a
 physiotherapy practice, **what PhysioBase covers technically**, and **what is still
@@ -8,9 +8,11 @@ missing**. It is a technical checklist for the practice, its IT and an auditor �
 **not legal advice**. The legal assessment (legal basis, record of processing,
 DPIA, incident process) stays with the practice.
 
-Under the GDPR the **practice** is the controller, not the project. PhysioBase is a
-tool the practice runs itself: there is no vendor access, no telemetry and no cloud
-connection.
+Under the GDPR the **practice** is the controller, not the project. PhysioBase is
+software the practice operates: the application vendor has no access to the data,
+and the software has no telemetry or vendor cloud service. If the practice chooses
+an external hosting provider, that provider may have technical access to the host
+and must be assessed separately (including an Art. 28 agreement where applicable).
 
 ---
 
@@ -21,7 +23,7 @@ connection.
 | **Art. 5 GDPR** | Principles: purpose limitation, data minimisation, accuracy, storage limitation, integrity | Data model, deletion concept, export |
 | **Art. 6, 9 GDPR** with § 22 BDSG | Legal basis, health data as a special category | Documenting the legal basis (practice), no disclosure by the software |
 | **Art. 12–22 GDPR** | Data subject rights: access, rectification, erasure, restriction, portability | Access/export, correction, deletion guard |
-| **Art. 25 GDPR** | Data protection by design | local, no cloud, no telemetry |
+| **Art. 25 GDPR** | Data protection by design | self-managed architecture, no vendor backend or telemetry; hosting must still be assessed per deployment |
 | **Art. 28 GDPR** | Processor agreements | only relevant with external hosting/backup |
 | **Art. 30 GDPR** | Record of processing activities | template in section 5 |
 | **Art. 32 GDPR** | State of the art: confidentiality, integrity, availability, resilience | access control, backups, encryption |
@@ -41,16 +43,16 @@ connection.
 
 | Area | Implementation in PhysioBase |
 |---|---|
-| **Access control** | sign-in with password or passkey, optional TOTP as a second factor, signed session cookies verified against the database, logging out or changing the password ends all sessions |
-| **Roles** | `admin` and `user`; the admin pages under `/admin` do not exist for other users (404), they are not merely hidden |
+| **Access control** | sign-in with password or passkey, optional per-user TOTP, signed session cookies verified against the database; `PHYSIOBASE_ADMIN_STRONG_AUTH=1` additionally requires recent TOTP/recovery-code or passkey confirmation for Admin accounts before application access (off by default; `/konto` remains available for setup) |
+| **Roles** | `admin` and `user`; admin routes under `/admin` return 404 for other users, rather than merely being hidden |
 | **Brute-force protection** | limited concurrent bcrypt checks, delay after a failed attempt |
 | **Transport** | runs behind an HTTPS proxy (Caddy), `Secure` cookies and HSTS when the base URL is `https://`, strict content security policy without inline scripts |
-| **Data location** | one SQLite file plus a media folder on the practice's own server, no cloud service, no telemetry, no external calls in normal operation |
+| **Data location** | one SQLite file plus media/documents in the configured data directory; no vendor backend, telemetry or cloud API. With provider hosting, the host operator's access and contract are a separate practice responsibility |
 | **File access** | media and documents are only served to signed-in users and never cached publicly |
 | **Integrity** | foreign keys with cascades, versioned migrations, tests including migration and backup tests |
-| **Availability** | daily consistent snapshots (`VACUUM INTO`), rotating; database in WAL mode |
+| **Availability** | consistent SQLite snapshots (`VACUUM INTO`) at startup and every 24 hours, with configurable rotation; database in WAL mode. Off-site copies and rehearsed recovery remain operational gaps |
 | **Demo** | separate instance without real data, reset on logout; visitor statistics only with consent |
-| **Build and supply chain** | CI runs tests, linters, `govulncheck`, CodeQL, Dependabot, secret scanning, image scanning (Trivy) and builds the image reproducibly |
+| **Build and supply chain** | Forge CI runs format, vet, lint, `govulncheck`, race/shuffle tests, fuzzing, reproducible build and Trivy image scan; GitHub runs CodeQL, Dependabot and secret scanning |
 | **Deletion** | explicit delete action with confirmation; the cascade also removes assessments, sessions and documents; otherwise archiving (`archived`) keeps the data |
 
 ---
@@ -68,12 +70,16 @@ deleted automatically – the law sets a minimum retention, not an expiry date.
       is logged. **Today:** archive flag only, deletion is possible at any time.
       § 630f BGB.
 - [ ] **Deletion log** *(next)* – append-only record of who deleted what, when and
-      why; also covers the first part of the audit log. **Today:** nothing.
+      why; also covers the first part of the audit log. **Today:** selected actions
+      appear in application logs, but there is no complete, durable deletion record.
 - [ ] **Audit log** *(next)* – revision-safe record of who changed or viewed which
-      assessment. **Today:** only sign-in events in the server log. Art. 5(2), 32.
+      assessment. **Today:** selected authentication and administration events are
+      logged, but there is no persistent, complete per-record access/change trail.
+      Art. 5(2), 32.
 - [ ] **Patient data export** *(next)* – one export per patient (database record,
       assessments, documents, media) as a single file for access and portability
-      requests. **Today:** printouts per document only. Art. 15, 20.
+      requests. **Today:** individual assessments can be printed or exported as
+      JSON, but there is no complete patient-level bundle. Art. 15, 20.
 - [ ] **Privacy notice and incident process** *(next)* – templates in the
       repository: information for patients (Art. 13) and a documented 72-hour
       breach procedure (Art. 33/34). **Today:** neither exists. The patient-facing
@@ -95,9 +101,10 @@ deleted automatically – the law sets a minimum retention, not an expiry date.
 - [ ] **Backup and restore in the UI** *(mid term)* – back up, download and restore
       without a shell, with the status of the last run and a rehearsed restore
       test. **Today:** daily snapshots, restore only via shell. Art. 32(1)(b), (c).
-      Availability has two parts: **on-site** (UPS, redundant PSU, RAID, hourly and
-      daily snapshots) and **off-site** (an encrypted copy that leaves the building,
-      with a documented restore). Both, plus the rehearsed restore, are tracked in
+      Availability has two parts: **on-site** (UPS, redundant PSU, RAID and consistent
+      application snapshots; currently daily, with more frequent snapshots a hosting
+      roadmap recommendation) and **off-site** (an encrypted copy that leaves the
+      building, with a documented restore). Both, plus the rehearsed restore, are tracked in
       `docs/hosting.md` (section 10, "Scale, operations and recovery").
 - [ ] **Per-patient access rights** *(mid term)* – rights per patient or case and a
       locum mode instead of one global role. **Today:** admin and user only.
@@ -145,8 +152,9 @@ The software cannot replace these:
 8. **Train staff** (confidentiality, passwords, handling printouts).
 9. **Manage credentials**: password manager for everyone (recommended: Vaultwarden,
    self-hosted), second factor on every account with access to health data, and a
-   written list of who holds which account. On staff changes: deactivate the account
-   and rotate what the person could reach.
+   written list of who holds which account. `PHYSIOBASE_ADMIN_STRONG_AUTH=1` covers
+   Admin accounts only; it does not enforce a second factor for every `user` account.
+   On staff changes: deactivate the account and rotate what the person could reach.
 10. **Organise retention**: what still exists after ten years, and where (paper,
     e-mails, calendar)?
 11. **Appoint a data protection officer** once the legal thresholds are met.

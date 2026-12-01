@@ -58,10 +58,14 @@ compromised server.
 
 ## What the project already does
 
-- Sessions are signed, short-lived cookies checked against the database;
-  logging out, changing a password or deactivating a user ends all sessions.
-- Two-factor sign-in (TOTP) with single-use recovery codes, optional per user.
-- Every push runs `go vet`, golangci-lint (gosec), gofumpt, govulncheck and the
-  test suite with the race detector; CodeQL and Dependabot run on GitHub.
+- Normal application sessions are signed cookies that expire after 30 days and are
+  checked against the database; logging out, changing a password or deactivating a
+  user ends all sessions.
+- Optional per-user TOTP with single-use recovery codes, plus passkey sign-in.
+  `PHYSIOBASE_ADMIN_STRONG_AUTH=1` optionally gates Admin accounts on recent
+  TOTP/recovery-code or passkey confirmation; it is off by default. The signed,
+  HttpOnly step-up cookie lasts 15 minutes.
+- CI runs formatting, vet, lint, `govulncheck`, race/shuffle tests and fuzz targets;
+  GitHub also runs CodeQL, Dependabot and secret scanning.
 - The container image is scanned for HIGH/CRITICAL findings during the release
   pipeline.
