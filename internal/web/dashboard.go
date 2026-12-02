@@ -3,7 +3,6 @@ package web
 import (
 	"context"
 	"net/http"
-	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -150,12 +149,7 @@ func (s *Server) toggleSidebar(w http.ResponseWriter, r *http.Request) {
 		Name: sidebarCookie, Value: state, Path: "/", MaxAge: 365 * 24 * 60 * 60,
 		SameSite: http.SameSiteLaxMode, HttpOnly: true, Secure: s.cfg.IsHTTPS(),
 	})
-	back := r.FormValue("zurueck")
-	u, err := url.Parse(back)
-	if back == "" || len(back) > 512 || err != nil || u.IsAbs() || u.Host != "" ||
-		!strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") || strings.HasPrefix(back, "/\\") {
-		back = "/"
-	}
+	back := safeRedirectURL(r.FormValue("zurueck"))
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }
 
