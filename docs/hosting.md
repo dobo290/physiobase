@@ -107,7 +107,7 @@ services:
 
 ### Configuration
 
-Everything is an environment variable; the full list is in the README. The ones a
+Everything is an environment variable; the full list is in [configuration.md](configuration.md). The ones a
 hosting setup normally sets:
 
 `PHYSIOBASE_BASE_URL`, `PHYSIOBASE_PUBLIC_URL`, `PHYSIOBASE_DATA_DIR`,
