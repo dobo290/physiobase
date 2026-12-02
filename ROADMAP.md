@@ -17,23 +17,13 @@ Guiding principles for every decision:
   kept locally, so no feature needs an internet connection at runtime.
 - German user interface today, built so that other languages can be added.
 
-## 🚧 In progress
+## 🚧 In progress — Clinical Data Integrity & Compliance
 
 - [ ] 🚧 **Blankoverordnung End-to-End Tests** - create, edit, appointments,
       completion and database roundtrip for blanko prescriptions, covering both
       treatment and diagnostic measures. Also include validation (missing fields,
       switching kind, closing with open appointments). Tests should have caught
       the 0.25.0 CREATE/UPDATE inconsistencies before they reached master.
-- [ ] **Prescription-linked appointment follow-ups** - prefill treatment type,
-      duration, therapist and payer when creating an appointment from a prescription;
-      open the patient or assessment directly from the calendar; and decide before
-      billing whether each measure needs its own unit quantity. Currently, one
-      appointment quantity applies to each selected measure, while prescription
-      capacity is counted once per appointment. Optimistic locking remains tracked
-      separately.
-
-## 0.30.0 – Clinical Data Integrity & Compliance
-
 - [ ] **Befundrevisionen / Änderungshistorie** *(P0)* – preserve original content,
       author, timestamp and subsequent changes for every assessment and prescription.
       A revision-safe record of who changed what and when. Audit-log entries for all
@@ -41,8 +31,6 @@ Guiding principles for every decision:
 - [ ] **Aufbewahrung und Löschschutz** *(P0)* – block deletion of patient records
       before the ten-year retention period ends. Admin may override with a documented
       reason (Art. 17 GDPR), and the override is logged.
-- [ ] **Blankoverordnung End-to-End und Persistenz-Tests** *(P0)* – create, edit,
-      appointments, completion and database roundtrip for blanko prescriptions.
 - [ ] **Differenzierte Benutzerrechte** *(P1)* – roles beyond admin/user:
       read-only, editor, therapist per patient. Zugriff nach dem Minimalprinzip.
 - [ ] **Vollständiger Patientenexport** *(P1)* – export a complete patient record
@@ -50,6 +38,13 @@ Guiding principles for every decision:
       archive.
 - [ ] **Optimistic Locking** *(P1)* – prevent lost updates when two users edit
       the same record concurrently.
+- [ ] **Prescription-linked appointment follow-ups** - prefill treatment type,
+      duration, therapist and payer when creating an appointment from a prescription;
+      open the patient or assessment directly from the calendar; and decide before
+      billing whether each measure needs its own unit quantity. Currently, one
+      appointment quantity applies to each selected measure, while prescription
+      capacity is counted once per appointment. Optimistic locking remains tracked
+      separately.
 - [ ] **Tarifaktualisierung und GKV-Abrechnung** *(P2)* – automated checks for new
       tariff versions, full billing workflow including DTA.
 - [ ] **Telematikinfrastruktur** *(parallel)* – early exploration of TI, KIM and
