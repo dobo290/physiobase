@@ -10,7 +10,7 @@ PhysioBase uses Go, SQLite, server-rendered pages and minimal JavaScript. Data i
 
 ## Development status
 
-**Pre-1.0 (beta) — under active development.**
+**Pre-1.0 (alpha) — under active development.**
 
 PhysioBase has not undergone extensive clinical field testing. Important safeguards for legally compliant documentation, retention, access control and complete patient export remain open. Evaluate with fictional patient data; the current version is not recommended as the sole authoritative clinical record for real patients. Consult [compliance](docs/compliance.md), [hosting](docs/hosting.md) and [clinical content](docs/clinical-content.md) for the current limitations.
 

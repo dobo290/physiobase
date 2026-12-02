@@ -252,8 +252,12 @@ func (s *Store) CreatePrescription(ctx context.Context, p Prescription) (int64, 
 		return 0, err
 	}
 	var allMes []PrescriptionMeasure
-	for _, m := range p.Measures { allMes = append(allMes, m) }
-	for _, m := range p.DiagnosticMeasures { allMes = append(allMes, m) }
+	for _, m := range p.Measures {
+		allMes = append(allMes, m)
+	}
+	for _, m := range p.DiagnosticMeasures {
+		allMes = append(allMes, m)
+	}
 	if err := savePrescriptionMeasures(ctx, tx, id, allMes); err != nil {
 		return 0, err
 	}
@@ -333,8 +337,12 @@ func (s *Store) UpdatePrescription(ctx context.Context, p Prescription) error {
 		return err
 	}
 	var allMeasures []PrescriptionMeasure
-	for _, m := range p.Measures { allMeasures = append(allMeasures, m) }
-	for _, m := range p.DiagnosticMeasures { allMeasures = append(allMeasures, m) }
+	for _, m := range p.Measures {
+		allMeasures = append(allMeasures, m)
+	}
+	for _, m := range p.DiagnosticMeasures {
+		allMeasures = append(allMeasures, m)
+	}
 	if err := updatePrescriptionMeasures(ctx, tx, p.ID, allMeasures); err != nil {
 		return err
 	}
