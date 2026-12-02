@@ -1,8 +1,6 @@
 # PhysioBase
 
-**Free software under the [GNU AGPL-3.0](LICENSE.md) only** (`AGPL-3.0-only`) — you may run, study, modify and share it. If you run a modified version as a network service, its users must be offered the corresponding source code under the terms of the license.
-
-PhysioBase is a free, open-source and self-hosted application for clinical documentation, clinical knowledge management and practice workflows.
+PhysioBase is a free, open-source and self-hosted application for clinical documentation, clinical knowledge management and practice workflows, licensed under [GNU AGPL-3.0 only](LICENSE.md).
 
 The project originated from a personal effort to improve physiotherapeutic assessments and support evidence-based practice in everyday clinical work. While its current implementation focuses on physiotherapy, the long-term intention is to provide an adaptable foundation for different medical and therapeutic professions.
 
