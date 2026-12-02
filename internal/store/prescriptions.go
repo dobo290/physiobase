@@ -251,7 +251,10 @@ func (s *Store) CreatePrescription(ctx context.Context, p Prescription) (int64, 
 	if err != nil {
 		return 0, err
 	}
-	if err := savePrescriptionMeasures(ctx, tx, id, p.Measures); err != nil {
+	var allMes []PrescriptionMeasure
+	for _, m := range p.Measures { allMes = append(allMes, m) }
+	for _, m := range p.DiagnosticMeasures { allMes = append(allMes, m) }
+	if err := savePrescriptionMeasures(ctx, tx, id, allMes); err != nil {
 		return 0, err
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE patients SET updated_at=unixepoch() WHERE id=?`, p.PatientID); err != nil {
@@ -329,7 +332,10 @@ func (s *Store) UpdatePrescription(ctx context.Context, p Prescription) error {
 	if err != nil {
 		return err
 	}
-	if err := updatePrescriptionMeasures(ctx, tx, p.ID, p.Measures); err != nil {
+	var allMeasures []PrescriptionMeasure
+	for _, m := range p.Measures { allMeasures = append(allMeasures, m) }
+	for _, m := range p.DiagnosticMeasures { allMeasures = append(allMeasures, m) }
+	if err := updatePrescriptionMeasures(ctx, tx, p.ID, allMeasures); err != nil {
 		return err
 	}
 	_, err = tx.ExecContext(ctx, `UPDATE patients SET updated_at=unixepoch() WHERE id=?`, p.PatientID)
@@ -387,20 +393,24 @@ func updatePrescriptionMeasures(ctx context.Context, tx *sql.Tx, id int64, measu
 		if m.Units < 0 || m.UnitPriceCents < 0 || m.CopayCents < 0 {
 			return errors.New("einheiten und Beträge dürfen nicht negativ sein")
 		}
+		kind := m.Kind
+		if kind != "treatment" && kind != "diagnostic" {
+			kind = "treatment"
+		}
 		if m.ID > 0 {
 			if !existing[m.ID] {
 				return ErrNotFound
 			}
-			if _, err := tx.ExecContext(ctx, `UPDATE prescription_measures SET position=?,code=?,name=?,prescribed_units=?,unit_price_cents=?,copay_cents=?,price_source=?,price_valid_from=? WHERE id=? AND prescription_id=?`,
-				i, m.Code, m.Name, m.Units, m.UnitPriceCents, m.CopayCents, m.PriceSource, m.PriceValidFrom, m.ID, id); err != nil {
+			if _, err := tx.ExecContext(ctx, `UPDATE prescription_measures SET position=?,code=?,name=?,kind=?,finding_notes=?,prescribed_units=?,unit_price_cents=?,copay_cents=?,price_source=?,price_valid_from=? WHERE id=? AND prescription_id=?`,
+				i, m.Code, m.Name, kind, m.FindingNotes, m.Units, m.UnitPriceCents, m.CopayCents, m.PriceSource, m.PriceValidFrom, m.ID, id); err != nil {
 				return err
 			}
 			kept[m.ID] = true
 			continue
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO prescription_measures
-			(prescription_id,position,code,name,prescribed_units,unit_price_cents,copay_cents,price_source,price_valid_from)
-			VALUES (?,?,?,?,?,?,?,?,?)`, id, i, m.Code, m.Name, m.Units, m.UnitPriceCents,
+			(prescription_id,position,code,name,kind,finding_notes,prescribed_units,unit_price_cents,copay_cents,price_source,price_valid_from)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?)`, id, i, m.Code, m.Name, kind, m.FindingNotes, m.Units, m.UnitPriceCents,
 			m.CopayCents, m.PriceSource, m.PriceValidFrom); err != nil {
 			return err
 		}
