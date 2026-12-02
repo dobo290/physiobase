@@ -32,7 +32,7 @@ func TestPrescriptionWorkflowAndAppointmentCompletion(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("prescription page: %d", code)
 	}
-	for _, text := range []string{"Verordnung #1", "Krankengymnastik", "GKV-Heilmittelverordnung", "6 Einheiten", "Behandlungsbeginn spätestens", "GKV-Tarifkatalog", "20501 · Allgemeine Krankengymnastik"} {
+	for _, text := range []string{"Verordnung #1", "Krankengymnastik", "GKV-Heilmittelverordnung", "6 Einheiten", "Behandlungsbeginn spätestens", "GKV-Tarifkatalog", "Allgemeine Krankengymnastik"} {
 		if !strings.Contains(rxPage, text) {
 			t.Errorf("prescription page missing %q", text)
 		}

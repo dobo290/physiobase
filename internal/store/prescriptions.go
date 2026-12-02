@@ -478,6 +478,37 @@ func (s *Store) PrescriptionMeasure(ctx context.Context, prescriptionID, measure
 	return m, notFound(err)
 }
 
+func (s *Store) DeletePrescription(ctx context.Context, id int64) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var patientID int64
+	if err := tx.QueryRowContext(ctx, `SELECT patient_id FROM prescriptions WHERE id=?`, id).Scan(&patientID); err != nil {
+		return notFound(err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM appointment_prescription_measures WHERE prescription_measure_id IN (SELECT id FROM prescription_measures WHERE prescription_id=?)`, id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM prescription_measures WHERE prescription_id=?`, id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE appointments SET prescription_id=NULL WHERE prescription_id=?`, id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM prescriptions WHERE id=?`, id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE patients SET updated_at=unixepoch() WHERE id=?`, patientID); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	return nil
+}
+
 func (s *Store) CheckPrescriptionOwner(ctx context.Context, id, patientID int64) error {
 	var owner int64
 	if err := s.db.QueryRowContext(ctx, `SELECT patient_id FROM prescriptions WHERE id=?`, id).Scan(&owner); err != nil {

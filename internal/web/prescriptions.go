@@ -45,6 +45,48 @@ func parseMoneyCents(raw string) (int64, error) {
 	return euros*100 + cents, nil
 }
 
+func parseMeasures(r *http.Request, prefix string, kind string) ([]store.PrescriptionMeasure, error) {
+	names := r.Form[prefix+"name"]
+	ids := r.Form[prefix+"id"]
+	var out []store.PrescriptionMeasure
+	for i, name := range names {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		get := func(key string) string {
+			values := r.Form[prefix+key]
+			if i >= len(values) {
+				return ""
+			}
+			return strings.TrimSpace(values[i])
+		}
+		measureUnits, err := strconv.Atoi(get("units"))
+		if err != nil || measureUnits < 0 || measureUnits > 500 {
+			return nil, errors.New("ungen: Einheiten müssen zwischen 0 und 500 liegen")
+		}
+		price, err := parseMoneyCents(get("price"))
+		if err != nil {
+			return nil, err
+		}
+		copay, err := parseMoneyCents(get("copay"))
+		if err != nil {
+			return nil, err
+		}
+		measureID := int64(0)
+		if i < len(ids) {
+			measureID, _ = strconv.ParseInt(ids[i], 10, 64)
+		}
+		out = append(out, store.PrescriptionMeasure{
+			ID: measureID, Position: i, Name: name, Code: get("code"),
+			Kind: kind, FindingNotes: get("finding_notes"),
+			Units: measureUnits, UnitPriceCents: price, CopayCents: copay,
+			PriceSource: get("source"), PriceValidFrom: get("valid_from"),
+		})
+	}
+	return out, nil
+}
+
 func prescriptionForm(r *http.Request) (store.Prescription, error) {
 	kind := formText(r, "kind")
 	if kind != "gkv" && kind != "private" {
@@ -54,8 +96,9 @@ func prescriptionForm(r *http.Request) (store.Prescription, error) {
 	if _, err := time.Parse("2006-01-02", date); err != nil {
 		return store.Prescription{}, errors.New("bitte ein gültiges Verordnungsdatum angeben")
 	}
+	blanko := r.FormValue("blanko") == "1"
 	units, err := strconv.Atoi(formText(r, "prescribed_units"))
-	if err != nil || units < 1 || units > 500 {
+	if !blanko && (err != nil || units < 1 || units > 500) {
 		return store.Prescription{}, errors.New("die verordnete Einheitenzahl muss zwischen 1 und 500 liegen")
 	}
 	fee, err := parseMoneyCents(formText(r, "prescription_fee"))
@@ -63,7 +106,7 @@ func prescriptionForm(r *http.Request) (store.Prescription, error) {
 		return store.Prescription{}, err
 	}
 	p := store.Prescription{
-		Kind: kind, Date: date, PrescribedUnits: units, ValidUntil: formText(r, "valid_until"),
+		Kind: kind, Date: date, Blanko: blanko, PrescribedUnits: units, ValidUntil: formText(r, "valid_until"),
 		Urgent: r.FormValue("urgent") == "1", DoctorName: formText(r, "doctor_name"),
 		DoctorPractice: formText(r, "doctor_practice"), DoctorLANR: formText(r, "doctor_lanr"), DoctorBSNR: formText(r, "doctor_bsnr"),
 		InsurerName: formText(r, "insurer_name"), InsuredNumber: formText(r, "insured_number"), InsuredStatus: formText(r, "insured_status"),
@@ -80,45 +123,17 @@ func prescriptionForm(r *http.Request) (store.Prescription, error) {
 	if p.Kind == "gkv" {
 		p.ValidUntil = "" // GKV-Frist für den Behandlungsbeginn wird aus Datum/Dringlichkeit berechnet.
 	}
-	measureNames := r.Form["measure_name"]
-	measureIDs := r.Form["measure_id"]
-	for i, name := range measureNames {
-		name = strings.TrimSpace(name)
-		if name == "" {
-			continue
-		}
-		get := func(key string) string {
-			values := r.Form["measure_"+key]
-			if i >= len(values) {
-				return ""
-			}
-			return strings.TrimSpace(values[i])
-		}
-		measureUnits := 0
-		if value := get("units"); value != "" {
-			measureUnits, err = strconv.Atoi(value)
-			if err != nil || measureUnits < 0 || measureUnits > units {
-				return store.Prescription{}, errors.New("maßnahmen-Einheiten müssen zwischen 0 und der Gesamtmenge liegen")
-			}
-		}
-		price, err := parseMoneyCents(get("price"))
-		if err != nil {
-			return store.Prescription{}, err
-		}
-		copay, err := parseMoneyCents(get("copay"))
-		if err != nil {
-			return store.Prescription{}, err
-		}
-		measureID := int64(0)
-		if i < len(measureIDs) {
-			measureID, _ = strconv.ParseInt(measureIDs[i], 10, 64)
-		}
-		p.Measures = append(p.Measures, store.PrescriptionMeasure{
-			ID: measureID, Position: i, Name: name, Code: get("code"), Units: measureUnits,
-			UnitPriceCents: price, CopayCents: copay, PriceSource: get("source"), PriceValidFrom: get("valid_from"),
-		})
+	treatmentMeasures, err := parseMeasures(r, "measure_", "treatment")
+	if err != nil {
+		return store.Prescription{}, err
 	}
-	if len(p.Measures) == 0 {
+	diagnosticMeasures, err := parseMeasures(r, "diag_measure_", "diagnostic")
+	if err != nil {
+		return store.Prescription{}, err
+	}
+	p.Measures = treatmentMeasures
+	p.DiagnosticMeasures = diagnosticMeasures
+	if len(p.Measures) == 0 && len(p.DiagnosticMeasures) == 0 {
 		return store.Prescription{}, errors.New("bitte mindestens eine Maßnahme angeben")
 	}
 	if previous, ok := formID(r, "previous_id"); ok {
@@ -163,6 +178,7 @@ func (s *Server) newPrescriptionForm(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, r, "prescription", http.StatusOK, map[string]any{
 		"P": p, "RX": rx, "New": true, "Previous": previous, "Catalog": gkvRates2026,
+		"BefundCatalog": gkvRates2026,
 		"TariffSource": gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
 		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
 	})
@@ -218,6 +234,7 @@ func (s *Server) showPrescription(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, r, "prescription", http.StatusOK, map[string]any{
 		"P": p, "RX": rx, "New": false, "Previous": previous, "Catalog": gkvRates2026,
+		"BefundCatalog": gkvRates2026,
 		"TariffSource": gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
 		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
 	})
@@ -248,6 +265,19 @@ func (s *Server) updatePrescription(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	redirect(w, r, "/rezept/%d", id)
+}
+
+func (s *Server) adminDeletePrescription(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	if err := s.st.DeletePrescription(r.Context(), id); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	redirect(w, r, "/admin/patienten")
 }
 
 func (s *Server) closePrescription(w http.ResponseWriter, r *http.Request) {

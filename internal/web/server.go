@@ -229,6 +229,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/benutzer/{id}/link", s.adminOnly(s.adminSetupLink))
 	mux.HandleFunc("POST /admin/benutzer/{id}/abmelden", s.adminOnly(s.adminEndSessions))
 	mux.HandleFunc("POST /admin/benutzer/{id}/loeschen", s.adminOnly(s.adminDeleteUser))
+	mux.HandleFunc("POST /admin/rezept/{id}/loeschen", s.adminOnly(s.adminDeletePrescription))
 	mux.HandleFunc("POST /admin/passkey/{pid}/loeschen", s.adminOnly(s.adminDeletePasskey))
 	mux.HandleFunc("POST /admin/benutzer/{id}/2fa", s.adminOnly(s.adminResetTOTP))
 

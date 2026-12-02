@@ -17,20 +17,10 @@ const (
 	gkvTariffURL       = "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20251201-physiotherapie-vertrag-125-anlage-2-barrierefrei.pdf"
 )
 
-// Befundungs-/Diagnostik-Positionen für Blankoverordnung gemäß Anlage 2 § 125 SGB V
-// (Stand 01.01.2026, Lesefassung). Im Rahmen einer Blankoverordnung kann die
-// erste Behandlungssitzung der physiotherapeutischen Befundung / Diagnostik
-// dienen – hierfür kommen die Standardpositionen in Frage.
-var gkvBefundRates2026 = []gkvRate{
-	{"20501", "KG-Einzelbehandlung – zur Befundung", 2963, 296},
-	{"20507", "KG-Gerät – zur Befundung", 5581, 558},
-	{"21201", "Manuelle Therapie – zur Befundung", 3559, 356},
-	{"20201", "MLD 45 Min – zur Befundung", 5394, 539},
-	{"20301", "Übungsbehandlung Einzel – zur Befundung", 1368, 137},
-	{"20710", "KG-ZNS nach Bobath – zur Befundung", 4706, 471},
-	{"20711", "KG-ZNS nach Vojta – zur Befundung", 4706, 471},
-	{"20712", "KG-ZNS nach PNF – zur Befundung", 4706, 471},
-}
+// Bei Blankoverordnung wird derselbe GKV-Katalog verwendet – die Unterscheidung
+// erfolgt über die Dokumentation (Befundungsmaßnahme vs.Behandlungsmaßnahme),
+// nicht über separate Positionsnummern. Daher wird für beide Bereiche
+// gkvRates2026 verwendet.
 
 var gkvRates2026 = []gkvRate{
 	{"20102", "Unterwasserdruckstrahlmassage", 3375, 338},

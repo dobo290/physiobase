@@ -41,7 +41,8 @@
           <span class="checkline"><input type="checkbox" name="urgent" value="1"{{if .RX.Urgent}} checked{{end}}> innerhalb von 14 statt 28 Tagen</span>
         </label>
         <label data-private-field>Privat: gültig bis <input type="date" name="valid_until" value="{{.RX.ValidUntil}}"></label>
-        <label>Verordnete Behandlungseinheiten <input type="number" name="prescribed_units" value="{{.RX.PrescribedUnits}}" min="1" max="500" required></label>
+        <label data-blanko-field>Verordnete Behandlungseinheiten <input type="number" name="prescribed_units" value="{{.RX.PrescribedUnits}}" min="1" max="500" required></label>
+        <label class="checkline" data-blanko-toggle><input type="checkbox" name="blanko" value="1"{{if .RX.Blanko}} checked{{end}} data-blanko> Blankoverordnung (Therapeut bestimmt Maßnahmen und Einheiten nach Befund)</label>
         <label data-gkv-field>Rezeptgebühr (EUR) <input name="prescription_fee" inputmode="decimal" value="{{moneyInput .RX.PrescriptionFeeCents}}" placeholder="10,00"></label>
         <label data-gkv-field class="checkline"><input type="checkbox" name="copay_exempt" value="1"{{if .RX.CopayExempt}} checked{{end}}> von der Zuzahlung befreit</label>
       </div>
@@ -81,13 +82,52 @@
       <label>Weitere medizinische Befunde / Hinweise <textarea name="medical_notes" rows="3">{{.RX.MedicalNotes}}</textarea></label>
     </fieldset>
 
+    <fieldset data-blanko-diagnostic><legend>Befundungsmaßnahmen / Physiotherapeutische Diagnostik (Blankoverordnung)</legend>
+      <p class="muted">Diese Maßnahmen dienen der Befunderhebung und sind bei einer Blankoverordnung gesondert abrechenbar. Auswahl aus dem GKV-Diagnostik-Katalog oder manuelle Eingabe.</p>
+      <div class="prescription-measures" data-diag-measure-list>
+        {{range .RX.DiagnosticMeasures}}
+        <div class="prescription-measure">
+          <label>Diagnostik-Katalog
+            <select data-gkv-rate><option value="">Manuell</option>{{range $.Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
+          </label>
+          <label>Code <input name="diag_measure_code" value="{{.Code}}"></label>
+          <label>Maßnahme <input name="diag_measure_name" value="{{.Name}}"></label>
+          <label>Einheiten <input type="number" name="diag_measure_units" value="{{.Units}}" min="0" max="500"></label>
+          <label>Wert je Einheit (EUR) <input name="diag_measure_price" inputmode="decimal" value="{{moneyInput .UnitPriceCents}}"></label>
+          <label data-gkv-field>GKV-Zuzahlung je Einheit (EUR) <input name="diag_measure_copay" inputmode="decimal" value="{{moneyInput .CopayCents}}"></label>
+          <label>Befundungsgrund <textarea name="diag_measure_finding_notes" rows="2">{{.FindingNotes}}</textarea></label>
+          <label>Preisquelle <input name="diag_measure_source" value="{{.PriceSource}}"></label>
+          <label>Gültig ab <input type="date" name="diag_measure_valid_from" value="{{.PriceValidFrom}}"></label>
+          <input type="hidden" name="diag_measure_id" value="{{.ID}}">
+          <button type="button" class="link small-link" data-remove-measure>Entfernen</button>
+        </div>
+        {{end}}
+      </div>
+      <button type="button" class="secondary outline small" data-add-diag-measure>+ Befundungsmaßnahme</button>
+      <template data-diag-measure-template><div class="prescription-measure">
+        <label>Diagnostik-Katalog
+          <select data-gkv-rate><option value="">Manuell</option>{{range .BefundCatalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
+        </label>
+        <label>Code <input name="diag_measure_code"></label>
+        <label>Maßnahme <input name="diag_measure_name"></label>
+        <label>Einheiten <input type="number" name="diag_measure_units" value="0" min="0" max="500"></label>
+        <label>Wert je Einheit (EUR) <input name="diag_measure_price" inputmode="decimal"></label>
+        <label data-gkv-field>GKV-Zuzahlung je Einheit (EUR) <input name="diag_measure_copay" inputmode="decimal"></label>
+        <label>Befundungsgrund <textarea name="diag_measure_finding_notes" rows="2"></textarea></label>
+        <label>Preisquelle <input name="diag_measure_source"></label>
+        <label>Gültig ab <input type="date" name="diag_measure_valid_from"></label>
+        <input type="hidden" name="diag_measure_id" value="0">
+        <button type="button" class="link small-link" data-remove-measure>Entfernen</button>
+      </div></template>
+    </fieldset>
+
     <fieldset><legend>Maßnahmen und Werte</legend>
       <p class="muted">Einzelpreise werden in Cent gespeichert. Der GKV-Katalog für Heilmittelpositionen basiert auf <a href="{{.TariffURL}}" target="_blank" rel="noopener">{{.TariffSource}}</a>; Stand {{de .TariffValidFrom}}. Tarifwerte werden als Rezept-Snapshot gespeichert. Zusatzpositionen wie Hausbesuch und Berichte sowie Privatpreise bleiben manuell. Das ist noch keine Rechnungsstellung.</p>
       <div class="prescription-measures" data-measure-list>
         {{range .RX.Measures}}
         <div class="prescription-measure">
           <label data-gkv-field>GKV-Tarifkatalog
-            <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range $.Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Code}} · {{.Name}}</option>{{end}}</select>
+            <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range $.Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
           </label>
           <label>Positionscode <input name="measure_code" value="{{.Code}}"></label>
           <label>Maßnahme <input name="measure_name" value="{{.Name}}" required></label>
@@ -101,7 +141,7 @@
         {{else}}
         <div class="prescription-measure">
           <label data-gkv-field>GKV-Tarifkatalog
-            <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range .Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Code}} · {{.Name}}</option>{{end}}</select>
+            <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range .Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
           </label>
           <label>Positionscode <input name="measure_code"></label>
           <label>Maßnahme <input name="measure_name" required></label>
@@ -117,7 +157,7 @@
       <button type="button" class="secondary outline small" data-add-measure>+ Maßnahme</button>
       <template data-measure-template><div class="prescription-measure">
         <label data-gkv-field>GKV-Tarifkatalog
-          <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range .Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Code}} · {{.Name}}</option>{{end}}</select>
+          <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range .Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
         </label>
         <label>Positionscode <input name="measure_code"></label>
         <label>Maßnahme <input name="measure_name"></label>
