@@ -53,6 +53,16 @@
   blanko?.addEventListener("change", syncBlanko);
   syncBlanko();
 
+  const copayExempt = document.querySelector("[name=copay_exempt]");
+  const syncCopayExempt = () => {
+    const exempt = copayExempt?.checked ?? false;
+    document.querySelectorAll("[data-copay-field]").forEach((el) => {
+      el.hidden = exempt;
+    });
+  };
+  copayExempt?.addEventListener("change", syncCopayExempt);
+  syncCopayExempt();
+
   add?.addEventListener("click", () => {
     if (!list || !template) return;
     const row = template.content.cloneNode(true);

@@ -37,18 +37,16 @@
           </select>
         </label>
         <label>Ausstellungsdatum <input type="date" name="prescription_date" value="{{.RX.Date}}" required></label>
-        <label data-gkv-field>Behandlungsbeginn dringend
-          <span class="checkline"><input type="checkbox" name="urgent" value="1"{{if .RX.Urgent}} checked{{end}}> innerhalb von 14 statt 28 Tagen</span>
-        </label>
         <label data-private-field>Privat: gültig bis <input type="date" name="valid_until" value="{{.RX.ValidUntil}}"></label>
-        <label data-blanko-field>Verordnete Behandlungseinheiten <input type="number" name="prescribed_units" value="{{.RX.PrescribedUnits}}" min="1" max="500" required></label>
       </div>
-      <div class="grid" data-blanko-toggle>
-        <label class="checkline"><input type="checkbox" name="blanko" value="1"{{if .RX.Blanko}} checked{{end}} data-blanko> Blankoverordnung</label>
+      <div class="grid">
+        <label data-blanko-field>Verordnete Behandlungseinheiten <input type="number" name="prescribed_units" value="{{.RX.PrescribedUnits}}" min="1" max="500" required></label>
+        <label data-blanko-toggle class="checkline"><input type="checkbox" name="blanko" value="1"{{if .RX.Blanko}} checked{{end}} data-blanko> Blankoverordnung</label>
+        <label data-gkv-field class="checkline"><input type="checkbox" name="urgent" value="1"{{if .RX.Urgent}} checked{{end}}> Behandlungsbeginn dringend (14 statt 28 Tage)</label>
       </div>
       <div class="grid">
         <label data-gkv-field>Rezeptgebühr (EUR) <input name="prescription_fee" inputmode="decimal" value="{{moneyInput .RX.PrescriptionFeeCents}}" placeholder="10,00"></label>
-        <label data-gkv-field class="checkline"><input type="checkbox" name="copay_exempt" value="1"{{if .RX.CopayExempt}} checked{{end}}> von der Zuzahlung befreit</label>
+        <label data-gkv-field class="checkline"><input type="checkbox" name="copay_exempt" value="1"{{if .RX.CopayExempt}} checked{{end}}> von Zuzahlung befreit</label>
       </div>
       <label>Vorgängerverordnung (optional)
         <select name="previous_id"><option value="0">Keine</option>{{range .Previous}}{{if ne .ID $.RX.ID}}<option value="{{.ID}}"{{if eq .ID $.RX.PreviousID}} selected{{end}}>#{{.ID}} · {{de .Date}} · {{if eq .Kind "gkv"}}GKV{{else}}Privat{{end}}</option>{{end}}{{end}}</select>
@@ -98,7 +96,7 @@
           <label>Maßnahme <input name="diag_measure_name" value="{{.Name}}"></label>
           <label>Einheiten <input type="number" name="diag_measure_units" value="{{.Units}}" min="0" max="500"></label>
           <label>Wert je Einheit (EUR) <input name="diag_measure_price" inputmode="decimal" value="{{moneyInput .UnitPriceCents}}"></label>
-          <label data-gkv-field>GKV-Zuzahlung je Einheit (EUR) <input name="diag_measure_copay" inputmode="decimal" value="{{moneyInput .CopayCents}}"></label>
+          <label data-gkv-field data-copay-field>GKV-Zuzahlung je Einheit (EUR) <input name="diag_measure_copay" inputmode="decimal" value="{{moneyInput .CopayCents}}"></label>
           <label>Befundungsgrund <textarea name="diag_measure_finding_notes" rows="2">{{.FindingNotes}}</textarea></label>
           <label>Preisquelle <input name="diag_measure_source" value="{{.PriceSource}}"></label>
           <label>Gültig ab <input type="date" name="diag_measure_valid_from" value="{{.PriceValidFrom}}"></label>
@@ -116,7 +114,7 @@
         <label>Maßnahme <input name="diag_measure_name"></label>
         <label>Einheiten <input type="number" name="diag_measure_units" value="0" min="0" max="500"></label>
         <label>Wert je Einheit (EUR) <input name="diag_measure_price" inputmode="decimal"></label>
-        <label data-gkv-field>GKV-Zuzahlung je Einheit (EUR) <input name="diag_measure_copay" inputmode="decimal"></label>
+        <label data-gkv-field data-copay-field>GKV-Zuzahlung je Einheit (EUR) <input name="diag_measure_copay" inputmode="decimal"></label>
         <label>Befundungsgrund <textarea name="diag_measure_finding_notes" rows="2"></textarea></label>
         <label>Preisquelle <input name="diag_measure_source"></label>
         <label>Gültig ab <input type="date" name="diag_measure_valid_from"></label>
@@ -137,7 +135,7 @@
           <label>Maßnahme <input name="measure_name" value="{{.Name}}" required></label>
           <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="{{.Units}}" min="0" max="{{$.RX.PrescribedUnits}}"></label>
           <label>Wert je Einheit (EUR) <input name="measure_price" inputmode="decimal" value="{{moneyInput .UnitPriceCents}}" placeholder="z. B. 29,63"></label>
-          <label data-gkv-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal" value="{{moneyInput .CopayCents}}" placeholder="optional"></label>
+          <label data-gkv-field data-copay-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal" value="{{moneyInput .CopayCents}}" placeholder="optional"></label>
           <label>Preisquelle / Tarifstand <input name="measure_source" value="{{.PriceSource}}" placeholder="z. B. GKV Anlage 2"></label>
           <label>Gültig ab <input type="date" name="measure_valid_from" value="{{.PriceValidFrom}}"></label>
           <input type="hidden" name="measure_id" value="{{.ID}}">
@@ -151,7 +149,7 @@
           <label>Maßnahme <input name="measure_name" required></label>
           <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="0" min="0" max="{{.RX.PrescribedUnits}}"></label>
           <label>Wert je Einheit (EUR) <input name="measure_price" inputmode="decimal" placeholder="z. B. 29,63"></label>
-          <label data-gkv-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal" placeholder="optional"></label>
+          <label data-gkv-field data-copay-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal" placeholder="optional"></label>
           <label>Preisquelle / Tarifstand <input name="measure_source" placeholder="z. B. GKV Anlage 2"></label>
           <label>Gültig ab <input type="date" name="measure_valid_from"></label>
           <input type="hidden" name="measure_id" value="0">
@@ -167,7 +165,7 @@
         <label>Maßnahme <input name="measure_name"></label>
         <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="0" min="0" max="{{.RX.PrescribedUnits}}"></label>
         <label>Wert je Einheit (EUR) <input name="measure_price" inputmode="decimal"></label>
-        <label data-gkv-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal"></label>
+        <label data-gkv-field data-copay-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal"></label>
         <label>Preisquelle / Tarifstand <input name="measure_source"></label>
         <label>Gültig ab <input type="date" name="measure_valid_from"></label>
         <input type="hidden" name="measure_id" value="0">
