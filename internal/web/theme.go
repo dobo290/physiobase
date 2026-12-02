@@ -33,5 +33,5 @@ func (s *Server) toggleTheme(w http.ResponseWriter, r *http.Request) {
 		Secure: s.cfg.IsHTTPS(), SameSite: http.SameSiteLaxMode,
 	})
 	back := safeRedirectURL(r.FormValue("zurueck"))
-	http.Redirect(w, r, back, http.StatusSeeOther)
+	http.Redirect(w, r, back, http.StatusSeeOther) //nolint:gosec // G710: Ziel ist auf internen Pfad beschränkt, s. safeRedirectURL
 }

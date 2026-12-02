@@ -150,7 +150,7 @@ func (s *Server) toggleSidebar(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode, HttpOnly: true, Secure: s.cfg.IsHTTPS(),
 	})
 	back := safeRedirectURL(r.FormValue("zurueck"))
-	http.Redirect(w, r, back, http.StatusSeeOther)
+	http.Redirect(w, r, back, http.StatusSeeOther) //nolint:gosec // G710: Ziel ist auf internen Pfad beschränkt, s. safeRedirectURL
 }
 
 const sidebarCookie = "physiobase_sidebar"
