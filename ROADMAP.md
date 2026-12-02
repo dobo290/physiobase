@@ -32,6 +32,29 @@ Guiding principles for every decision:
       capacity is counted once per appointment. Optimistic locking remains tracked
       separately.
 
+## 0.30.0 – Clinical Data Integrity & Compliance
+
+- [ ] **Befundrevisionen / Änderungshistorie** *(P0)* – preserve original content,
+      author, timestamp and subsequent changes for every assessment and prescription.
+      A revision-safe record of who changed what and when. Audit-log entries for all
+      data mutations including deletion (append-only).
+- [ ] **Aufbewahrung und Löschschutz** *(P0)* – block deletion of patient records
+      before the ten-year retention period ends. Admin may override with a documented
+      reason (Art. 17 GDPR), and the override is logged.
+- [ ] **Blankoverordnung End-to-End und Persistenz-Tests** *(P0)* – create, edit,
+      appointments, completion and database roundtrip for blanko prescriptions.
+- [ ] **Differenzierte Benutzerrechte** *(P1)* – roles beyond admin/user:
+      read-only, editor, therapist per patient. Zugriff nach dem Minimalprinzip.
+- [ ] **Vollständiger Patientenexport** *(P1)* – export a complete patient record
+      including assessments, prescriptions, documents and metadata as a single
+      archive.
+- [ ] **Optimistic Locking** *(P1)* – prevent lost updates when two users edit
+      the same record concurrently.
+- [ ] **Tarifaktualisierung und GKV-Abrechnung** *(P2)* – automated checks for new
+      tariff versions, full billing workflow including DTA.
+- [ ] **Telematikinfrastruktur** *(parallel)* – early exploration of TI, KIM and
+      electronic prescription requirements.
+
 ## Prescriptions, billing and invoices
 
 - [ ] **Prescription and tariff follow-ups** - supplementary GKV positions and
