@@ -1,6 +1,6 @@
 # Roadmap
 
-**Last updated:** 01.12.2026
+**Last updated:** 02.12.2026
 
 **Legend:** `[x]` done · `[ ]` planned · 🚧 currently in progress ·
 *(next)* = coming in the next releases · *(mid term)* · *(long term)*
