@@ -69,9 +69,12 @@ deleted automatically – the law sets a minimum retention, not an expiry date.
       blocked, an admin can override with a reason (Art. 17 GDPR) and the override
       is logged. **Today:** archive flag only, deletion is possible at any time.
       § 630f BGB.
-- [ ] **Deletion log** *(next)* – append-only record of who deleted what, when and
-      why; also covers the first part of the audit log. **Today:** selected actions
-      appear in application logs, but there is no complete, durable deletion record.
+- [ ] 🚧 **Deletion log** *(next)* – append-only record of who deleted what, when and
+      why; also covers the first part of the audit log. The admin prescription-deletion
+      feature (0.25.0) makes this concretely actionable: every call to
+      `adminDeletePrescription` should be logged before the row is removed.
+      **Today:** selected actions appear in application logs, but there is no
+      complete, durable deletion record.
 - [ ] **Audit log** *(next)* – revision-safe record of who changed or viewed which
       assessment. **Today:** selected authentication and administration events are
       logged, but there is no persistent, complete per-record access/change trail.

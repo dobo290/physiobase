@@ -19,7 +19,12 @@ Guiding principles for every decision:
 
 ## 🚧 In progress
 
-- [ ] 🚧 **Prescription-linked appointment follow-ups** - prefill treatment type,
+- [ ] 🚧 **Blankoverordnung End-to-End Tests** - create, edit, appointments,
+      completion and database roundtrip for blanko prescriptions, covering both
+      treatment and diagnostic measures. Also include validation (missing fields,
+      switching kind, closing with open appointments). Tests should have caught
+      the 0.25.0 CREATE/UPDATE inconsistencies before they reached master.
+- [ ] **Prescription-linked appointment follow-ups** - prefill treatment type,
       duration, therapist and payer when creating an appointment from a prescription;
       open the patient or assessment directly from the calendar; and decide before
       billing whether each measure needs its own unit quantity. Currently, one
@@ -344,6 +349,10 @@ host hardening, backups and recovery are in [docs/hosting.md](docs/hosting.md).
 `SECURITY.md` is the vulnerability-reporting policy, not a feature backlog. Keep these
 as linked sources of truth rather than duplicating tasks here.
 
+- [ ] 🚧 **Löschprotokoll und Audit-Log** *(next)* - deletion of records (prescriptions,
+      appointments, patients, assessments) creates an entry in an append-only audit
+      log: who deleted what, when, and the original data reference. The admin
+      deletion of prescriptions (0.25.0) showed that this is needed.
 - [ ] **Compliance roadmap** *(next/mid/long, see the document)* - the data
       protection and medical items (ten-year retention, deletion and audit log,
       patient data export, privacy notice, incident process, consent management,

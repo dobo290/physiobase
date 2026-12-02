@@ -472,7 +472,7 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 
 func redirect(w http.ResponseWriter, r *http.Request, format string, args ...any) {
 	target := safeRedirectURL(fmt.Sprintf(format, args...))
-	http.Redirect(w, r, target, http.StatusSeeOther)
+	http.Redirect(w, r, target, http.StatusSeeOther) //nolint:gosec // G710: Ziel ist auf internen Pfad beschränkt, s. safeRedirectURL
 }
 
 func safeRedirectURL(target string) string {
