@@ -60,7 +60,7 @@ Further development includes statutory health insurance billing in Germany and i
 | Data and recovery | [Data and backups](docs/backups.md) |
 | Regulatory requirements and gaps | [Compliance](docs/compliance.md) |
 | Clinical sources and review | [Clinical content](docs/clinical-content.md) |
-| AI-assisted development | [Transparency on AI use](docs/ai-usage.md) |
+| AI-assisted development | [Transparency on AI use](#transparency-on-ai-assisted-development) |
 | Development and tests | [Development](docs/development.md) |
 | Contributing | [Contribution guidelines](CONTRIBUTING.md) |
 | Reporting vulnerabilities | [Security policy](SECURITY.md) |
@@ -75,13 +75,28 @@ podman pull forge.gpl-nas.de/physiobase:latest
 
 See [installation](docs/installation.md) for initialization, password setup and startup commands. For hosting and network security, follow [hosting](docs/hosting.md).
 
-## Transparency
+## Transparency on AI-assisted development
 
-The Go implementation, tests, documentation and initial clinical content have been developed extensively with AI assistance. The earlier HTML/JavaScript application was developed manually. See [AI-assisted development](docs/ai-usage.md) for the full disclosure and the maintainer's background.
+This project was written with **AI coding assistance**: Claude by Anthropic, a large
+language model, working through the pi coding agent. The model wrote most of the
+code, the tests and this README, and drafted the initial clinical content.
 
-Automated tests do not establish clinical validity, security or legal compliance. Clinical content requires review against appropriate sources and licensing requirements.
+The **maintainer** is a state-certified masseur and physiotherapist trained in
+Germany. They chose the features, set the clinical direction (for example an
+ICF-oriented evidence-based assessment with red/yellow-flag screening and outcome
+measures) and are responsible for the clinical content.
 
-Practices remain responsible for their use of health data. Backups must include both the database and associated files, and recovery must be tested. See [data and backups](docs/backups.md).
+Before this Go rewrite the maintainer built and used the same tool for **more than
+two years** as a plain HTML/JavaScript application, written **entirely without AI
+assistance**. The conversion into this Go project – data model, server-rendered
+pages, migrations, tests and documentation – was done with AI support.
+
+> **AI-generated code and clinical content require review and validation.**
+> The application does **not** currently use generative AI for clinical
+> decision-making or normal patient data processing.
+
+See [clinical content](docs/clinical-content.md) and [compliance](docs/compliance.md)
+for the current limitations, review status and regulatory requirements.
 
 ## License
 
