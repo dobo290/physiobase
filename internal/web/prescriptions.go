@@ -178,7 +178,7 @@ func (s *Server) newPrescriptionForm(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, r, "prescription", http.StatusOK, map[string]any{
 		"P": p, "RX": rx, "New": true, "Previous": previous, "Catalog": gkvRates2026,
-		"BefundCatalog": gkvRates2026,
+		"BefundCatalog": gkvBefundRates2026,
 		"TariffSource":  gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
 		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
 	})
@@ -234,7 +234,7 @@ func (s *Server) showPrescription(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, r, "prescription", http.StatusOK, map[string]any{
 		"P": p, "RX": rx, "New": false, "Previous": previous, "Catalog": gkvRates2026,
-		"BefundCatalog": gkvRates2026,
+		"BefundCatalog": gkvBefundRates2026,
 		"TariffSource":  gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
 		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
 	})

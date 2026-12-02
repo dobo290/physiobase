@@ -42,7 +42,11 @@
         </label>
         <label data-private-field>Privat: gültig bis <input type="date" name="valid_until" value="{{.RX.ValidUntil}}"></label>
         <label data-blanko-field>Verordnete Behandlungseinheiten <input type="number" name="prescribed_units" value="{{.RX.PrescribedUnits}}" min="1" max="500" required></label>
-        <label class="checkline" data-blanko-toggle><input type="checkbox" name="blanko" value="1"{{if .RX.Blanko}} checked{{end}} data-blanko> Blankoverordnung (Therapeut bestimmt Maßnahmen und Einheiten nach Befund)</label>
+      </div>
+      <div class="grid" data-blanko-toggle>
+        <label class="checkline"><input type="checkbox" name="blanko" value="1"{{if .RX.Blanko}} checked{{end}} data-blanko> Blankoverordnung</label>
+      </div>
+      <div class="grid">
         <label data-gkv-field>Rezeptgebühr (EUR) <input name="prescription_fee" inputmode="decimal" value="{{moneyInput .RX.PrescriptionFeeCents}}" placeholder="10,00"></label>
         <label data-gkv-field class="checkline"><input type="checkbox" name="copay_exempt" value="1"{{if .RX.CopayExempt}} checked{{end}}> von der Zuzahlung befreit</label>
       </div>

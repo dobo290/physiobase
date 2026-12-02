@@ -17,10 +17,13 @@ const (
 	gkvTariffURL       = "https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20251201-physiotherapie-vertrag-125-anlage-2-barrierefrei.pdf"
 )
 
-// Bei Blankoverordnung wird derselbe GKV-Katalog verwendet – die Unterscheidung
-// erfolgt über die Dokumentation (Befundungsmaßnahme vs.Behandlungsmaßnahme),
-// nicht über separate Positionsnummern. Daher wird für beide Bereiche
-// gkvRates2026 verwendet.
+// Befundungs-/Diagnostik-Positionen für Blankoverordnung (Anlage 2 § 125 SGB V,
+// ergänzende Vereinbarungen der GKV-Landesverbände). Die Preise sind regionale
+// Beispiele und müssen ggf. korrigiert werden. Gültig ab 01.01.2026.
+var gkvBefundRates2026 = []gkvRate{
+	{"24001", "Physiotherapeutische Befundaufnahme (große Diagnostik)", 4620, 462},
+	{"24002", "Verlaufs- / Abschlussbefund (Rebefundung)", 3240, 324},
+}
 
 var gkvRates2026 = []gkvRate{
 	{"20102", "Unterwasserdruckstrahlmassage", 3375, 338},
