@@ -45,7 +45,7 @@ func parseMoneyCents(raw string) (int64, error) {
 	return euros*100 + cents, nil
 }
 
-func parseMeasures(r *http.Request, prefix string, kind string) ([]store.PrescriptionMeasure, error) {
+func parseMeasures(r *http.Request, prefix, kind string) ([]store.PrescriptionMeasure, error) {
 	names := r.Form[prefix+"name"]
 	ids := r.Form[prefix+"id"]
 	var out []store.PrescriptionMeasure
@@ -179,7 +179,7 @@ func (s *Server) newPrescriptionForm(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "prescription", http.StatusOK, map[string]any{
 		"P": p, "RX": rx, "New": true, "Previous": previous, "Catalog": gkvRates2026,
 		"BefundCatalog": gkvRates2026,
-		"TariffSource": gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
+		"TariffSource":  gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
 		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
 	})
 }
@@ -235,7 +235,7 @@ func (s *Server) showPrescription(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "prescription", http.StatusOK, map[string]any{
 		"P": p, "RX": rx, "New": false, "Previous": previous, "Catalog": gkvRates2026,
 		"BefundCatalog": gkvRates2026,
-		"TariffSource": gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
+		"TariffSource":  gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
 		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
 	})
 }
