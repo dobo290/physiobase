@@ -473,6 +473,13 @@ CREATE TABLE appointment_prescription_measures (
 );
 CREATE INDEX idx_appointment_prescription_measures_measure ON appointment_prescription_measures(prescription_measure_id);
 `},
+	{17, `
+-- Blankoverordnung: keine feste Einheitenzahl durch den Arzt.
+ALTER TABLE prescriptions ADD COLUMN blanko INTEGER NOT NULL DEFAULT 0;
+-- Befundungsmaßnahmen: eigene Liste für abrechenbare diagnostische Leistungen.
+ALTER TABLE prescription_measures ADD COLUMN kind TEXT NOT NULL DEFAULT 'treatment' CHECK (kind IN ('treatment', 'diagnostic'));
+ALTER TABLE prescription_measures ADD COLUMN finding_notes TEXT NOT NULL DEFAULT '';
+`},
 }
 
 func migrate(db *sql.DB) error {

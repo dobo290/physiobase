@@ -19,6 +19,8 @@ type PrescriptionMeasure struct {
 	ID, PrescriptionID int64
 	Position           int
 	Code, Name         string
+	Kind               string // "treatment" oder "diagnostic"
+	FindingNotes       string
 	Units              int
 	UnitPriceCents     int64
 	CopayCents         int64
@@ -37,11 +39,13 @@ type Prescription struct {
 	Diagnosis, ICD10, DiagnosisGroup, LeadingSymptom   string
 	TherapyFrequency                                   string
 	HouseVisit, ReportRequested, CopayExempt           bool
+	Blanko                                             bool
 	TherapyGoal, MedicalNotes                          string
 	PrescriptionFeeCents                               int64
 	ClosureReason                                      string
 	ClosedAt                                           time.Time
 	Measures                                           []PrescriptionMeasure
+	DiagnosticMeasures                                 []PrescriptionMeasure
 	CompletedUnits, PlannedUnits                       int
 	RemainingUnits, UnplannedUnits                     int
 	EstimatedValueCents, EstimatedCopayCents           int64
@@ -50,20 +54,20 @@ type Prescription struct {
 }
 
 const prescriptionColumns = `id, patient_id, COALESCE(previous_id,0), kind, status, prescription_date, valid_until, urgent,
-	prescribed_units, doctor_name, doctor_practice, doctor_lanr, doctor_bsnr, insurer_name, insured_number, insured_status,
+	blanko, prescribed_units, doctor_name, doctor_practice, doctor_lanr, doctor_bsnr, insurer_name, insured_number, insured_status,
 	diagnosis, icd10, diagnosis_group, leading_symptom, therapy_frequency, house_visit, report_requested, therapy_goal, medical_notes,
 	copay_exempt, prescription_fee_cents, closure_reason, COALESCE(closed_at,0)`
 
 func scanPrescription(sc scanner) (Prescription, error) {
 	var p Prescription
-	var urgent, houseVisit, report, exempt bool
+	var urgent, houseVisit, report, exempt, blanko bool
 	var closedAt int64
 	err := sc.Scan(&p.ID, &p.PatientID, &p.PreviousID, &p.Kind, &p.Status, &p.Date, &p.ValidUntil, &urgent,
-		&p.PrescribedUnits, &p.DoctorName, &p.DoctorPractice, &p.DoctorLANR, &p.DoctorBSNR,
+		&blanko, &p.PrescribedUnits, &p.DoctorName, &p.DoctorPractice, &p.DoctorLANR, &p.DoctorBSNR,
 		&p.InsurerName, &p.InsuredNumber, &p.InsuredStatus, &p.Diagnosis, &p.ICD10, &p.DiagnosisGroup,
 		&p.LeadingSymptom, &p.TherapyFrequency, &houseVisit, &report, &p.TherapyGoal, &p.MedicalNotes, &exempt,
 		&p.PrescriptionFeeCents, &p.ClosureReason, &closedAt)
-	p.Urgent, p.HouseVisit, p.ReportRequested, p.CopayExempt = urgent, houseVisit, report, exempt
+	p.Urgent, p.HouseVisit, p.ReportRequested, p.CopayExempt, p.Blanko = urgent, houseVisit, report, exempt, blanko
 	if closedAt != 0 {
 		p.ClosedAt = time.Unix(closedAt, 0)
 	}
@@ -107,7 +111,7 @@ func (s *Store) Prescription(ctx context.Context, id int64) (Prescription, error
 }
 
 func (s *Store) enrichPrescription(ctx context.Context, p *Prescription) error {
-	rows, err := s.db.QueryContext(ctx, `SELECT id,prescription_id,position,code,name,prescribed_units,unit_price_cents,copay_cents,price_source,price_valid_from
+	rows, err := s.db.QueryContext(ctx, `SELECT id,prescription_id,position,code,name,kind,finding_notes,prescribed_units,unit_price_cents,copay_cents,price_source,price_valid_from
 		FROM prescription_measures WHERE prescription_id=? ORDER BY position,id`, p.ID)
 	if err != nil {
 		return err
@@ -116,11 +120,15 @@ func (s *Store) enrichPrescription(ctx context.Context, p *Prescription) error {
 		defer rows.Close()
 		for rows.Next() {
 			var m PrescriptionMeasure
-			if err := rows.Scan(&m.ID, &m.PrescriptionID, &m.Position, &m.Code, &m.Name, &m.Units,
+			if err := rows.Scan(&m.ID, &m.PrescriptionID, &m.Position, &m.Code, &m.Name, &m.Kind, &m.FindingNotes, &m.Units,
 				&m.UnitPriceCents, &m.CopayCents, &m.PriceSource, &m.PriceValidFrom); err != nil {
 				return err
 			}
-			p.Measures = append(p.Measures, m)
+			if m.Kind == "diagnostic" {
+				p.DiagnosticMeasures = append(p.DiagnosticMeasures, m)
+			} else {
+				p.Measures = append(p.Measures, m)
+			}
 		}
 		return rows.Err()
 	}(); err != nil {
@@ -305,14 +313,16 @@ func (s *Store) UpdatePrescription(ctx context.Context, p Prescription) error {
 	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(sum(treatment_units),0) FROM appointments WHERE prescription_id=? AND cancelled=0`, p.ID).Scan(&reserved); err != nil {
 		return err
 	}
-	if p.PrescribedUnits < reserved {
-		return ErrPrescriptionUnits
+	if !p.Blanko {
+		if p.PrescribedUnits < reserved {
+			return ErrPrescriptionUnits
+		}
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE prescriptions SET previous_id=?,kind=?,prescription_date=?,valid_until=?,urgent=?,prescribed_units=?,
+	_, err = tx.ExecContext(ctx, `UPDATE prescriptions SET previous_id=?,kind=?,prescription_date=?,valid_until=?,urgent=?,blanko=?,prescribed_units=?,
 		doctor_name=?,doctor_practice=?,doctor_lanr=?,doctor_bsnr=?,insurer_name=?,insured_number=?,insured_status=?,
 		diagnosis=?,icd10=?,diagnosis_group=?,leading_symptom=?,therapy_frequency=?,house_visit=?,report_requested=?,therapy_goal=?,medical_notes=?,
 		copay_exempt=?,prescription_fee_cents=?,updated_at=unixepoch() WHERE id=?`,
-		nullID(p.PreviousID), p.Kind, p.Date, p.ValidUntil, p.Urgent, p.PrescribedUnits,
+		nullID(p.PreviousID), p.Kind, p.Date, p.ValidUntil, p.Urgent, p.Blanko, p.PrescribedUnits,
 		p.DoctorName, p.DoctorPractice, p.DoctorLANR, p.DoctorBSNR, p.InsurerName, p.InsuredNumber, p.InsuredStatus,
 		p.Diagnosis, p.ICD10, p.DiagnosisGroup, p.LeadingSymptom, p.TherapyFrequency, p.HouseVisit, p.ReportRequested,
 		p.TherapyGoal, p.MedicalNotes, p.CopayExempt, p.PrescriptionFeeCents, p.ID)
