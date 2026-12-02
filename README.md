@@ -19,6 +19,8 @@ functionality does **not** require a vendor account, proprietary backend or
 permanent internet connection. Optional external services, such as SMTP, have their
 own requirements. The current user interface is in German.
 
+![Assessment with body chart](docs/preview-befund.png)
+
 ## Development status
 
 **Pre-1.0 (alpha) — under active development.**
@@ -63,8 +65,6 @@ Consult [compliance](docs/compliance.md), [hosting](docs/hosting.md) and
   database snapshots.
 
 See the [detailed feature reference](docs/features.md) for the full list.
-
-![Assessment with body chart](docs/preview-befund.png)
 
 ## Long-term direction
 
