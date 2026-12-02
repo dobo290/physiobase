@@ -1,0 +1,35 @@
+# Configuration
+
+All configuration is through environment variables. Templates and static files
+are embedded in the binary.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PHYSIOBASE_USERNAME` | — | First admin, created on first start when no users exist |
+| `PHYSIOBASE_PASSWORD_HASH` | — | bcrypt hash of that admin's password (first start only) |
+| `PHYSIOBASE_PORT` | `8080` | Listen port |
+| `PHYSIOBASE_DATA_DIR` | `./data` | Root for everything below |
+| `PHYSIOBASE_DB_PATH` | `<data>/physiobase.db` | SQLite database |
+| `PHYSIOBASE_MEDIA_DIR` | `<data>/medien` | Uploads of the knowledge base |
+| `PHYSIOBASE_DOCS_DIR` | `<data>/patienten` | Patient documents (scans, photos) |
+| `PHYSIOBASE_BACKUP_DIR` | `<data>/backup` | Daily database backups |
+| `PHYSIOBASE_BACKUP_KEEP` | `14` | Backups to keep; `0` turns them off |
+| `PHYSIOBASE_PRACTICE_NAME` | `PhysioBase` | Default practice name; can be changed on the settings page |
+| `PHYSIOBASE_PRACTICE_ADDRESS` | — | Default address; can be changed on the settings page |
+| `PHYSIOBASE_PUBLIC_URL` | `$PHYSIOBASE_BASE_URL` | Address reachable from outside, used for calendar links |
+| `PHYSIOBASE_BASE_URL` | — | External URL; an `https://` value makes cookies `Secure` and enables HSTS |
+| `PHYSIOBASE_SMTP_HOST` | — | SMTP server; empty turns email off |
+| `PHYSIOBASE_SMTP_PORT` | `587` | SMTP port |
+| `PHYSIOBASE_SMTP_SECURITY` | `starttls` | `ssl` (implicit TLS, usually 465), `starttls` (587) or `none` (tests only) |
+| `PHYSIOBASE_SMTP_USER` | — | SMTP login |
+| `PHYSIOBASE_SMTP_PASSWORD` | — | SMTP password |
+| `PHYSIOBASE_SMTP_FROM` | `$PHYSIOBASE_SMTP_USER` | Sender address; the practice name is the display name |
+| `PHYSIOBASE_SEED` | `1` | Insert sample entries into an empty database |
+| `PHYSIOBASE_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `PHYSIOBASE_LOG_FORMAT` | `text` | `text` or `json`; logs go to stderr |
+| `PHYSIOBASE_ADMIN_STRONG_AUTH` | `0` | Require a fresh TOTP or passkey confirmation before Admin accounts can access the application (account setup remains available) |
+
+Users live in the database. On first start, `PHYSIOBASE_USERNAME` and
+`PHYSIOBASE_PASSWORD_HASH` create the first admin; without them and without
+users, the server refuses to start. There is no mode without login.
+Passkeys need `PHYSIOBASE_BASE_URL` set to the `https://` address of the app.

@@ -1,0 +1,66 @@
+# Installation
+
+### Ready-made image
+
+A public image is built by CI and hosted in the repository's registry:
+
+```sh
+podman pull forge.gpl-nas.de/physiobase:latest
+```
+
+Then use the image directly (no local build needed). Obtain `.env.example` from the repository before running these commands. For a local evaluation, bind the port to loopback:
+
+```sh
+cp .env.example .env
+echo 'your-password' | podman run --rm -i forge.gpl-nas.de/physiobase hash-password
+# paste the hash into .env
+podman run -d --name physiobase -p 127.0.0.1:8080:8080 \
+    -v ./data:/data --env-file .env \
+    forge.gpl-nas.de/physiobase:latest
+```
+
+With `compose.yml` (builds locally instead):
+
+```sh
+cp .env.example .env
+echo 'your-password' | podman run --rm -i forge.gpl-nas.de/physiobase hash-password
+# paste the hash into .env
+podman compose up -d
+```
+
+`compose.yml` builds the image, mounts `./data` and publishes port 8080. It also
+mounts `/etc/localtime` read-only and sets `TZ` (host value, otherwise
+`Europe/Berlin`), so dates, appointment times and the ICS feed use the practice's
+time zone including daylight saving. The zone data is embedded in the binary as
+well, so neither a tzdata package nor network access is needed at build time.
+
+### From source / container registry mirror
+
+When pulling base images directly from Docker Hub hits its anonymous rate
+limit, use Google's mirror (the build files already do):
+
+```sh
+podman pull mirror.gcr.io/library/golang:1.27.4-alpine
+podman tag  mirror.gcr.io/library/golang:1.27.4-alpine docker.io/library/golang:1.27.4-alpine
+```
+
+From source:
+
+```sh
+go build -o physiobase ./cmd/physiobase
+echo 'your-password' | ./physiobase hash-password
+PHYSIOBASE_USERNAME=admin PHYSIOBASE_PASSWORD_HASH='$2a$12$…' ./physiobase
+```
+
+Then open http://localhost:8080. An empty database gets a few sample entries
+(tagged *Beispiel*) so the structure is visible. They can be deleted.
+
+### Commands
+
+| Command | Purpose |
+|---|---|
+| `physiobase` | Start the server |
+| `physiobase hash-password` | Read a password from stdin, print its bcrypt hash |
+| `physiobase healthcheck` | Exit 0 if `/healthz` answers; used by the container health check |
+
+For local evaluation with fictional data only. Review [hosting](hosting.md) and [compliance](compliance.md) before considering any deployment involving health data. The Compose example publishes port 8080; restrict access appropriately. Prefer a pinned release tag for controlled deployments. See [configuration](configuration.md).
