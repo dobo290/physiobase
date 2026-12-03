@@ -147,12 +147,36 @@
   {{end}}
 
   <div class="savebar">
+    <label class="change-reason">Änderungsgrund (optional)
+      <input name="change_reason" placeholder="z. B. Korrektur Messwert" autocomplete="off">
+    </label>
     <button type="submit">Speichern</button>
     <button type="submit" name="next" value="druck" class="secondary">Speichern &amp; Druck<span class="hide-sm">ansicht</span></button>
     <a href="/patient/{{.P.ID}}" class="hide-sm">Zurück zum Patienten</a>
     <small class="muted js-only hide-sm">Strg+S speichert</small>
   </div>
 </form>
+
+{{with .Revisions}}
+<article>
+  <h2>Frühere Fassungen</h2>
+  <p class="muted">Jede Änderung wird mit dem bisherigen Inhalt aufbewahrt (§ 630f Abs. 2 BGB).
+  Die Fassungen sind unveränderlich.</p>
+  <div class="tablewrap"><table class="list">
+    <thead><tr><th>Fassung</th><th>Gespeichert am</th><th>Von</th><th>Grund</th><th>Titel</th><th></th></tr></thead>
+    <tbody>{{range .}}
+      <tr>
+        <td>Revision {{.RevisionNo}}</td>
+        <td>{{.Created.Format "02.01.2006 15:04"}}</td>
+        <td>{{if .AuthorName}}{{.AuthorName}}{{else}}<span class="muted">unbekannt</span>{{end}}</td>
+        <td>{{if .Reason}}{{.Reason}}{{else}}<span class="muted">–</span>{{end}}</td>
+        <td>{{.Title}} · {{de .Date}}</td>
+        <td><a href="/befund/{{.BefundID}}/version/{{.ID}}">Ansehen</a></td>
+      </tr>
+    {{end}}</tbody>
+  </table></div>
+</article>
+{{end}}
 
 <div class="actions spaced">
   <a role="button" class="secondary outline" href="/befund/{{.B.ID}}/export">JSON exportieren</a>

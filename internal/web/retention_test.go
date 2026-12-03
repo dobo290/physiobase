@@ -77,3 +77,47 @@ func TestPatientAccessIsAudited(t *testing.T) {
 		t.Error("Zugriffsdetail fehlt")
 	}
 }
+
+// TestBefundRevisionIsVisible prüft den Web-Pfad der Revisionssicherung:
+// Nach dem Speichern ist die frühere Fassung abrufbar.
+func TestBefundRevisionIsVisible(t *testing.T) {
+	ts, client := newServerCfg(t, nil)
+	login(t, client, ts.URL)
+	post(client, ts.URL+"/patienten", url.Values{"name": {"Revisionspat"}})
+
+	r := doPost(t, client, ts.URL+"/patient/1/befund", url.Values{
+		"date": {"2026-01-10"}, "title": {"Erstbefund"},
+	})
+	r.Body.Close()
+	if r.StatusCode != http.StatusSeeOther {
+		t.Fatalf("befund anlegen: %d", r.StatusCode)
+	}
+
+	// Zweites Speichern mit geändertem Titel erzeugt eine Revision.
+	r2 := doPost(t, client, ts.URL+"/befund/1", url.Values{
+		"date": {"2026-01-10"}, "title": {"Erstbefund korrigiert"},
+		"change_reason": {"Titel korrigiert"},
+	})
+	r2.Body.Close()
+	if r2.StatusCode != http.StatusSeeOther {
+		t.Fatalf("befund speichern: %d", r2.StatusCode)
+	}
+
+	code, page := body(t, client, ts.URL+"/befund/1")
+	if code != http.StatusOK {
+		t.Fatalf("befundseite: %d", code)
+	}
+	for _, want := range []string{"Frühere Fassungen", "Revision 1", "Titel korrigiert"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("befundseite enthält %q nicht", want)
+		}
+	}
+
+	code, revPage := body(t, client, ts.URL+"/befund/1/version/1")
+	if code != http.StatusOK {
+		t.Fatalf("revisionsseite: %d", code)
+	}
+	if !strings.Contains(revPage, "Frühere Fassung") || !strings.Contains(revPage, "Erstbefund") {
+		t.Error("Revisionsseite zeigt den alten Inhalt nicht")
+	}
+}

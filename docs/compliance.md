@@ -111,19 +111,19 @@ deleted automatically – the law sets a minimum retention, not an expiry date.
 
       **Still open:** the remaining entity types (knowledge base, handouts,
       settings), and read logging for assessments and documents individually.
-- [ ] 🚧 **Assessments without revision history** *(next, P0)* – § 630f Abs. 2 BGB
-      requires that changes to the patient record remain recognisable alongside the
-      original content: "Berichtigungen und Änderungen von Eintragungen in der
-      Patientenakte sind nur zulässig, wenn neben dem ursprünglichen Inhalt
-      erkennbar bleibt, wann sie vorgenommen worden sind. Dies ist auch für
-      elektronisch geführte Patientenakten sicherzustellen." Today an assessment
-      save overwrites `data`, `title` and `date` in place. The audit log records
-      *that* a change happened and by whom, but not *what* the previous content
-      was.
-      **Needed:** an immutable revision table per assessment (content, author,
-      timestamp, reason), the current row pointing at the latest revision, and each
-      revision readable in the UI. The same applies to prescriptions once billing
-      starts.
+- [x] ~~**Revision-safe assessment storage** – implemented. § 630f Abs. 2 BGB:
+      "Berichtigungen und Änderungen von Eintragungen in der Patientenakte sind nur
+      zulässig, wenn neben dem ursprünglichen Inhalt erkennbar bleibt, wann sie
+      vorgenommen worden sind. Dies ist auch für elektronisch geführte
+      Patientenakten sicherzustellen." Each save writes the previous content to
+      `befund_revisions` (migration 20) with author, timestamp and an optional
+      reason; revisions are listed on the assessment page and readable one by one.
+      A database trigger rejects `UPDATE` on revisions. No revision is written when
+      nothing changed.~~
+
+      **Still open:** prescriptions are not yet revision-tracked (relevant from the
+      moment billing starts), and revisions are not included in a patient export
+      because that export does not exist yet.
 - [ ] **Patient data export** *(next)* – one export per patient (database record,
       assessments, documents, media) as a single file for access and portability
       requests. **Today:** individual assessments can be printed or exported as

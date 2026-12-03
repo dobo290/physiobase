@@ -1,0 +1,44 @@
+{{define "title"}}Frühere Fassung – {{.R.Title}}{{end}}
+{{define "content"}}
+{{$d := .D}}
+<nav aria-label="breadcrumb"><ul>
+  <li><a href="/patienten">Patienten</a></li>
+  <li><a href="/patient/{{.P.ID}}">{{.P.Name}}</a></li>
+  <li><a href="/befund/{{.R.BefundID}}">{{.R.Title}}</a></li>
+  <li>Revision {{.R.RevisionNo}}</li>
+</ul></nav>
+
+<article>
+  <h1>Frühere Fassung: {{.R.Title}}</h1>
+  <p class="muted">Unveränderlich gespeicherte Fassung vom <strong>{{.R.Created.Format "02.01.2006 15:04"}}</strong>.
+  {{if .R.AuthorName}}Bearbeitet von <strong>{{.R.AuthorName}}</strong>.{{else}}Bearbeiter unbekannt.{{end}}
+  {{if .R.Reason}}Grund: <strong>{{.R.Reason}}</strong>.{{end}}</p>
+  <p>Befunddatum: {{de .R.Date}}</p>
+  <p><a role="button" class="secondary outline" href="/befund/{{.R.BefundID}}">Zur aktuellen Fassung</a></p>
+</article>
+
+<article>
+  <h2>Inhalt dieser Fassung</h2>
+  {{range $s := .Sections}}{{if $d.HasSection $s}}
+  <section class="rev-section">
+    <h3>{{$s.Title}}</h3>
+    {{range $p := $s.Parts}}{{if $d.HasPart $p}}
+      {{with $p.Title}}<h4>{{.}}</h4>{{end}}
+      <dl>
+      {{range $f := $p.Fields}}{{with $d.Get $f.Key}}
+        {{if eq $f.Type "check"}}<dt class="chk">☑ {{$f.Label}}</dt>
+        {{else}}{{if $f.Label}}<dt>{{$f.Label}}</dt>{{end}}<dd>{{.}}</dd>{{end}}
+      {{end}}{{end}}
+      </dl>
+      {{with $p.Table}}{{$t := .}}{{$rows := index $d.Tables $t.Key}}
+      {{if $rows}}{{$cols := $d.FilledCols $t}}{{if $cols}}
+      <div class="tablewrap"><table class="list">
+        <thead><tr>{{range $cols}}<th>{{.Label}}</th>{{end}}</tr></thead>
+        <tbody>{{range $row := $rows}}<tr>{{range $c := $cols}}<td>{{if eq $c.Type "date"}}{{de (index $row $c.Key)}}{{else}}{{index $row $c.Key}}{{end}}</td>{{end}}</tr>{{end}}</tbody>
+      </table></div>
+      {{end}}{{end}}{{end}}
+    {{end}}{{end}}
+  </section>
+  {{end}}{{end}}
+</article>
+{{end}}

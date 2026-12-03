@@ -281,19 +281,6 @@ func (s *Store) CreateBefund(ctx context.Context, b Befund) (int64, error) {
 	return res.LastInsertId()
 }
 
-func (s *Store) UpdateBefund(ctx context.Context, b Befund) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE befunde SET date=?, title=?, data=?, updated_at=unixepoch() WHERE id=?`,
-		b.Date, b.Title, b.Data, b.ID)
-	if err != nil {
-		return err
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return ErrNotFound
-	}
-	s.touchPatient(ctx, b.PatientID)
-	return nil
-}
-
 func (s *Store) DeleteBefund(ctx context.Context, id int64) (int64, error) {
 	var pid int64
 	err := s.db.QueryRowContext(ctx, `DELETE FROM befunde WHERE id = ? RETURNING patient_id`, id).Scan(&pid)

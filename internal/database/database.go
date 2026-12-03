@@ -560,6 +560,33 @@ BEGIN
     SELECT RAISE(ABORT, 'audit_log ist unveränderlich');
 END;
 `},
+	{20, `
+-- Revisionssichere Befundspeicherung nach § 630f Abs. 2 BGB: Bei jeder Änderung
+-- bleibt neben dem neuen Inhalt erkennbar, wie der ursprüngliche Inhalt lautete
+-- und wann er geändert wurde. Die Revisionstabelle ist append-only; UPDATE wird
+-- von einem Trigger abgewiesen. DELETE bleibt erlaubt, damit das Löschen eines
+-- Patienten (nach Ablauf der Aufbewahrungsfrist) seine Historie mitnimmt.
+CREATE TABLE befund_revisions (
+    id          INTEGER PRIMARY KEY,
+    befund_id   INTEGER NOT NULL REFERENCES befunde(id) ON DELETE CASCADE,
+    patient_id  INTEGER NOT NULL,
+    revision_no INTEGER NOT NULL,
+    date        TEXT NOT NULL,
+    title       TEXT NOT NULL,
+    data        TEXT NOT NULL,
+    author_id   INTEGER,
+    author_name TEXT NOT NULL DEFAULT '',
+    reason      TEXT NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL DEFAULT (unixepoch()),
+    UNIQUE (befund_id, revision_no)
+);
+CREATE INDEX idx_befund_revisions_befund ON befund_revisions(befund_id, revision_no DESC);
+CREATE INDEX idx_befund_revisions_patient ON befund_revisions(patient_id, created_at DESC);
+CREATE TRIGGER befund_revisions_no_update BEFORE UPDATE ON befund_revisions
+BEGIN
+    SELECT RAISE(ABORT, 'befund_revisions ist unveränderlich');
+END;
+`},
 }
 
 func migrate(db *sql.DB) error {

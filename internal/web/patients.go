@@ -586,10 +586,15 @@ func (s *Server) showBefund(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	revisions, err := s.st.BefundRevisions(r.Context(), b.ID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	s.render(w, r, "befund", http.StatusOK, map[string]any{
 		"B": b, "P": p, "D": d, "Sections": befund.Sections, "Symbols": syms, "Views": befund.Views,
 		"Tests": tests, "Measures": befund.Measures, "Saved": r.URL.Query().Get("gespeichert") == "1",
-		"Q": qes, "PrevScores": prev,
+		"Q": qes, "PrevScores": prev, "Revisions": revisions,
 	})
 }
 
@@ -645,7 +650,11 @@ func (s *Server) saveBefund(w http.ResponseWriter, r *http.Request) {
 		b.Title = "Befund"
 	}
 	b.Data = befund.FromForm(r.PostForm).JSON()
-	if err := s.st.UpdateBefund(r.Context(), b); err != nil {
+	author := store.User{}
+	if u, ok := currentUser(r); ok {
+		author = u
+	}
+	if err := s.st.UpdateBefundBy(r.Context(), b, author.ID, author.Username, formText(r, "change_reason")); err != nil {
 		s.fail(w, r, err)
 		return
 	}
@@ -913,4 +922,38 @@ func (s *Server) importOne(r *http.Request, raw []byte) error {
 		}
 	}
 	return nil
+}
+
+// showBefundRevision zeigt eine frühere Fassung eines Befunds (Lesezugriff).
+func (s *Server) showBefundRevision(w http.ResponseWriter, r *http.Request) {
+	revID, ok := pathID(r, "rev")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	rev, err := s.st.BefundRevision(r.Context(), revID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	p, err := s.st.Patient(r.Context(), rev.PatientID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	d, err := befund.Parse(rev.Data)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	syms, err := s.effectiveSymbols(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.audit(r, "read", "befund_revision", rev.ID, rev.PatientID,
+		auditDetail("Frühere Befundfassung angesehen: %s, Revision %d", rev.Title, rev.RevisionNo))
+	s.render(w, r, "befund_revision", http.StatusOK, map[string]any{
+		"R": rev, "P": p, "D": d, "Sections": befund.Sections, "Symbols": syms, "Views": befund.Views,
+	})
 }

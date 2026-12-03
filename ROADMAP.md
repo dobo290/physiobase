@@ -28,11 +28,11 @@ Guiding principles for every decision:
       (§ 630f Abs. 3 BGB) is blocked with a clear message; an admin can override
       with a mandatory, logged reason (Art. 17 Abs. 3 DSGVO). The date is the last
       documented treatment plus `PHYSIOBASE_RETENTION_YEARS`.~~
-- [ ] 🚧 **Befundrevisionen / Änderungshistorie** *(P0, next)* – § 630f Abs. 2 BGB
-      requires that changes remain recognisable next to the original content. Today
-      a save overwrites the assessment in place; the audit log records that a change
-      happened, not the previous content. Needs an immutable revision table per
-      assessment (content, author, timestamp) and a way to view revisions.
+- [x] ~~**Befundrevisionen / Änderungshistorie** – every assessment save stores the
+      previous content in an immutable revision table (migration 20) with author,
+      timestamp and an optional reason. Revisions are listed on the assessment page
+      and readable individually; `UPDATE` on them is rejected by a database trigger.
+      § 630f Abs. 2 BGB.~~
 - [ ] **Differenzierte Benutzerrechte** *(P1)* – roles beyond admin/user:
       read-only, editor, therapist per patient. Zugriff nach dem Minimalprinzip.
 - [ ] **Vollständiger Patientenexport** *(P1)* – export a complete patient record
