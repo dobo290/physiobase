@@ -89,6 +89,7 @@ func (s *Server) deleteDoc(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.removeDocFile(d.Filename)
+	s.audit(r, "delete", "document", id, d.PatientID, "Dokument gelöscht")
 	redirect(w, r, "/patient/%d#dokumente", d.PatientID)
 }
 

@@ -369,10 +369,14 @@ host hardening, backups and recovery are in [docs/hosting.md](docs/hosting.md).
 `SECURITY.md` is the vulnerability-reporting policy, not a feature backlog. Keep these
 as linked sources of truth rather than duplicating tasks here.
 
-- [ ] 🚧 **Löschprotokoll und Audit-Log** *(next)* - deletion of records (prescriptions,
-      appointments, patients, assessments) creates an entry in an append-only audit
-      log: who deleted what, when, and the original data reference. The admin
-      deletion of prescriptions (0.25.0) showed that this is needed.
+- [ ] 🚧 **Löschprotokoll und Audit-Log** - the append-only `audit_log` table
+      (migration 19) records who changed or deleted what and when. The table is
+      protected by database triggers: `UPDATE` and `DELETE` are rejected, so
+      entries cannot be altered afterwards. Logged today: patient, prescription,
+      appointment, assessment and document deletions, plus prescription
+      create/update/close and assessment saves. Visible at `/admin/protokoll`.
+      Still open: per-record access logging (read events), retention rules for the
+      log itself, and logging of the remaining entity types.
 - [ ] **Compliance roadmap** *(next/mid/long, see the document)* - the data
       protection and medical items (ten-year retention, deletion and audit log,
       patient data export, privacy notice, incident process, consent management,

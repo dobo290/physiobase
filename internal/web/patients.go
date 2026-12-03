@@ -357,6 +357,10 @@ func (s *Server) deletePatient(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	var pname string
+	if p, err := s.st.Patient(r.Context(), id); err == nil {
+		pname = p.Name
+	}
 	files, err := s.st.DocFiles(r.Context(), id)
 	if err != nil {
 		s.fail(w, r, err)
@@ -366,6 +370,7 @@ func (s *Server) deletePatient(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "delete", "patient", id, id, auditDetail("Patient gelöscht: %s", pname))
 	for _, f := range files {
 		s.removeDocFile(f)
 	}
@@ -402,6 +407,7 @@ func (s *Server) deleteSession(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "delete", "session", id, pid, "Behandlungseintrag gelöscht")
 	redirect(w, r, "/patient/%d#verlauf", pid)
 }
 
@@ -617,6 +623,7 @@ func (s *Server) saveBefund(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "update", "befund", b.ID, b.PatientID, auditDetail("Befund gespeichert: %s", b.Title))
 	if r.FormValue("next") == "druck" {
 		redirect(w, r, "/befund/%d/druck", b.ID)
 		return
@@ -630,11 +637,16 @@ func (s *Server) deleteBefund(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	var btitle string
+	if b, err := s.st.Befund(r.Context(), id); err == nil {
+		btitle = b.Title
+	}
 	pid, err := s.st.DeleteBefund(r.Context(), id)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "delete", "befund", id, pid, auditDetail("Befund gelöscht: %s", btitle))
 	redirect(w, r, "/patient/%d", pid)
 }
 

@@ -533,6 +533,33 @@ ALTER TABLE prescriptions_new RENAME TO prescriptions;
 CREATE INDEX idx_prescriptions_patient ON prescriptions(patient_id, prescription_date DESC, id DESC);
 CREATE INDEX idx_prescriptions_status ON prescriptions(status, prescription_date);
 `},
+	{19, `
+-- Append-only Protokoll für Änderungen und Löschungen (Audit-Log).
+-- Einträge werden nie geändert oder gelöscht (Nachvollziehbarkeit, § 630f BGB).
+CREATE TABLE audit_log (
+    id         INTEGER PRIMARY KEY,
+    created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+    user_id    INTEGER,
+    username   TEXT NOT NULL DEFAULT '',
+    action     TEXT NOT NULL,          -- create, update, delete, close
+    entity     TEXT NOT NULL,          -- patient, prescription, befund, ...
+    entity_id  INTEGER NOT NULL DEFAULT 0,
+    patient_id INTEGER,
+    detail     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX idx_audit_log_created ON audit_log(created_at DESC);
+CREATE INDEX idx_audit_log_entity ON audit_log(entity, entity_id);
+CREATE INDEX idx_audit_log_patient ON audit_log(patient_id, created_at DESC);
+-- Protokolleinträge sind unveränderlich.
+CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log
+BEGIN
+    SELECT RAISE(ABORT, 'audit_log ist unveränderlich');
+END;
+CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log
+BEGIN
+    SELECT RAISE(ABORT, 'audit_log ist unveränderlich');
+END;
+`},
 }
 
 func migrate(db *sql.DB) error {

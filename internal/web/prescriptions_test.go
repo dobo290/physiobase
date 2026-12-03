@@ -166,3 +166,29 @@ func TestBlankoPrescriptionHTTPRoundtrip(t *testing.T) {
 		}
 	}
 }
+
+// TestPrescriptionDeletionIsAudited prüft, dass das Löschen einer Verordnung
+// im unveränderlichen Protokoll landet (Audit-Befund DI-03/DI-04).
+func TestPrescriptionDeletionIsAudited(t *testing.T) {
+	ts, client := newServerCfg(t, func(*config.Config) {})
+	login(t, client, ts.URL)
+	post(client, ts.URL+"/patienten", url.Values{"name": {"Protokollpat"}})
+	post(client, ts.URL+"/patient/1/rezept", url.Values{
+		"kind": {"gkv"}, "prescription_date": {time.Now().Format("2006-01-02")},
+		"prescribed_units": {"6"}, "measure_name": {"Krankengymnastik"},
+		"measure_units": {"6"}, "measure_price": {"29,63"}, "measure_id": {"0"},
+	})
+
+	if code, _ := body(t, client, ts.URL+"/admin/protokoll"); code != http.StatusOK {
+		t.Fatalf("protokollseite: %d", code)
+	}
+	if resp, _ := post(client, ts.URL+"/admin/rezept/1/loeschen", url.Values{}); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("verordnung löschen: %d", resp.StatusCode)
+	}
+	_, page := body(t, client, ts.URL+"/admin/protokoll")
+	for _, want := range []string{"Löschung", "Verordnung #1 gelöscht", "admin"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("protokoll enthält %q nicht", want)
+		}
+	}
+}

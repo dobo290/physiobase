@@ -208,6 +208,7 @@ func (s *Server) createPrescription(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "create", "prescription", id, patientID, auditDetail("Verordnung angelegt (%s, %s)", p.Kind, p.Date))
 	redirect(w, r, "/rezept/%d", id)
 }
 
@@ -264,6 +265,7 @@ func (s *Server) updatePrescription(w http.ResponseWriter, r *http.Request) {
 		redirect(w, r, "/rezept/%d?fehler=%s", id, urlPathEscape(err.Error()))
 		return
 	}
+	s.audit(r, "update", "prescription", id, old.PatientID, "Verordnung bearbeitet")
 	redirect(w, r, "/rezept/%d", id)
 }
 
@@ -273,10 +275,18 @@ func (s *Server) adminDeletePrescription(w http.ResponseWriter, r *http.Request)
 		http.NotFound(w, r)
 		return
 	}
+	var detail string
+	var pid int64
+	if rx, err := s.st.Prescription(r.Context(), id); err == nil {
+		pid = rx.PatientID
+		detail = auditDetail("Verordnung #%d gelöscht (%s, %s, %d Einheiten, %d Maßnahmen)",
+			rx.ID, rx.Kind, rx.Date, rx.PrescribedUnits, len(rx.Measures)+len(rx.DiagnosticMeasures))
+	}
 	if err := s.st.DeletePrescription(r.Context(), id); err != nil {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "delete", "prescription", id, pid, detail)
 	redirect(w, r, "/admin/patienten")
 }
 
@@ -302,5 +312,8 @@ func (s *Server) closePrescription(w http.ResponseWriter, r *http.Request) {
 		redirect(w, r, "/rezept/%d?fehler=%s", id, urlPathEscape(err.Error()))
 		return
 	}
+	s.audit(r, "close", "prescription", id, rx.PatientID,
+		auditDetail("Verordnung abgeschlossen (%d von %d Einheiten genutzt): %s",
+			rx.CompletedUnits, rx.PrescribedUnits, formText(r, "closure_reason")))
 	redirect(w, r, "/rezept/%d", id)
 }

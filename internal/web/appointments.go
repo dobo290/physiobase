@@ -392,15 +392,17 @@ func (s *Server) deleteAppointment(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	var day string
+	var day, title string
 	if a, err := s.st.Appointment(r.Context(), id); err == nil {
 		day = startOfDay(a.Start).Format("2006-01-02")
+		title = a.Title
 	}
 	pid, err := s.st.DeleteAppointment(r.Context(), id)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "delete", "appointment", id, pid, auditDetail("Termin gelöscht: %s", title))
 	if r.FormValue("back") == "kalender" && day != "" {
 		redirect(w, r, "/kalender?tag=%s&gespeichert=1", day)
 		return

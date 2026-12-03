@@ -1,0 +1,20 @@
+{{define "title"}}Protokoll{{end}}
+{{define "content"}}
+<nav aria-label="Breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li>Protokoll</li></ul></nav>
+<h2>Protokoll</h2>
+<p class="muted">Unveränderliches Protokoll der letzten Änderungen und Löschungen: wer, wann, was. Einträge können nicht bearbeitet oder gelöscht werden.</p>
+{{if .Entries}}
+<div class="tablewrap"><table class="list">
+  <thead><tr><th>Zeitpunkt</th><th>Benutzer</th><th>Aktion</th><th>Objekt</th><th>Details</th></tr></thead>
+  <tbody>{{range .Entries}}
+    <tr>
+      <td class="mono">{{.CreatedAt.Format "02.01.2006 15:04"}}</td>
+      <td>{{if .Username}}{{.Username}}{{else}}<span class="muted">System</span>{{end}}</td>
+      <td>{{if eq .Action "delete"}}<span class="error">Löschung</span>{{else if eq .Action "create"}}Anlage{{else if eq .Action "close"}}Abschluss{{else}}Änderung{{end}}</td>
+      <td>{{if and (eq .Entity "patient") .PatientID}}<a href="/patient/{{.PatientID}}">Patient #{{.PatientID}}</a>{{else if eq .Entity "prescription"}}<a href="/rezept/{{.EntityID}}">Verordnung #{{.EntityID}}</a>{{else}}{{.Entity}}{{with .EntityID}} #{{.}}{{end}}{{end}}</td>
+      <td>{{.Detail}}</td>
+    </tr>
+  {{end}}</tbody>
+</table></div>
+{{else}}<p class="muted">Noch keine Einträge.</p>{{end}}
+{{end}}

@@ -69,15 +69,16 @@ deleted automatically – the law sets a minimum retention, not an expiry date.
       blocked, an admin can override with a reason (Art. 17 GDPR) and the override
       is logged. **Today:** archive flag only, deletion is possible at any time.
       § 630f BGB.
-- [ ] 🚧 **Deletion log** *(next)* – append-only record of who deleted what, when and
-      why; also covers the first part of the audit log. The admin prescription-deletion
-      feature (0.25.0) makes this concretely actionable: every call to
-      `adminDeletePrescription` should be logged before the row is removed.
-      **Today:** selected actions appear in application logs, but there is no
-      complete, durable deletion record.
-- [ ] **Audit log** *(next)* – revision-safe record of who changed or viewed which
-      assessment. **Today:** selected authentication and administration events are
-      logged, but there is no persistent, complete per-record access/change trail.
+- [ ] 🚧 **Deletion log** *(in progress)* – append-only `audit_log` table
+      (migration 19) with database triggers that reject `UPDATE` and `DELETE`, so
+      entries cannot be altered afterwards. Deletions of patients, prescriptions,
+      appointments, assessments and documents are recorded with user, timestamp and
+      a short description; readable at `/admin/protokoll`.
+      **Still open:** retention rules for the log itself, and recording the reason
+      for deletions where one is required.
+- [ ] 🚧 **Audit log** *(in progress)* – the same table records changes to
+      prescriptions and assessments (who, when, what). **Still open:** per-record
+      *access* logging (read events) and coverage of the remaining entity types.
       Art. 5(2), 32.
 - [ ] **Patient data export** *(next)* – one export per patient (database record,
       assessments, documents, media) as a single file for access and portability
