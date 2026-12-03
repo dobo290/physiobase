@@ -298,6 +298,14 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self'; script-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
+		// Keine der Browser-Funktionen wird gebraucht; eine leere Erlaubnisliste
+		// verhindert, dass eingebetteter Code sie anfragt.
+		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()")
+		// Fremde Seiten sollen keinen Zugriff auf unser Fensterobjekt bekommen und
+		// unsere Antworten nicht als eigene Ressourcen einbetten können.
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		h.Set("Cross-Origin-Resource-Policy", "same-origin")
+		h.Set("Cross-Origin-Embedder-Policy", "require-corp")
 		if s.cfg.IsHTTPS() {
 			h.Set("Strict-Transport-Security", "max-age=31536000")
 		}

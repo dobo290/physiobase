@@ -38,3 +38,39 @@
   (Art. 9 GDPR); keep the signed consent, for example as a patient document.
 
 **Health data:** this pre-1.0 software has unresolved compliance gaps. Evaluate with fictional data. HTTPS, restricted network access, encrypted volumes and a tested recovery process are necessary safeguards, not proof of readiness for clinical use. See [compliance](compliance.md) and [hosting](hosting.md).
+
+## Response headers
+
+Every response carries:
+
+| Header | Value | Why |
+|---|---|---|
+| `Content-Security-Policy` | `default-src 'self'; …; frame-ancestors 'none'; base-uri 'none'` | No inline scripts, no framing |
+| `X-Content-Type-Options` | `nosniff` | No MIME sniffing |
+| `Referrer-Policy` | `same-origin` | No referrer to other origins |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()` | The app needs none of them |
+| `Cross-Origin-Opener-Policy` | `same-origin` | No foreign access to the window object |
+| `Cross-Origin-Resource-Policy` | `same-origin` | Responses cannot be embedded elsewhere |
+| `Cross-Origin-Embedder-Policy` | `require-corp` | Enables cross-origin isolation |
+| `Strict-Transport-Security` | `max-age=31536000` | Only when `PHYSIOBASE_BASE_URL` is `https://` |
+
+## CSRF protection has no tokens – on purpose
+
+Cross-site request forgery is blocked by Go's `http.CrossOriginProtection`, which
+rejects state-changing requests whose `Sec-Fetch-Site`/`Origin` does not match. This
+is a header-based defence, not a token in each form.
+
+**An automated scan will still report "Absence of Anti-CSRF Tokens".** ZAP (and
+similar tools) only recognise the synchroniser-token pattern. The finding is a
+false positive here; adding tokens on top would duplicate an existing protection
+without adding security.
+
+## Running the security scan
+
+```sh
+cd /nvme/container/physio-test && podman-compose up -d
+/nas/Code/physiobase/tests/run-zap.sh          # passive baseline
+```
+
+The test instance listens on `127.0.0.1:9918` only. Never point an active scan at
+the live instance (port 9914) or at the public demo (port 9916).

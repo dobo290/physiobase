@@ -406,7 +406,10 @@ product and code-quality items.
         treatment is hundreds of rows per page load, plus documents and tests.
       - Page or lazy-load both lists (for example 20 at a time) and keep the print
         view complete.
-- [ ] **Browser end-to-end tests** *(long term)*
+- [x] ~~**Browser end-to-end tests** – Playwright suite in `tests/e2e` against a
+      throw-away instance: login/navigation, the JavaScript test search in an
+      assessment, and Ctrl+S saving. Runner `tests/run-e2e.sh`.~~
+- [ ] **More browser tests** *(long term)*
       - The body chart, the test search and keyboard handling are only tested at HTTP
         level. A small Playwright (or chrome-devtools) suite for those three flows
         catches JavaScript regressions before a practice does.

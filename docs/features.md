@@ -103,5 +103,10 @@
 - **Prescriptions**: GKV and private prescriptions per patient, Blankoverordnung
   with billable diagnostic measures, tariff snapshots and linked appointments.
   Invoicing is not implemented.
+- **Browser end-to-end tests** (`tests/e2e`, Playwright): login and navigation,
+  the JavaScript test search inside an assessment, and Ctrl+S saving. Run against
+  a throw-away instance, never against live: `tests/run-e2e.sh`.
+- **Security scan** (`tests/run-zap.sh`): OWASP ZAP baseline against the local test
+  instance. Passive only, reports land in `/tmp/zap-reports`.
 
 ![Assessment with body chart](preview-befund.png)
