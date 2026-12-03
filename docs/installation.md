@@ -19,7 +19,100 @@ podman run -d --name physiobase -p 127.0.0.1:8080:8080 \
     forge.gpl-nas.de/physiobase:latest
 ```
 
-With `compose.yml` (builds locally instead):
+### Podman Compose deployment (recommended)
+
+For a permanent installation, use `podman-compose`. Create the directory structure
+and a `podman-compose.yml` next to your `.env`:
+
+```sh
+mkdir -p /srv/physiobase/data
+cd /srv/physiobase
+cp /path/to/.env.example .env
+echo 'your-password' | podman run --rm -i forge.gpl-nas.de/physiobase hash-password
+# paste the hash into .env
+```
+
+`podman-compose.yml`:
+
+```yaml
+services:
+  physiobase:
+    image: forge.gpl-nas.de/physiobase:v0.25.3   # pin a release tag, not :latest
+    container_name: physiobase
+    env_file:
+      - .env
+    environment:
+      - PHYSIOBASE_PORT=8080
+      - PHYSIOBASE_DATA_DIR=/data
+      - PHYSIOBASE_PRACTICE_NAME=PhysioBase
+      - TZ=Europe/Berlin
+      # Uncomment when running behind an HTTPS proxy:
+      # - PHYSIOBASE_BASE_URL=https://physio.example.com
+      # - PHYSIOBASE_PUBLIC_URL=https://physio.example.com
+      - PHYSIOBASE_BACKUP_KEEP=14
+    volumes:
+      # Database, media and documents – back this up
+      - ./data:/data
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      # Bind to loopback and let a reverse proxy handle TLS
+      - 127.0.0.1:8080:8080
+    healthcheck:
+      test: ["CMD", "physiobase", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    restart: unless-stopped
+    stop_grace_period: 30s
+    # Optional: run as a specific UID/GID so the bind mount is writable
+    # user: "${PUID:-0}:${PGID:-0}"
+```
+
+Start it:
+
+```sh
+cd /srv/physiobase
+podman-compose up -d
+```
+
+The container runs as **root** by default. If your data directory belongs to another
+user, uncomment `user:` and set `PUID`/`PGID` in `.env` accordingly – the container
+runtime then resolves the IDs (the `PUID`/`PGID` variables inside the image itself
+are informational only; Podman/Docker do not read them automatically).
+
+For automatic start on boot, create a systemd unit (replace the paths):
+
+```ini
+# /etc/systemd/system/physiobase.service
+[Unit]
+Description=PhysioBase
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/srv/physiobase
+ExecStart=/usr/bin/podman-compose up -d
+ExecStop=/usr/bin/podman-compose down
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```sh
+systemctl daemon-reload
+systemctl enable --now physiobase.service
+```
+
+Back up `./data` regularly – it holds the SQLite database, media and documents.
+See [data and backups](backups.md).
+
+### Local build with Compose
+
+With the repository's `compose.yml` (builds locally instead of pulling):
 
 ```sh
 cp .env.example .env
