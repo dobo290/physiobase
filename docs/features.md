@@ -85,5 +85,23 @@
   (`Befund_*.json`) and of PhysioBase itself.
 - **Backups**: consistent SQLite snapshots (`VACUUM INTO`) at start and every
   24 hours, with a configurable number of kept copies.
+- **Revision-safe assessments**: every save keeps the previous content with author,
+  timestamp and an optional reason; the list is shown on the assessment page and
+  each revision opens read-only (§ 630f Abs. 2 BGB). Revisions cannot be altered.
+- **Retention guard**: patients, assessments, treatment-log entries, prescriptions
+  and documents cannot be deleted before the retention period ends – ten years
+  after the last documented treatment by default
+  (`PHYSIOBASE_RETENTION_YEARS`, § 630f Abs. 3 BGB). An admin can override with a
+  mandatory reason (Art. 17 Abs. 3 DSGVO).
+- **Audit log** (`/admin/protokoll`): append-only record of changes, deletions and
+  record access with user, timestamp and a short description. Database triggers
+  reject `UPDATE` and `DELETE`, so entries cannot be rewritten.
+- **Patient export** (`/admin/patient/{id}/export`, linked from the admin patient
+  list): pick the parts – master data, assessments with their revisions, treatment
+  log, appointments, prescriptions, tests, summaries, documents with the original
+  files, audit log – and download one ZIP with a README (Art. 15/20 DSGVO).
+- **Prescriptions**: GKV and private prescriptions per patient, Blankoverordnung
+  with billable diagnostic measures, tariff snapshots and linked appointments.
+  Invoicing is not implemented.
 
 ![Assessment with body chart](preview-befund.png)

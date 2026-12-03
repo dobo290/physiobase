@@ -25,11 +25,12 @@ own requirements. The current user interface is in German.
 
 **Pre-1.0 (alpha) — under active development.**
 
-> ⚠️ PhysioBase has not undergone extensive clinical field testing. Important
-> safeguards for legally compliant documentation, retention, access control and
-> complete patient export remain open. **Evaluate with fictional patient data**;
-> the current version is **not recommended** as the sole authoritative clinical
-> record for real patients.
+> ⚠️ PhysioBase has not undergone extensive clinical field testing. Retention,
+> deletion protection, revision-safe assessments, an audit log and a complete
+> patient export are implemented, but **per-case access rights, a tested
+> restore procedure and the billing workflow are still open**. **Evaluate with
+> fictional patient data**; the current version is **not recommended** as the sole
+> authoritative clinical record for real patients.
 
 Consult [compliance](docs/compliance.md), [hosting](docs/hosting.md) and
 [clinical content](docs/clinical-content.md) for the current limitations.
