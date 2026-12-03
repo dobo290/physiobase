@@ -218,9 +218,14 @@ table.etable th { font-size: .82em; padding: .3rem; }
 .doc-icon { font-weight: 700; font-size: 1.3rem; color: var(--pico-del-color); padding: .5rem; text-align: center; word-break: break-all; }
 .doc figcaption { font-size: .85em; margin-top: .3rem; display: flex; flex-direction: column; gap: .1rem; position: relative; padding-right: 1.4rem; }
 .doc figcaption form { position: absolute; right: 0; top: 0; }
-.doc-form { display: grid; grid-template-columns: 2fr 1.5fr 1.2fr 9.5rem auto; gap: .5rem; align-items: start; }
+/* Feste fünf Spalten passten in einer Karte nicht: Platzhalter von Titel,
+   Kategorie und Datum wurden abgeschnitten. Jetzt teilt sich die Zeile selbst
+   auf und die Dateiauswahl nutzt die volle Breite. */
+.doc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .5rem; align-items: start; }
 .doc-form > * { margin: 0; }
-@media (max-width: 768px) { .doc-form { grid-template-columns: 1fr 1fr; } .doc-form input[type=file] { grid-column: 1 / -1; } }
+.doc-form > input[type=file] { grid-column: 1 / -1; }
+.doc-form > button { justify-self: start; width: auto; }
+@media (max-width: 576px) { .doc-form { grid-template-columns: 1fr; } }
 @media (max-width: 576px) { .docs { grid-template-columns: repeat(2, 1fr); } .doc-preview { height: 7rem; } }
 
 /* Zusammenfassungen */
@@ -606,3 +611,63 @@ dialog.quick::backdrop { background: rgb(0 0 0 / .45); }
 .prescription-details { display: grid; grid-template-columns: minmax(9rem, .35fr) 1fr; gap: .25rem .7rem; }
 .prescription-details dt { font-weight: 700; }
 .prescription-details dd { margin: 0; }
+
+/* ---------- Formulare: Checkbox-Zeilen und Spaltenbreiten ---------- */
+
+/* Pico gestaltet nur `[type=checkbox]~label` (Kästchen VOR dem Label). In diesem
+   Projekt steht das Kästchen IM Label – ohne eigene Regel klebt der Text am
+   Kästchen und lange Texte laufen aus der Spalte. */
+label.checkline {
+  display: flex;
+  align-items: flex-start;
+  gap: .55rem;
+  font-weight: normal;
+  line-height: 1.35;
+  min-width: 0;
+}
+
+label.checkline > input[type=checkbox] {
+  flex: 0 0 auto;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: .15rem 0 0;
+}
+
+label.checkline > span,
+label.checkline > small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Pico legt in `.grid` eine Spalte pro Kind an. Bei Feldsätzen mit vielen Feldern
+   (z. B. GKV-Angaben) entstehen dadurch beliebig schmale Spalten. Eine Mindest-
+   breite hält die Felder lesbar; Layout-Raster mit Karten bleiben unberührt. */
+form .grid {
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+/* Auswahllisten mit längeren Erläuterungen brauchen mehr Platz. */
+form .grid.checkgrid {
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+}
+
+/* Auf sehr schmalen Geräten eine Spalte, damit nichts seitlich herausläuft. */
+@media (max-width: 420px) {
+  form .grid,
+  form .grid.checkgrid { grid-template-columns: 1fr; }
+}
+
+/* Zeile nur mit Kontrollkästchen: jede Option bekommt eine eigene Spalte mit
+   fester Mindestbreite, damit lange Texte nicht unter das nächste Feld rutschen. */
+.checkrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.75rem;
+  margin: .35rem 0 .9rem;
+  align-items: flex-start;
+}
+
+.checkrow > label.checkline {
+  flex: 1 1 15rem;
+  max-width: 26rem;
+}

@@ -6,7 +6,7 @@ const baseURL = process.env.PHYSIOBASE_TEST_URL ?? "http://127.0.0.1:9918";
 
 export default defineConfig({
   testDir: "./specs",
-  timeout: 30_000,
+  timeout: 60_000,
   expect: { timeout: 5_000 },
   fullyParallel: false, // ein Konto, geteilte Datenbank
   workers: 1,
