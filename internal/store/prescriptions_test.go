@@ -121,3 +121,91 @@ func TestPrescriptionCompletionSnapshotsAndEarlyClose(t *testing.T) {
 		t.Fatalf("closed prescription accepted a treatment: %v", err)
 	}
 }
+
+// TestBlankoPrescriptionRoundtrip deckt die P0-Befunde aus dem Audit ab:
+// Blankoverordnung ohne feste Einheiten, Kennzeichnung bleibt erhalten,
+// diagnostische Maßnahmen inklusive Befundungsgrund überleben Create+Load.
+func TestBlankoPrescriptionRoundtrip(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	patientID, err := s.CreatePatient(ctx, Patient{Name: "Blankotest"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rxID, err := s.CreatePrescription(ctx, Prescription{
+		PatientID: patientID, Kind: "gkv", Blanko: true,
+		Date: time.Now().Format("2006-01-02"), PrescribedUnits: 0,
+		Measures: []PrescriptionMeasure{
+			{Name: "Krankengymnastik", Kind: "treatment", Units: 3, UnitPriceCents: 2963, CopayCents: 296},
+		},
+		DiagnosticMeasures: []PrescriptionMeasure{
+			{
+				Name: "Physiotherapeutische Befundaufnahme", Kind: "diagnostic", Units: 1,
+				UnitPriceCents: 4620, CopayCents: 462, FindingNotes: "Erstbefund, Schmerzanamnese",
+			},
+			{
+				Name: "Verlaufsbefund", Kind: "diagnostic", Units: 1,
+				UnitPriceCents: 3240, CopayCents: 324, FindingNotes: "Abschlusskontrolle",
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("blanko anlegen: %v", err)
+	}
+
+	rx, err := s.Prescription(ctx, rxID)
+	if err != nil {
+		t.Fatalf("blanko laden: %v", err)
+	}
+	if !rx.Blanko {
+		t.Error("blanko-Kennzeichnung ging beim Anlegen verloren")
+	}
+	if rx.PrescribedUnits != 0 {
+		t.Errorf("blanko soll ohne feste Einheiten gespeichert sein, hat %d", rx.PrescribedUnits)
+	}
+	if len(rx.Measures) != 1 {
+		t.Errorf("erwartet 1 Behandlungsmaßnahme, hat %d", len(rx.Measures))
+	}
+	if len(rx.DiagnosticMeasures) != 2 {
+		t.Fatalf("erwartet 2 Befundungsmaßnahmen, hat %d", len(rx.DiagnosticMeasures))
+	}
+	found := map[string]string{}
+	for _, m := range rx.DiagnosticMeasures {
+		if m.Kind != "diagnostic" {
+			t.Errorf("Maßnahme %q hat kind=%q", m.Name, m.Kind)
+		}
+		found[m.Name] = m.FindingNotes
+	}
+	if found["Physiotherapeutische Befundaufnahme"] != "Erstbefund, Schmerzanamnese" {
+		t.Errorf("Befundungsgrund fehlt: %q", found["Physiotherapeutische Befundaufnahme"])
+	}
+	if found["Verlaufsbefund"] != "Abschlusskontrolle" {
+		t.Errorf("Befundungsgrund fehlt: %q", found["Verlaufsbefund"])
+	}
+
+	// Bearbeiten: Kennzeichnung und diagnostische Maßnahmen müssen erhalten bleiben.
+	rx.PrescribedUnits = 0
+	rx.Diagnosis = "Lumbalgie"
+	if err := s.UpdatePrescription(ctx, rx); err != nil {
+		t.Fatalf("blanko bearbeiten: %v", err)
+	}
+	again, err := s.Prescription(ctx, rxID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !again.Blanko {
+		t.Error("blanko-Kennzeichnung ging beim Bearbeiten verloren")
+	}
+	if len(again.DiagnosticMeasures) != 2 {
+		t.Errorf("Befundungsmaßnahmen gingen beim Bearbeiten verloren: %d", len(again.DiagnosticMeasures))
+	}
+
+	// Normale Verordnung ohne Einheiten muss weiterhin abgelehnt werden.
+	if _, err := s.CreatePrescription(ctx, Prescription{
+		PatientID: patientID, Kind: "gkv", Date: time.Now().Format("2006-01-02"), PrescribedUnits: 0,
+		Measures: []PrescriptionMeasure{{Name: "KG", Units: 1, UnitPriceCents: 1000}},
+	}); err == nil {
+		t.Error("normale Verordnung ohne Einheiten wurde akzeptiert")
+	}
+}

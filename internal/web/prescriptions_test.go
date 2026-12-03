@@ -121,3 +121,48 @@ func TestParseMoneyCents(t *testing.T) {
 		}
 	}
 }
+
+// TestBlankoPrescriptionHTTPRoundtrip prüft den Web-Pfad: Blankoverordnung
+// ohne Einheiten anlegen, laden, Blanko-Kennzeichnung und Befundungsmaßnahmen
+// müssen erhalten bleiben (Audit-Befund RX-01/RX-02/RX-03).
+func TestBlankoPrescriptionHTTPRoundtrip(t *testing.T) {
+	ts, client := newServerCfg(t, func(*config.Config) {})
+	login(t, client, ts.URL)
+	post(client, ts.URL+"/patienten", url.Values{"name": {"Blankopat"}})
+
+	form := url.Values{
+		"kind": {"gkv"}, "prescription_date": {time.Now().Format("2006-01-02")},
+		"blanko": {"1"},
+		// keine prescribed_units — bei Blanko erlaubt
+		"insurer_name": {"Musterkasse"},
+		"measure_name": {"Krankengymnastik"}, "measure_code": {"20501"},
+		"measure_units": {"3"}, "measure_price": {"29,63"}, "measure_copay": {"2,96"},
+		"measure_source": {"GKV Anlage 2"}, "measure_valid_from": {"2026-01-01"},
+		"measure_id":                 {"0"},
+		"diag_measure_name":          {"Physiotherapeutische Befundaufnahme", "Verlaufsbefund"},
+		"diag_measure_code":          {"24001", "24002"},
+		"diag_measure_units":         {"1", "1"},
+		"diag_measure_price":         {"46,20", "32,40"},
+		"diag_measure_copay":         {"4,62", "3,24"},
+		"diag_measure_finding_notes": {"Erstbefund", "Abschlusskontrolle"},
+		"diag_measure_source":        {"GKV Anlage 2", "GKV Anlage 2"},
+		"diag_measure_valid_from":    {"2026-01-01", "2026-01-01"},
+		"diag_measure_id":            {"0", "0"},
+	}
+	resp, _ := post(client, ts.URL+"/patient/1/rezept", form)
+	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/rezept/1" {
+		t.Fatalf("blanko anlegen: %d %q", resp.StatusCode, resp.Header.Get("Location"))
+	}
+
+	code, page := body(t, client, ts.URL+"/rezept/1")
+	if code != http.StatusOK {
+		t.Fatalf("rezeptseite: %d", code)
+	}
+	for _, want := range []string{
+		"Blankoverordnung", "Physiotherapeutische Befundaufnahme", "Verlaufsbefund",
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("rezeptseite enthält %q nicht", want)
+		}
+	}
+}

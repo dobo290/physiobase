@@ -189,19 +189,28 @@ func validatePrescription(p Prescription) error {
 	if p.Kind != "gkv" && p.Kind != "private" {
 		return errors.New("ungültige Verordnungsart")
 	}
-	if _, err := time.Parse("2006-01-02", p.Date); err != nil || p.PrescribedUnits < 1 || p.PrescribedUnits > 500 {
-		return errors.New("gültiges Verordnungsdatum und 1 bis 500 Behandlungseinheiten sind erforderlich")
+	if _, err := time.Parse("2006-01-02", p.Date); err != nil {
+		return errors.New("gültiges Verordnungsdatum erforderlich")
+	}
+	// Blankoverordnung: der Arzt gibt keine Einheitenzahl vor, der Therapeut
+	// bestimmt sie nach Befund. Normale Verordnungen brauchen 1-500 Einheiten.
+	if !p.Blanko && (p.PrescribedUnits < 1 || p.PrescribedUnits > 500) {
+		return errors.New("1 bis 500 Behandlungseinheiten sind erforderlich")
+	}
+	if p.Blanko && p.PrescribedUnits < 0 {
+		return errors.New("behandlungseinheiten dürfen nicht negativ sein")
 	}
 	if p.Kind == "private" && p.ValidUntil != "" {
 		if _, err := time.Parse("2006-01-02", p.ValidUntil); err != nil {
 			return errors.New("das Gültigkeitsdatum der Privatverordnung ist ungültig")
 		}
 	}
-	if len(p.Measures) == 0 {
+	if len(p.Measures) == 0 && len(p.DiagnosticMeasures) == 0 {
 		return errors.New("mindestens eine Maßnahme ist erforderlich")
 	}
 	allocated := 0
-	for _, m := range p.Measures {
+	all := append(append([]PrescriptionMeasure{}, p.Measures...), p.DiagnosticMeasures...)
+	for _, m := range all {
 		if strings.TrimSpace(m.Name) == "" {
 			return errors.New("maßnahmen benötigen eine Bezeichnung")
 		}
@@ -210,7 +219,7 @@ func validatePrescription(p Prescription) error {
 		}
 		allocated += m.Units
 	}
-	if allocated > p.PrescribedUnits {
+	if !p.Blanko && allocated > p.PrescribedUnits {
 		return errors.New("die Maßnahmen-Einheiten überschreiten die Verordnungsmenge")
 	}
 	return nil
@@ -235,12 +244,12 @@ func (s *Store) CreatePrescription(ctx context.Context, p Prescription) (int64, 
 		}
 	}
 	res, err := tx.ExecContext(ctx, `INSERT INTO prescriptions (
-		patient_id,previous_id,kind,status,prescription_date,valid_until,urgent,prescribed_units,
+		patient_id,previous_id,kind,status,prescription_date,valid_until,urgent,blanko,prescribed_units,
 		doctor_name,doctor_practice,doctor_lanr,doctor_bsnr,insurer_name,insured_number,insured_status,
 		diagnosis,icd10,diagnosis_group,leading_symptom,therapy_frequency,house_visit,report_requested,therapy_goal,medical_notes,
 		copay_exempt,prescription_fee_cents)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		p.PatientID, nullID(p.PreviousID), p.Kind, "open", p.Date, p.ValidUntil, p.Urgent, p.PrescribedUnits,
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		p.PatientID, nullID(p.PreviousID), p.Kind, "open", p.Date, p.ValidUntil, p.Urgent, p.Blanko, p.PrescribedUnits,
 		p.DoctorName, p.DoctorPractice, p.DoctorLANR, p.DoctorBSNR, p.InsurerName, p.InsuredNumber, p.InsuredStatus,
 		p.Diagnosis, p.ICD10, p.DiagnosisGroup, p.LeadingSymptom, p.TherapyFrequency, p.HouseVisit, p.ReportRequested,
 		p.TherapyGoal, p.MedicalNotes, p.CopayExempt, p.PrescriptionFeeCents)
@@ -351,9 +360,13 @@ func savePrescriptionMeasures(ctx context.Context, tx *sql.Tx, id int64, measure
 		if m.Units < 0 || m.UnitPriceCents < 0 || m.CopayCents < 0 {
 			return errors.New("einheiten und Beträge dürfen nicht negativ sein")
 		}
+		kind := m.Kind
+		if kind != "treatment" && kind != "diagnostic" {
+			kind = "treatment"
+		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO prescription_measures
-			(prescription_id,position,code,name,prescribed_units,unit_price_cents,copay_cents,price_source,price_valid_from)
-			VALUES (?,?,?,?,?,?,?,?,?)`, id, i, m.Code, m.Name, m.Units, m.UnitPriceCents,
+			(prescription_id,position,code,name,kind,finding_notes,prescribed_units,unit_price_cents,copay_cents,price_source,price_valid_from)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?)`, id, i, m.Code, m.Name, kind, m.FindingNotes, m.Units, m.UnitPriceCents,
 			m.CopayCents, m.PriceSource, m.PriceValidFrom); err != nil {
 			return err
 		}

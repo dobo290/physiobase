@@ -33,3 +33,31 @@ Users live in the database. On first start, `PHYSIOBASE_USERNAME` and
 `PHYSIOBASE_PASSWORD_HASH` create the first admin; without them and without
 users, the server refuses to start. There is no mode without login.
 Passkeys need `PHYSIOBASE_BASE_URL` set to the `https://` address of the app.
+
+## Container user (PUID / PGID)
+
+The image runs as **root** by default. The `PUID` and `PGID` variables declared in
+the `Containerfile` are **informational only** – neither Podman nor Docker read
+them automatically. To actually change the process identity, set the user in the
+Compose file:
+
+```yaml
+services:
+  physiobase:
+    user: "${PUID:-0}:${PGID:-0}"
+```
+
+The bound data directory must belong to that UID/GID. If you use a different
+identity, prepare the directory beforehand:
+
+```sh
+mkdir -p /srv/physiobase/data
+chown -R 1000:1000 /srv/physiobase/data
+```
+
+Alternative: start the container with `--user 1000:1000` on the command line.
+For productive installations an unprivileged process is recommended; running
+root inside a container is not the same as root on the host, but it widens the
+attack surface inside the container. Additional hardening options on the runtime
+side: `--cap-drop=ALL --security-opt no-new-privileges --read-only` with a
+writable `/data` mount.

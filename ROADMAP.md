@@ -55,8 +55,10 @@ Guiding principles for every decision:
 - [ ] **Prescription and tariff follow-ups** - supplementary GKV positions and
       private rates remain manual until a dependable update workflow exists.
       Per-measure quantities must be settled before billing. Automatic invoice
-      generation remains a later feature. Blankoverordnungen and BG prescriptions
-      remain out of scope for the initial implementation.
+      generation remains a later feature. **Blankoverordnungen** are partially
+      implemented (data model, UI, diagnostic measures); their billing rules and
+      contract conformity are still open. BG prescriptions remain out of scope
+      for now.
 - [ ] **Invoices and billing** - invoice number, amount, date and payer per
       prescription, plus an overview of open and billed prescriptions. Still open
       whether invoices are written in PhysioBase (own numbering, PDF) or handed to
