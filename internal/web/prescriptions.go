@@ -288,11 +288,11 @@ func (s *Server) adminDeletePrescription(w http.ResponseWriter, r *http.Request)
 			return
 		}
 	}
-	if err := s.st.DeletePrescription(r.Context(), id); err != nil {
+	if err := s.st.DeletePrescriptionAudited(r.Context(), id,
+		s.auditEntry(r, "delete", "prescription", id, pid, detail)); err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	s.audit(r, "delete", "prescription", id, pid, detail)
 	redirect(w, r, "/admin/patienten")
 }
 

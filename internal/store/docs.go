@@ -76,3 +76,10 @@ func (s *Store) DocFiles(ctx context.Context, pid int64) ([]string, error) {
 	}
 	return files, nil
 }
+
+// DocOwner liefert den Patienten eines Dokuments (für die Aufbewahrungsprüfung).
+func (s *Store) DocOwner(ctx context.Context, id int64) (int64, error) {
+	var pid int64
+	err := s.db.QueryRowContext(ctx, `SELECT patient_id FROM patient_docs WHERE id=?`, id).Scan(&pid)
+	return pid, notFound(err)
+}

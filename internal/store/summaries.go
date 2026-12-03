@@ -117,3 +117,10 @@ func (s *Store) MailLogFor(ctx context.Context, summaryID int64) ([]MailLog, err
 	}
 	return out, rows.Err()
 }
+
+// SummaryOwner liefert den Patienten einer Zusammenfassung.
+func (s *Store) SummaryOwner(ctx context.Context, id int64) (int64, error) {
+	var pid int64
+	err := s.db.QueryRowContext(ctx, `SELECT patient_id FROM summaries WHERE id=?`, id).Scan(&pid)
+	return pid, notFound(err)
+}

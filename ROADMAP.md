@@ -33,6 +33,11 @@ Guiding principles for every decision:
       timestamp and an optional reason. Revisions are listed on the assessment page
       and readable individually; `UPDATE` on them is rejected by a database trigger.
       § 630f Abs. 2 BGB.~~
+- [x] ~~**Löschschutz für alle klinischen Daten** – Patienten, Befunde,
+      Behandlungseinträge, Verordnungen und Dokumente werden vor dem Löschen gegen
+      die Aufbewahrungsfrist geprüft; Löschung und Protokolleintrag laufen in einer
+      Transaktion; die Ausnahme bei vorzeitiger Löschung prüft die Rolle
+      serverseitig.~~
 - [ ] **Differenzierte Benutzerrechte** *(P1)* – roles beyond admin/user:
       read-only, editor, therapist per patient. Zugriff nach dem Minimalprinzip.
 - [x] ~~**Vollständiger Patientenexport** – `GET/POST /admin/patient/{id}/export`,

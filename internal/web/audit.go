@@ -8,10 +8,10 @@ import (
 	"forge.gpl-nas.de/physiobase/internal/store"
 )
 
-// audit protokolliert eine Änderung oder Löschung. Ein Fehler beim Schreiben
-// wird geloggt, aber nie an den Benutzer weitergereicht: die Protokollierung
-// darf eine fachliche Aktion nicht blockieren.
-func (s *Server) audit(r *http.Request, action, entity string, entityID, patientID int64, detail string) {
+// auditEntry baut den Protokolleintrag zu einer Aktion, ohne ihn zu schreiben.
+// Zusammen mit den *Audited-Store-Methoden landet er in derselben Transaktion wie
+// die Änderung selbst.
+func (s *Server) auditEntry(r *http.Request, action, entity string, entityID, patientID int64, detail string) store.AuditEntry {
 	e := store.AuditEntry{
 		Action: action, Entity: entity, EntityID: entityID,
 		PatientID: patientID, Detail: detail,
@@ -21,9 +21,27 @@ func (s *Server) audit(r *http.Request, action, entity string, entityID, patient
 	} else {
 		e.Username = contextUsername(r.Context())
 	}
+	return e
+}
+
+// audit protokolliert eine Änderung oder Löschung. Ein Fehler beim Schreiben
+// wird geloggt, aber nie an den Benutzer weitergereicht: die Protokollierung
+// darf eine fachliche Aktion nicht blockieren. Für Löschungen sind die
+// *Audited-Store-Methoden vorzuziehen – dort sind Löschung und Protokoll atomar.
+func (s *Server) audit(r *http.Request, action, entity string, entityID, patientID int64, detail string) {
+	e := s.auditEntry(r, action, entity, entityID, patientID, detail)
 	if err := s.st.LogAudit(r.Context(), e); err != nil {
 		s.log.Error("audit-log schreiben", "entity", entity, "action", action, "err", err)
 	}
+}
+
+// sessionOwner liefert den Patienten eines Behandlungseintrags.
+func (s *Server) sessionOwner(r *http.Request, sessionID int64) int64 {
+	pid, err := s.st.SessionOwner(r.Context(), sessionID)
+	if err != nil {
+		return 0
+	}
+	return pid
 }
 
 func contextUsername(ctx context.Context) string {
@@ -98,4 +116,22 @@ func (s *Server) retentionInfo(r *http.Request, patientID int64) map[string]any 
 		"Until": until, "UntilDE": deDate(until), "Blocked": blocked,
 		"Years": s.cfg.RetentionYears,
 	}
+}
+
+// docOwner liefert den Patienten eines Dokuments.
+func (s *Server) docOwner(r *http.Request, id int64) int64 {
+	pid, err := s.st.DocOwner(r.Context(), id)
+	if err != nil {
+		return 0
+	}
+	return pid
+}
+
+// summaryOwner liefert den Patienten einer Zusammenfassung.
+func (s *Server) summaryOwner(r *http.Request, id int64) int64 {
+	pid, err := s.st.SummaryOwner(r.Context(), id)
+	if err != nil {
+		return 0
+	}
+	return pid
 }

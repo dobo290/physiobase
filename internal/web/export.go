@@ -216,7 +216,7 @@ func (s *Server) downloadPatientExport(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if chosen["protokoll"] {
-		entries, err := s.st.AuditLog(ctx, id, 1000)
+		entries, err := s.st.AuditLogAll(ctx, id)
 		if err != nil {
 			s.log.Error("export protokoll", "err", err)
 			return

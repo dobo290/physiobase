@@ -374,20 +374,17 @@ func (s *Server) deletePatient(w http.ResponseWriter, r *http.Request) {
 	}
 	override := r.FormValue("override") == "1"
 	reason := formText(r, "deletion_reason")
-	if blocked && !override {
-		s.retentionNotice(w, r, id, pname, until)
-		return
-	}
-	if blocked && reason == "" {
-		s.retentionNotice(w, r, id, pname, until)
-		return
+	if blocked {
+		// Eine vorzeitige Löschung darf nur ein Admin veranlassen – die Prüfung
+		// muss serverseitig erfolgen, das Formular ist nur ausgeblendet.
+		u, _ := currentUser(r)
+		if !override || u.Role != "admin" || reason == "" {
+			s.retentionNotice(w, r, id, pname, until)
+			return
+		}
 	}
 	files, err := s.st.DocFiles(r.Context(), id)
 	if err != nil {
-		s.fail(w, r, err)
-		return
-	}
-	if err := s.st.DeletePatient(r.Context(), id); err != nil {
 		s.fail(w, r, err)
 		return
 	}
@@ -395,7 +392,10 @@ func (s *Server) deletePatient(w http.ResponseWriter, r *http.Request) {
 	if blocked {
 		detail = auditDetail("Patient vorzeitig gelöscht (Ausnahme, Frist bis %s): %s – Grund: %s", until, pname, reason)
 	}
-	s.audit(r, "delete", "patient", id, id, detail)
+	if err := s.st.DeletePatientAudited(r.Context(), id, s.auditEntry(r, "delete", "patient", id, id, detail)); err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	for _, f := range files {
 		s.removeDocFile(f)
 	}
@@ -427,13 +427,17 @@ func (s *Server) deleteSession(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	pid, err := s.st.DeleteSession(r.Context(), id)
+	// Behandlungsverlauf ist Teil der Patientenakte und aufbewahrungspflichtig.
+	owner := s.sessionOwner(r, id)
+	if owner > 0 && s.retentionBlocked(w, r, owner, "Der Behandlungseintrag") {
+		return
+	}
+	pid, err := s.st.DeleteSessionAudited(r.Context(), id,
+		s.auditEntry(r, "delete", "session", id, owner, "Behandlungseintrag gelöscht"))
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	s.audit(r, "delete", "session", id, pid, "Behandlungseintrag gelöscht")
-	_ = pid
 	redirect(w, r, "/patient/%d#verlauf", pid)
 }
 
@@ -680,12 +684,12 @@ func (s *Server) deleteBefund(w http.ResponseWriter, r *http.Request) {
 	if bpatient > 0 && s.retentionBlocked(w, r, bpatient, "Der Befund") {
 		return
 	}
-	pid, err := s.st.DeleteBefund(r.Context(), id)
+	pid, err := s.st.DeleteBefundAudited(r.Context(), id,
+		s.auditEntry(r, "delete", "befund", id, bpatient, auditDetail("Befund gelöscht: %s", btitle)))
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	s.audit(r, "delete", "befund", id, pid, auditDetail("Befund gelöscht: %s", btitle))
 	redirect(w, r, "/patient/%d", pid)
 }
 

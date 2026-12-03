@@ -52,6 +52,10 @@ var migrations = []struct {
 	version int
 	sql     string
 }{
+	// fkOffMigrations markiert Migrationen, die eine Tabelle neu aufbauen. Nach dem
+	// dokumentierten Verfahren von SQLite (lang_altertable.html#otheralter) müssen
+	// die Fremdschlüssel dafür abgeschaltet sein – sonst löst DROP TABLE die
+	// ON DELETE-Aktionen der abhängigen Tabellen aus und löscht echte Daten.
 	{1, `
 CREATE TABLE entries (
     id           INTEGER PRIMARY KEY,
@@ -589,6 +593,9 @@ END;
 `},
 }
 
+// fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.
+var fkOffMigrations = map[int]bool{18: true}
+
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY)`); err != nil {
 		return err
@@ -607,21 +614,53 @@ func migrate(db *sql.DB) error {
 		if m.version <= current {
 			continue
 		}
-		tx, err := db.Begin()
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(m.sql); err != nil {
-			tx.Rollback()
-			return fmt.Errorf("version %d: %w", m.version, err)
-		}
-		if _, err := tx.Exec(`INSERT INTO schema_migrations (version) VALUES (?)`, m.version); err != nil {
-			tx.Rollback()
-			return err
-		}
-		if err := tx.Commit(); err != nil {
+		if err := runMigration(db, m.version, m.sql, fkOffMigrations[m.version]); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// runMigration spielt eine Migration ein. Bei fkOff werden die Fremdschlüssel
+// außerhalb der Transaktion abgeschaltet, nach dem Commit wieder eingeschaltet
+// und die Konsistenz mit foreign_key_check geprüft.
+func runMigration(db *sql.DB, version int, stmt string, fkOff bool) error {
+	if fkOff {
+		if _, err := db.Exec(`PRAGMA foreign_keys=OFF`); err != nil {
+			return fmt.Errorf("version %d: fremdschlüssel abschalten: %w", version, err)
+		}
+		defer func() { _, _ = db.Exec(`PRAGMA foreign_keys=ON`) }()
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(stmt); err != nil {
+		return fmt.Errorf("version %d: %w", version, err)
+	}
+	if fkOff {
+		broken, err := hasForeignKeyViolation(tx)
+		if err != nil {
+			return fmt.Errorf("version %d: foreign_key_check: %w", version, err)
+		}
+		if broken {
+			return fmt.Errorf("version %d: fremdschlüssel nach dem Umbau verletzt", version)
+		}
+	}
+	if _, err := tx.Exec(`INSERT INTO schema_migrations (version) VALUES (?)`, version); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// hasForeignKeyViolation meldet, ob foreign_key_check Befunde liefert.
+func hasForeignKeyViolation(tx *sql.Tx) (bool, error) {
+	rows, err := tx.Query(`PRAGMA foreign_key_check`)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+	found := rows.Next()
+	return found, rows.Err()
 }

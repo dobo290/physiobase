@@ -132,6 +132,38 @@ deleted automatically – the law sets a minimum retention, not an expiry date.
 
       **Still open:** the ZIP contains raw JSON, not a human-readable PDF summary;
       and there is no self-service export for the patient without an admin.
+
+- [x] ~~**Deletion guard covers all retention-relevant clinical data** – patients,
+      assessments, treatment-log entries, prescriptions and documents are all
+      checked against the retention date before deletion.~~ The guard is deliberate:
+      appointment, note and block deletion stay possible, because those are
+      scheduling data rather than treatment documentation, and completed
+      appointments cannot be deleted at all.
+
+- [x] ~~**Deletion and audit entry are transactional** – `DeletePatientAudited`,
+      `DeleteBefundAudited`, `DeleteSessionAudited`, `DeletePrescriptionAudited`,
+      `DeleteDocAudited` and `DeleteSummaryAudited` write the deletion and its audit
+      row in one transaction. A crash between them can no longer leave an
+      unrecorded deletion.~~
+
+- [x] ~~**Early deletion is admin-only on the server** – the override is checked
+      against the session role, not just hidden in the template.~~
+
+### Migration 18 incident (found 03.12.2026)
+
+Migration 18 rebuilt the `prescriptions` table to relax a `CHECK` constraint. SQLite
+performs an implicit `DELETE` on `DROP TABLE`, which fired the `ON DELETE CASCADE`
+on `prescription_measures` and the `ON DELETE SET NULL` on
+`appointments.prescription_id`. On the live database this **deleted one prescription
+measure**; it was restored from the 07:35 backup.
+
+Fixed by running such migrations with `PRAGMA foreign_keys=OFF` around the rebuild,
+as SQLite documents, plus a `foreign_key_check` before commit. A regression test
+(`TestMigration18KeepsDependentData`) creates a prescription with a measure and an
+appointment link, runs all migrations, and asserts that both survive.
+
+Lesson for future migrations: any table rebuild must be registered in
+`fkOffMigrations` in `internal/database/database.go`.
 - [ ] **Privacy notice and incident process** *(next)* – templates in the
       repository: information for patients (Art. 13) and a documented 72-hour
       breach procedure (Art. 33/34). **Today:** neither exists. The patient-facing

@@ -541,3 +541,11 @@ func (s *Store) NormalizeDobs(ctx context.Context, now time.Time) (int, error) {
 	}
 	return len(todo), nil
 }
+
+// SessionOwner liefert den Patienten eines Behandlungseintrags (für die
+// Aufbewahrungsprüfung vor dem Löschen).
+func (s *Store) SessionOwner(ctx context.Context, id int64) (int64, error) {
+	var pid int64
+	err := s.db.QueryRowContext(ctx, `SELECT patient_id FROM sessions WHERE id=?`, id).Scan(&pid)
+	return pid, notFound(err)
+}

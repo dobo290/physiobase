@@ -335,7 +335,12 @@ func (s *Server) deleteSummary(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	pid, err := s.st.DeleteSummary(r.Context(), id)
+	owner := s.summaryOwner(r, id)
+	if owner > 0 && s.retentionBlocked(w, r, owner, "Die Zusammenfassung") {
+		return
+	}
+	pid, err := s.st.DeleteSummaryAudited(r.Context(), id,
+		s.auditEntry(r, "delete", "summary", id, owner, "Zusammenfassung gelöscht"))
 	if err != nil {
 		s.fail(w, r, err)
 		return
