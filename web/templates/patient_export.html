@@ -1,0 +1,39 @@
+{{define "title"}}Patientenexport{{end}}
+{{define "content"}}
+<nav aria-label="Breadcrumb"><ul>
+  <li><a href="/admin">Verwaltung</a></li>
+  <li><a href="/admin/patienten">Alle Patienten</a></li>
+  <li>Export</li>
+</ul></nav>
+<h2>Patientenexport: {{.P.Name}}</h2>
+<p class="muted">Stellt die Dokumentation als ZIP-Datei zusammen – zur Auskunft nach
+Art. 15 DSGVO und zur Datenübertragbarkeit nach Art. 20 DSGVO.</p>
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+
+<form method="post" action="/admin/patient/{{.P.ID}}/export">
+  <fieldset>
+    <legend>Was soll exportiert werden?</legend>
+    <p class="muted">Alles auswählen, was für die Anfrage nötig ist. Je weniger Teile gewählt sind,
+    desto kleiner die Datei.</p>
+    <div class="grid">
+      {{range .Sections}}
+      <label class="checkline">
+        <input type="checkbox" name="teil" value="{{.Key}}" checked>
+        <span><strong>{{.Label}}</strong><br><small class="muted">{{.Hint}}</small></span>
+      </label>
+      {{end}}
+    </div>
+  </fieldset>
+  <div class="actions">
+    <button type="submit">Export als ZIP herunterladen</button>
+    <a href="/admin/patienten">Abbrechen</a>
+  </div>
+</form>
+
+<article class="muted">
+  <h3>Hinweis zur Aufbewahrung</h3>
+  <p>Der Export ändert nichts an der Patientenakte. Die Aufbewahrungsfrist nach
+  § 630f Abs. 3 BGB läuft unabhängig davon weiter.</p>
+  <p>Jeder Export wird im Protokoll vermerkt.</p>
+</article>
+{{end}}

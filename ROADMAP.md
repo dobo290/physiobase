@@ -35,9 +35,12 @@ Guiding principles for every decision:
       § 630f Abs. 2 BGB.~~
 - [ ] **Differenzierte Benutzerrechte** *(P1)* – roles beyond admin/user:
       read-only, editor, therapist per patient. Zugriff nach dem Minimalprinzip.
-- [ ] **Vollständiger Patientenexport** *(P1)* – export a complete patient record
-      including assessments, prescriptions, documents and metadata as a single
-      archive.
+- [x] ~~**Vollständiger Patientenexport** – `GET/POST /admin/patient/{id}/export`,
+      reachable from the admin patient list. A dialog selects the parts to include;
+      the ZIP carries master data, assessments and their revisions, treatment log,
+      appointments, prescriptions, tests, summaries, documents with the original
+      files and the audit log, plus a README. Each export is logged. Art. 15/20
+      DSGVO.~~
 - [ ] **Optimistic Locking** *(P1)* – prevent lost updates when two users edit
       the same record concurrently.
 - [ ] **Prescription-linked appointment follow-ups** - prefill treatment type,

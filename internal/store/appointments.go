@@ -166,6 +166,12 @@ func (s *Store) PatientAppointments(ctx context.Context, pid int64, from time.Ti
 	return s.appts(ctx, `WHERE a.patient_id = ? AND a.starts_at + a.duration_min * 60 > ? ORDER BY a.starts_at`, pid, since)
 }
 
+// AllPatientAppointments liefert sämtliche Termine eines Patienten, auch
+// abgesagte – für den Patientenexport nach Art. 15 DSGVO.
+func (s *Store) AllPatientAppointments(ctx context.Context, pid int64) ([]Appointment, error) {
+	return s.appts(ctx, `WHERE a.patient_id = ? ORDER BY a.starts_at`, pid)
+}
+
 // AppointmentsBetween für die Praxisübersicht, optional nach Behandler gefiltert.
 // Geliefert wird alles, was den Zeitraum berührt – wichtig für mehrtägige
 // ganztägige Einträge (Urlaub, Reha …).

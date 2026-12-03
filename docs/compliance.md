@@ -124,10 +124,14 @@ deleted automatically – the law sets a minimum retention, not an expiry date.
       **Still open:** prescriptions are not yet revision-tracked (relevant from the
       moment billing starts), and revisions are not included in a patient export
       because that export does not exist yet.
-- [ ] **Patient data export** *(next)* – one export per patient (database record,
-      assessments, documents, media) as a single file for access and portability
-      requests. **Today:** individual assessments can be printed or exported as
-      JSON, but there is no complete patient-level bundle. Art. 15, 20.
+- [x] ~~**Patient data export** – implemented. `/admin/patient/{id}/export` lets an
+      admin choose the parts (master data, assessments incl. earlier revisions,
+      treatment log, appointments, prescriptions, tests, summaries, documents with
+      the original files, audit log) and downloads them as one ZIP with a README.
+      Every export is written to the audit log. Art. 15, 20 DSGVO.~~
+
+      **Still open:** the ZIP contains raw JSON, not a human-readable PDF summary;
+      and there is no self-service export for the patient without an admin.
 - [ ] **Privacy notice and incident process** *(next)* – templates in the
       repository: information for patients (Art. 13) and a documented 72-hour
       breach procedure (Art. 33/34). **Today:** neither exists. The patient-facing

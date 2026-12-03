@@ -60,7 +60,11 @@ func TestPatientDirectoryLiveSearchPaginationAndAdminAll(t *testing.T) {
 		t.Error("Admin-Startseite ohne Vollverzeichnis-Link")
 	}
 	code, all := body(t, c, ts.URL+"/admin/patienten")
-	if code != http.StatusOK || strings.Count(all, `<tr><td><a href="/patient/`) != 11 {
+	if code != http.StatusOK || strings.Count(all, `href="/patient/`) != 11 {
 		t.Errorf("Admin-Vollverzeichnis unvollständig: code=%d", code)
+	}
+	// Jeder Eintrag bietet den Patientenexport (Art. 15 DSGVO).
+	if n := strings.Count(all, `/export"`); n < 11 {
+		t.Errorf("Export-Links fehlen: %d von 11", n)
 	}
 }

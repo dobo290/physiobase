@@ -1,8 +1,12 @@
 package web
 
 import (
+	"archive/zip"
+	"bytes"
+	"io"
 	"net/http"
 	"net/url"
+	"path"
 	"strings"
 	"testing"
 	"time"
@@ -119,5 +123,74 @@ func TestBefundRevisionIsVisible(t *testing.T) {
 	}
 	if !strings.Contains(revPage, "Frühere Fassung") || !strings.Contains(revPage, "Erstbefund") {
 		t.Error("Revisionsseite zeigt den alten Inhalt nicht")
+	}
+}
+
+// TestPatientExportZip prüft den Patientenexport: Auswahl, ZIP-Inhalt und
+// Protokollierung (Art. 15 DSGVO).
+func TestPatientExportZip(t *testing.T) {
+	ts, client := newServerCfg(t, nil)
+	login(t, client, ts.URL)
+	post(client, ts.URL+"/patienten", url.Values{"name": {"Exportpat"}})
+
+	r1 := doPost(t, client, ts.URL+"/patient/1/befund", url.Values{"date": {"2026-01-10"}, "title": {"Erstbefund"}})
+	r1.Body.Close()
+	r2 := doPost(t, client, ts.URL+"/patient/1/verlauf", url.Values{"date": {"2026-01-11"}, "note": {"KG 20 Min"}})
+	r2.Body.Close()
+
+	// Auswahlseite ist erreichbar und listet die Teile.
+	code, page := body(t, client, ts.URL+"/admin/patient/1/export")
+	if code != http.StatusOK {
+		t.Fatalf("exportseite: %d", code)
+	}
+	for _, want := range []string{"Was soll exportiert werden?", "Stammdaten", "Befunde", "Dokumente"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("exportseite enthält %q nicht", want)
+		}
+	}
+
+	// Ohne Auswahl: zurück mit Fehlermeldung.
+	empty := doPost(t, client, ts.URL+"/admin/patient/1/export", url.Values{})
+	empty.Body.Close()
+	if empty.StatusCode != http.StatusSeeOther {
+		t.Errorf("leere Auswahl: Status %d, erwartet 303", empty.StatusCode)
+	}
+
+	// ZIP mit Auswahl herunterladen und Inhalt prüfen.
+	resp := doPost(t, client, ts.URL+"/admin/patient/1/export", url.Values{
+		"teil": {"stammdaten", "befunde", "verlauf", "protokoll"},
+	})
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("zip: Status %d", resp.StatusCode)
+	}
+	if ct := resp.Header.Get("Content-Type"); ct != "application/zip" {
+		t.Errorf("Content-Type = %q", ct)
+	}
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		t.Fatalf("zip lesen: %v", err)
+	}
+	names := map[string]bool{}
+	for _, f := range zr.File {
+		names[path.Base(f.Name)] = true
+	}
+	for _, want := range []string{"LIESMICH.txt", "stammdaten.json", "befunde.json", "behandlungsverlauf.json", "protokoll.json"} {
+		if !names[want] {
+			t.Errorf("ZIP enthält %q nicht (hat: %v)", want, names)
+		}
+	}
+	if names["dokumente.json"] {
+		t.Error("nicht gewählter Teil wurde exportiert")
+	}
+
+	// Export wird protokolliert.
+	_, logPage := body(t, client, ts.URL+"/admin/protokoll")
+	if !strings.Contains(logPage, "Patientenexport erstellt") {
+		t.Error("Export wurde nicht protokolliert")
 	}
 }
