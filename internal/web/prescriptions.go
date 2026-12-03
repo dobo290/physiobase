@@ -282,6 +282,12 @@ func (s *Server) adminDeletePrescription(w http.ResponseWriter, r *http.Request)
 		detail = auditDetail("Verordnung #%d gelöscht (%s, %s, %d Einheiten, %d Maßnahmen)",
 			rx.ID, rx.Kind, rx.Date, rx.PrescribedUnits, len(rx.Measures)+len(rx.DiagnosticMeasures))
 	}
+	// Verordnungen sind Teil der Patientenakte und unterliegen derselben Frist.
+	if pid > 0 {
+		if s.retentionBlocked(w, r, pid, "Die Verordnung") {
+			return
+		}
+	}
 	if err := s.st.DeletePrescription(r.Context(), id); err != nil {
 		s.fail(w, r, err)
 		return

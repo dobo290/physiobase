@@ -194,6 +194,10 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	// Lesezugriff auf die Patientenakte protokollieren (Nachvollziehbarkeit,
+	// Art. 5 Abs. 2 und Art. 32 DSGVO). Es wird nur der Aufruf der Akte selbst
+	// erfasst, nicht jeder Unterschritt, damit das Protokoll lesbar bleibt.
+	s.audit(r, "read", "patient", id, id, auditDetail("Patientenakte geöffnet: %s", p.Name))
 	bs, err := s.st.Befunde(ctx, id)
 	if err != nil {
 		s.fail(w, r, err)
@@ -302,8 +306,9 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 		"RemoveTest": removeTest,
 		"Handouts":   handouts, "Trend": trend, "Today": time.Now().Format("2006-01-02"),
 		"Docs": docs, "DocCategories": s.lines("doc_categories"), "Summaries": summaries, "Appt": appt, "QHist": qhist, "Tests": ptests,
-		"TH":    seriesByEntry(histories),
-		"Error": r.URL.Query().Get("fehler"),
+		"TH":        seriesByEntry(histories),
+		"Retention": s.retentionInfo(r, id),
+		"Error":     r.URL.Query().Get("fehler"),
 	})
 }
 
@@ -361,6 +366,22 @@ func (s *Server) deletePatient(w http.ResponseWriter, r *http.Request) {
 	if p, err := s.st.Patient(r.Context(), id); err == nil {
 		pname = p.Name
 	}
+	// Aufbewahrungsfrist nach § 630f Abs. 3 BGB.
+	until, blocked, err := s.st.RetentionState(r.Context(), id, s.cfg.RetentionYears)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	override := r.FormValue("override") == "1"
+	reason := formText(r, "deletion_reason")
+	if blocked && !override {
+		s.retentionNotice(w, r, id, pname, until)
+		return
+	}
+	if blocked && reason == "" {
+		s.retentionNotice(w, r, id, pname, until)
+		return
+	}
 	files, err := s.st.DocFiles(r.Context(), id)
 	if err != nil {
 		s.fail(w, r, err)
@@ -370,7 +391,11 @@ func (s *Server) deletePatient(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.audit(r, "delete", "patient", id, id, auditDetail("Patient gelöscht: %s", pname))
+	detail := auditDetail("Patient gelöscht: %s", pname)
+	if blocked {
+		detail = auditDetail("Patient vorzeitig gelöscht (Ausnahme, Frist bis %s): %s – Grund: %s", until, pname, reason)
+	}
+	s.audit(r, "delete", "patient", id, id, detail)
 	for _, f := range files {
 		s.removeDocFile(f)
 	}
@@ -408,6 +433,7 @@ func (s *Server) deleteSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.audit(r, "delete", "session", id, pid, "Behandlungseintrag gelöscht")
+	_ = pid
 	redirect(w, r, "/patient/%d#verlauf", pid)
 }
 
@@ -638,8 +664,12 @@ func (s *Server) deleteBefund(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var btitle string
+	var bpatient int64
 	if b, err := s.st.Befund(r.Context(), id); err == nil {
-		btitle = b.Title
+		btitle, bpatient = b.Title, b.PatientID
+	}
+	if bpatient > 0 && s.retentionBlocked(w, r, bpatient, "Der Befund") {
+		return
 	}
 	pid, err := s.st.DeleteBefund(r.Context(), id)
 	if err != nil {

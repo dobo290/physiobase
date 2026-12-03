@@ -1,0 +1,38 @@
+{{define "title"}}Löschung gesperrt{{end}}
+{{define "content"}}
+<nav aria-label="Breadcrumb"><ul><li><a href="/patienten">Patienten</a></li><li>Löschung gesperrt</li></ul></nav>
+<h2>Löschung nicht möglich</h2>
+<article class="danger">
+  <p><strong>{{.Name}}</strong> kann derzeit nicht gelöscht werden.</p>
+  <p>Die Patientenakte unterliegt der Aufbewahrungspflicht nach <strong>§ 630f Abs. 3 BGB</strong>:
+  sie ist {{.Years}} Jahre nach Abschluss der Behandlung aufzubewahren. Die Frist endet am
+  <strong>{{.UntilDE}}</strong>.</p>
+  <p class="muted">Das Recht auf Löschung nach Art. 17 DSGVO gilt nicht, solange eine gesetzliche
+  Aufbewahrungspflicht besteht oder die Daten zur Verteidigung von Rechtsansprüchen benötigt werden
+  (Art. 17 Abs. 3 lit. b und e DSGVO). Zusätzlich kann sich aus § 199 Abs. 2 BGB eine längere
+  Frist für Schadensersatzansprüche ergeben.</p>
+</article>
+
+{{if .IsAdmin}}
+<article>
+  <h3>Dokumentierte Ausnahme</h3>
+  <p>Als Admin kannst du die Löschung ausnahmsweise vorziehen. Das ist nur bei einem berechtigten
+  Grund zulässig – etwa einem wirksamen Löschverlangen nach Art. 17 DSGVO, wenn keine
+  Aufbewahrungspflicht entgegensteht, oder einer offensichtlich fehlerhaften Anlage. Die Ausnahme
+  wird mit Begründung, Benutzer und Zeitpunkt dauerhaft protokolliert.</p>
+  <form method="post" action="/patient/{{.ID}}/loeschen">
+    <input type="hidden" name="override" value="1">
+    <label>Begründung der vorzeitigen Löschung (Pflicht)
+      <textarea name="deletion_reason" rows="3" required placeholder="z. B. wirksames Löschverlangen nach Art. 17 DSGVO, keine Aufbewahrungspflicht"></textarea>
+    </label>
+    <label class="checkline"><input type="checkbox" name="confirm_override" value="1" required>
+      Mir ist bewusst, dass die Löschung vor Ablauf der Aufbewahrungsfrist erfolgt und protokolliert wird.</label>
+    <button type="submit" class="danger">Vorzeitig löschen</button>
+  </form>
+</article>
+{{else}}
+<p class="muted">Eine vorzeitige Löschung kann nur ein Admin mit dokumentierter Begründung veranlassen.</p>
+{{end}}
+
+<p><a href="/patient/{{.ID}}">Zurück zum Patienten</a> · <a href="/patienten">Zur Patientenliste</a></p>
+{{end}}

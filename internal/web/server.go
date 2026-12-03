@@ -77,7 +77,7 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 	s.wa = wa
 	for _, p := range []string{
 		"index", "entry", "edit", "handouts", "handout", "login", "login_2fa", "patients", "patient", "befund", "compare", "summary", "appointments", "appointment", "settings",
-		"admin", "admin_users", "admin_user", "admin_symbols", "admin_auth", "admin_patients", "admin_audit", "account", "setup", "patient_test", "test_history", "assessment_search",
+		"admin", "admin_users", "admin_user", "admin_symbols", "admin_auth", "admin_patients", "admin_audit", "retention_block", "account", "setup", "patient_test", "test_history", "assessment_search",
 		"calendar", "dashboard", "block", "note", "prescription",
 	} {
 		t, err := template.New("").Funcs(funcs).ParseFS(physiobase.TemplatesFS, "web/templates/layout.html", "web/templates/partials.html", "web/templates/"+p+".html")

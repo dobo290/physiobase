@@ -26,6 +26,7 @@ type Config struct {
 	PublicURL       string // von außen erreichbare Adresse für Kalender-Links (z. B. https://physio.example.com)
 	Address         string // Praxisadresse, Standard-Ort für Termine
 	BackupKeep      int
+	RetentionYears  int // Aufbewahrungsfrist für Patientendaten (§ 630f BGB), 0 = aus
 	Username        string
 	PasswordHash    string
 	PracticeName    string
@@ -76,6 +77,10 @@ func Load() (*Config, error) {
 	}
 	if c.BackupKeep, err = strconv.Atoi(get("BACKUP_KEEP", "14")); err != nil {
 		return nil, fmt.Errorf("PHYSIOBASE_BACKUP_KEEP ungültig: %w", err)
+	}
+	// § 630f Abs. 3 BGB: zehn Jahre nach Abschluss der Behandlung.
+	if c.RetentionYears, err = strconv.Atoi(get("RETENTION_YEARS", "10")); err != nil || c.RetentionYears < 0 || c.RetentionYears > 100 {
+		return nil, fmt.Errorf("PHYSIOBASE_RETENTION_YEARS ungültig (0 bis 100): %q", get("RETENTION_YEARS", ""))
 	}
 	c.SMTP = SMTP{
 		Host: get("SMTP_HOST", ""), User: get("SMTP_USER", ""), Password: get("SMTP_PASSWORD", ""),

@@ -63,23 +63,67 @@ This document **is** the compliance roadmap: the items below are the open points
 each with status, priority and the roadmap marker used in `ROADMAP.md`. Nothing is
 deleted automatically – the law sets a minimum retention, not an expiry date.
 
-- [ ] **Ten-year retention for medical records** *(next)* – every patient shows
-      "keep until TT.MM.JJJJ" (last assessment, session or document plus
-      `PHYSIOBASE_RETENTION_YEARS`, default 10); deleting before that date is
-      blocked, an admin can override with a reason (Art. 17 GDPR) and the override
-      is logged. **Today:** archive flag only, deletion is possible at any time.
-      § 630f BGB.
-- [ ] 🚧 **Deletion log** *(in progress)* – append-only `audit_log` table
-      (migration 19) with database triggers that reject `UPDATE` and `DELETE`, so
-      entries cannot be altered afterwards. Deletions of patients, prescriptions,
+- [x] ~~**Ten-year retention for medical records** – implemented. Every patient
+      shows the retention date; deleting before it is blocked. An admin can
+      override with a mandatory reason, which is logged. § 630f Abs. 3 BGB.~~
+
+      **How the date is computed:** the retention period starts with the **last
+      documented treatment** – the latest date found across assessments
+      (`befunde`), treatment log (`sessions`), appointments and prescriptions.
+      `PHYSIOBASE_RETENTION_YEARS` sets the period (default `10`, `0` disables the
+      guard). § 630f Abs. 3 BGB: "Der Behandelnde hat die Patientenakte für die
+      Dauer von zehn Jahren nach Abschluss der Behandlung aufzubewahren, soweit
+      nicht nach anderen Vorschriften eine andere Aufbewahrungsfrist bestimmt
+      ist."
+
+      **Why the guard overrides an erasure request:** Art. 17 Abs. 3 lit. b DSGVO
+      excludes erasure when processing is necessary for compliance with a legal
+      obligation; lit. e excludes it for the establishment, exercise or defence of
+      legal claims. The documented admin override exists for the case where the
+      practice has established that no retention duty applies (for example a
+      record created in error, or a patient who was never treated).
+
+      **Limits of this implementation:** the guard covers **deletion**, not
+      alteration. Revision-safe storage of the *original content* of assessments is
+      still open (see "Assessments without revision history" below), and § 630f
+      Abs. 2 BGB requires exactly that: changes must remain recognisable alongside
+      the original. Longer periods from other rules – for example § 199 Abs. 2 BGB
+      (30 years for claims based on injury to body or health) or professional codes
+      of the Länder – are not modelled and must be assessed by the practice.
+- [x] ~~**Deletion log** – implemented. Append-only `audit_log` table (migration
+      19) with database triggers that reject `UPDATE` and `DELETE`, so entries
+      cannot be altered afterwards. Deletions of patients, prescriptions,
       appointments, assessments and documents are recorded with user, timestamp and
-      a short description; readable at `/admin/protokoll`.
-      **Still open:** retention rules for the log itself, and recording the reason
-      for deletions where one is required.
-- [ ] 🚧 **Audit log** *(in progress)* – the same table records changes to
-      prescriptions and assessments (who, when, what). **Still open:** per-record
-      *access* logging (read events) and coverage of the remaining entity types.
-      Art. 5(2), 32.
+      a short description; readable at `/admin/protokoll`. An early deletion under
+      the retention override carries its mandatory reason into the log entry.~~
+
+      **Retention of the log itself:** entries document changes to a patient
+      record and therefore share that record's retention period. They are **not**
+      deleted automatically. Once a period has expired, purging requires a
+      documented administrative step outside the application – the triggers
+      deliberately block `DELETE` so that no routine code path can erase history.
+      This is a conservative choice; a shorter, explicitly justified period for
+      purely operational entries is not implemented.
+- [x] ~~**Audit log** – implemented for changes and reads. Recorded: prescription
+      create/update/close, assessment saves, patient record opens (one entry per
+      opened record, not per sub-page), and all deletions listed above.
+      Art. 5(2), 32.~~
+
+      **Still open:** the remaining entity types (knowledge base, handouts,
+      settings), and read logging for assessments and documents individually.
+- [ ] 🚧 **Assessments without revision history** *(next, P0)* – § 630f Abs. 2 BGB
+      requires that changes to the patient record remain recognisable alongside the
+      original content: "Berichtigungen und Änderungen von Eintragungen in der
+      Patientenakte sind nur zulässig, wenn neben dem ursprünglichen Inhalt
+      erkennbar bleibt, wann sie vorgenommen worden sind. Dies ist auch für
+      elektronisch geführte Patientenakten sicherzustellen." Today an assessment
+      save overwrites `data`, `title` and `date` in place. The audit log records
+      *that* a change happened and by whom, but not *what* the previous content
+      was.
+      **Needed:** an immutable revision table per assessment (content, author,
+      timestamp, reason), the current row pointing at the latest revision, and each
+      revision readable in the UI. The same applies to prescriptions once billing
+      starts.
 - [ ] **Patient data export** *(next)* – one export per patient (database record,
       assessments, documents, media) as a single file for access and portability
       requests. **Today:** individual assessments can be printed or exported as

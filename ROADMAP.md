@@ -24,13 +24,15 @@ Guiding principles for every decision:
       treatment and diagnostic measures. Also include validation (missing fields,
       switching kind, closing with open appointments). Tests should have caught
       the 0.25.0 CREATE/UPDATE inconsistencies before they reached master.
-- [ ] **Befundrevisionen / Änderungshistorie** *(P0)* – preserve original content,
-      author, timestamp and subsequent changes for every assessment and prescription.
-      A revision-safe record of who changed what and when. Audit-log entries for all
-      data mutations including deletion (append-only).
-- [ ] **Aufbewahrung und Löschschutz** *(P0)* – block deletion of patient records
-      before the ten-year retention period ends. Admin may override with a documented
-      reason (Art. 17 GDPR), and the override is logged.
+- [x] ~~**Aufbewahrung und Löschschutz** – deletion before the ten-year period
+      (§ 630f Abs. 3 BGB) is blocked with a clear message; an admin can override
+      with a mandatory, logged reason (Art. 17 Abs. 3 DSGVO). The date is the last
+      documented treatment plus `PHYSIOBASE_RETENTION_YEARS`.~~
+- [ ] 🚧 **Befundrevisionen / Änderungshistorie** *(P0, next)* – § 630f Abs. 2 BGB
+      requires that changes remain recognisable next to the original content. Today
+      a save overwrites the assessment in place; the audit log records that a change
+      happened, not the previous content. Needs an immutable revision table per
+      assessment (content, author, timestamp) and a way to view revisions.
 - [ ] **Differenzierte Benutzerrechte** *(P1)* – roles beyond admin/user:
       read-only, editor, therapist per patient. Zugriff nach dem Minimalprinzip.
 - [ ] **Vollständiger Patientenexport** *(P1)* – export a complete patient record

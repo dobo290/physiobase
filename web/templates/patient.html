@@ -321,6 +321,12 @@
     </form>
     <details class="danger">
       <summary>Patient löschen …</summary>
+      {{with .Retention}}
+      {{if .Blocked}}<p class="muted"><strong>Aufbewahrungspflicht:</strong> Die Akte ist nach § 630f Abs. 3 BGB
+        bis <strong>{{.UntilDE}}</strong> aufzubewahren und kann derzeit nicht gelöscht werden.
+        Eine vorzeitige Löschung ist nur als dokumentierte Ausnahme möglich (Art. 17 Abs. 3 DSGVO).</p>
+      {{else if .Until}}<p class="muted">Die Aufbewahrungsfrist ist am {{.UntilDE}} abgelaufen.</p>{{end}}
+      {{end}}
       <form method="post" action="/patient/{{$p.ID}}/loeschen">
         <p>Alle Befunde, Behandlungen und Verknüpfungen von „{{$p.Name}}“ werden endgültig gelöscht.</p>
         <button type="submit" class="danger">Endgültig löschen</button>
