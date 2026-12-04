@@ -147,7 +147,7 @@
   <h3>Tests</h3>
   <div class="q-add js-only" data-action="/patient/{{.P.ID}}/test">
     <label for="test-search-p">Test suchen und zuordnen</label>
-    <input type="search" id="test-search-p" placeholder="Testname eingeben, z. B. Lachman, Berg Balance, DGI …" autocomplete="off">
+    <input type="search" id="test-search-p" placeholder="Test suchen – z. B. Berg Balance" autocomplete="off">
     <ul id="test-suggest-p" class="suggest" hidden></ul>
   </div>
   {{if .Tests}}
@@ -247,7 +247,7 @@
   {{else}}<p class="muted">Noch keine Dokumente. Verordnungen, Arztbriefe, Bildgebung oder Fotos hier ablegen.</p>{{end}}
   <form method="post" action="/patient/{{$p.ID}}/dokumente" enctype="multipart/form-data" class="doc-form">
     <input type="file" name="files" accept="application/pdf,image/*,.heic,.heif,.tif,.tiff" multiple required aria-label="Dateien (PDF oder Foto)">
-    <input name="title" placeholder="Titel (optional, sonst Dateiname)" aria-label="Titel">
+    <input name="title" placeholder="Titel (optional)" aria-label="Titel">
     <input name="category" list="dl-doccat" placeholder="Kategorie" aria-label="Kategorie">
     <datalist id="dl-doccat">{{range .DocCategories}}<option value="{{.}}">{{end}}</datalist>
     <input type="date" name="date" value="{{.Today}}" aria-label="Datum des Dokuments">

@@ -671,3 +671,12 @@ form .grid.checkgrid {
   flex: 1 1 15rem;
   max-width: 26rem;
 }
+
+/* `.js-only` wird bei aktivem JavaScript zu `inline-flex` – gedacht für einzelne
+   Knöpfe. Für Blöcke, die die volle Breite brauchen, ist das falsch: `.q-add`
+   enthält Beschriftung und Suchfeld und schrumpfte dadurch auf Inhaltsbreite
+   (Suchfeld nur noch 297 px statt 512). */
+.js .q-add { display: block !important; }
+
+/* Die Upload-Zeile ist kein `inline-flex`-Kandidat. */
+.js .doc-form { display: grid !important; }

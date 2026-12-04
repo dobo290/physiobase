@@ -141,7 +141,7 @@
           <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="{{.Units}}" min="0" max="{{$.RX.PrescribedUnits}}"></label>
           <label>Wert je Einheit (EUR) <input name="measure_price" inputmode="decimal" value="{{moneyInput .UnitPriceCents}}" placeholder="z. B. 29,63"></label>
           <label data-gkv-field data-copay-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal" value="{{moneyInput .CopayCents}}" placeholder="optional"></label>
-          <label>Preisquelle / Tarifstand <input name="measure_source" value="{{.PriceSource}}" placeholder="z. B. GKV Anlage 2"></label>
+          <label>Preisquelle / Tarifstand <input name="measure_source" value="{{.PriceSource}}" placeholder="GKV Anlage 2"></label>
           <label>Gültig ab <input type="date" name="measure_valid_from" value="{{.PriceValidFrom}}"></label>
           <input type="hidden" name="measure_id" value="{{.ID}}">
         </div>
@@ -155,7 +155,7 @@
           <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="0" min="0" max="{{.RX.PrescribedUnits}}"></label>
           <label>Wert je Einheit (EUR) <input name="measure_price" inputmode="decimal" placeholder="z. B. 29,63"></label>
           <label data-gkv-field data-copay-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal" placeholder="optional"></label>
-          <label>Preisquelle / Tarifstand <input name="measure_source" placeholder="z. B. GKV Anlage 2"></label>
+          <label>Preisquelle / Tarifstand <input name="measure_source" placeholder="GKV Anlage 2"></label>
           <label>Gültig ab <input type="date" name="measure_valid_from"></label>
           <input type="hidden" name="measure_id" value="0">
         </div>
