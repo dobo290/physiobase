@@ -12,7 +12,9 @@
 # Use a different port with INSTANCE_PORT=9919 if 9918 is taken.
 services:
   physiobase-test:
-    image: forge.gpl-nas.de/physiobase:latest
+    # Standard: dem Release folgen. Für einen festen Prüfstand pinnen:
+    #   PHYSIOBASE_IMAGE=forge.gpl-nas.de/physiobase:v0.26.8 podman-compose up -d
+    image: ${PHYSIOBASE_IMAGE:-forge.gpl-nas.de/physiobase:latest}
     container_name: physiobase-test
     env_file: .env
     environment:

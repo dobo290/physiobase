@@ -84,11 +84,15 @@ func (s *Server) deleteDoc(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Hochgeladene Unterlagen sind Teil der Patientenakte und aufbewahrungspflichtig.
-	owner := s.docOwner(r, id)
-	if owner > 0 && s.retentionBlocked(w, r, owner, "Das Dokument") {
+	owner, err := s.docOwner(r, id)
+	if err != nil {
+		s.fail(w, r, err)
 		return
 	}
-	d, err := s.st.DeleteDocAudited(r.Context(), id,
+	if s.retentionBlocked(w, r, owner, "Das Dokument") {
+		return
+	}
+	d, err := s.st.DeleteDocAudited(r.Context(), id, s.cfg.RetentionYears, false,
 		s.auditEntry(r, "delete", "document", id, owner, "Dokument gelöscht"))
 	if err != nil {
 		s.fail(w, r, err)

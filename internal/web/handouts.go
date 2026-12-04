@@ -105,10 +105,10 @@ func (s *Server) deleteHandout(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	if owner > 0 && s.retentionBlocked(w, r, owner, "Das Handout") {
+	if s.retentionBlocked(w, r, owner, "Das Handout") {
 		return
 	}
-	if err := s.st.DeleteHandoutAudited(r.Context(), id,
+	if err := s.st.DeleteHandoutAudited(r.Context(), id, s.cfg.RetentionYears, false,
 		s.auditEntry(r, "delete", "handout", id, owner, "Handout gelöscht")); err != nil {
 		s.fail(w, r, err)
 		return

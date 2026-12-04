@@ -14,19 +14,27 @@ var ErrRetention = errors.New("aufbewahrungsfrist läuft noch")
 
 // RetentionUntil berechnet das Datum, ab dem gelöscht werden darf (§ 630f Abs. 3
 // BGB). Die Frist beginnt mit der letzten dokumentierten Behandlung – also dem
-// spätesten Datum aus Befunden, Behandlungsverlauf, Terminen und Verordnungen.
+// spätesten Datum aus Befunden, Behandlungsverlauf, Terminen, Verordnungen,
+// Dokumenten, Zusammenfassungen, Testdurchführungen und Handouts.
 // Ein leeres Ergebnis bedeutet: keine Frist (abgeschaltet oder keine Behandlung).
 func (s *Store) RetentionUntil(ctx context.Context, patientID int64, years int) (string, error) {
 	if years <= 0 {
 		return "", nil
 	}
+	// Jede Quelle, die zur Patientenakte gehört, zählt mit. Fehlt eine hier, kann
+	// eine Akte ohne die übrigen Belege eine leere Frist bekommen – und wäre dann
+	// löschbar, obwohl sie aufbewahrungspflichtige Inhalte hat.
 	var last sql.NullString
 	err := s.db.QueryRowContext(ctx, `SELECT max(d) FROM (
 		SELECT max(date) AS d FROM befunde WHERE patient_id=? AND date<>''
 		UNION ALL SELECT max(date) FROM sessions WHERE patient_id=? AND date<>''
 		UNION ALL SELECT date(starts_at,'unixepoch','localtime') FROM appointments WHERE patient_id=? AND cancelled=0
 		UNION ALL SELECT max(prescription_date) FROM prescriptions WHERE patient_id=?
-	)`, patientID, patientID, patientID, patientID).Scan(&last)
+		UNION ALL SELECT max(date) FROM patient_docs WHERE patient_id=? AND date<>''
+		UNION ALL SELECT max(date) FROM summaries WHERE patient_id=? AND date<>''
+		UNION ALL SELECT max(date) FROM test_runs WHERE patient_id=? AND date<>''
+		UNION ALL SELECT date(created_at,'unixepoch','localtime') FROM handouts WHERE patient_id=?
+	)`, patientID, patientID, patientID, patientID, patientID, patientID, patientID, patientID).Scan(&last)
 	if err != nil {
 		return "", err
 	}

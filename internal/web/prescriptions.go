@@ -288,7 +288,7 @@ func (s *Server) adminDeletePrescription(w http.ResponseWriter, r *http.Request)
 			return
 		}
 	}
-	if err := s.st.DeletePrescriptionAudited(r.Context(), id,
+	if err := s.st.DeletePrescriptionAudited(r.Context(), id, s.cfg.RetentionYears, false,
 		s.auditEntry(r, "delete", "prescription", id, pid, detail)); err != nil {
 		s.fail(w, r, err)
 		return

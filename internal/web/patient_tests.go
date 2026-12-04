@@ -236,7 +236,7 @@ func (s *Server) removePatientTest(w http.ResponseWriter, r *http.Request) {
 	if s.retentionBlocked(w, r, pid, "Der Test") {
 		return
 	}
-	if err := s.st.DeletePatientTestAudited(r.Context(), pid, eid,
+	if err := s.st.DeletePatientTestAudited(r.Context(), pid, eid, s.cfg.RetentionYears, false,
 		s.auditEntry(r, "delete", "patient_test", eid, pid, "Test samt Durchführungen entfernt")); err != nil {
 		s.fail(w, r, err)
 		return

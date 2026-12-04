@@ -1,9 +1,10 @@
 #!/bin/sh
-# Browser-End-to-End-Tests gegen die lokale Testinstanz (127.0.0.1:9918).
+# Browser-End-to-End-Tests gegen die lokale Testinstanz.
+# Ziel: PHYSIOBASE_TEST_URL oder http://127.0.0.1:$INSTANCE_PORT (Standard 9918).
 # Aufruf: tests/run-e2e.sh
 # Voraussetzung: Testinstanz läuft (siehe tests/instance/)
 set -eu
-BASE="http://127.0.0.1:9918"
+BASE="${PHYSIOBASE_TEST_URL:-http://127.0.0.1:${INSTANCE_PORT:-9918}}"
 if ! curl -sf -m 5 "$BASE/healthz" >/dev/null; then
   echo "Testinstanz antwortet nicht auf $BASE — zuerst starten (siehe tests/instance/):" >&2
   echo "  cd tests/instance && cp .env.example .env  # Hash eintragen" >&2

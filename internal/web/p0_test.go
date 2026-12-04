@@ -106,9 +106,8 @@ func TestRetentionCoversTestsAndHandouts(t *testing.T) {
 	ts, client := newServerCfg(t, func(c *config.Config) { c.RetentionYears = 10 })
 	login(t, client, ts.URL)
 	post(client, ts.URL+"/patienten", url.Values{"name": {"Aktenschutz"}})
-	past := time.Now().AddDate(-1, 0, 0).Format("2006-01-02")
-	r := doPost(t, client, ts.URL+"/patient/1/verlauf", url.Values{"date": {past}, "note": {"KG"}})
-	r.Body.Close()
+	// Bewusst KEIN Behandlungsverlauf: sonst entsteht die Frist daraus und der
+	// Test würde auch dann bestehen, wenn Testergebnisse nicht zählen.
 
 	// Ein Test am Patienten (Eintrag 1 ist ein mitgelieferter Test).
 	link := doPost(t, client, ts.URL+"/patient/1/test/1", url.Values{})
@@ -122,5 +121,35 @@ func TestRetentionCoversTestsAndHandouts(t *testing.T) {
 	}
 	if !strings.Contains(bodyText, "630f") {
 		t.Error("Sperrseite für Testergebnisse fehlt")
+	}
+}
+
+// TestRetentionCoversHandouts prüft patientengebundene Handouts isoliert, ohne
+// andere Datensätze, die die Aufbewahrungsfrist bereits begründen würden.
+func TestRetentionCoversHandouts(t *testing.T) {
+	ts, client := newServerCfg(t, func(c *config.Config) { c.RetentionYears = 10 })
+	login(t, client, ts.URL)
+	post(client, ts.URL+"/patienten", url.Values{"name": {"Handoutschutz"}})
+
+	// Handout für den Patienten anlegen: nur über die Patientenseite wird es an
+	// die Akte gebunden (/handouts legt patientenlose Handouts an).
+	mk := doPost(t, client, ts.URL+"/patient/1/handout", url.Values{"title": {"Übungsplan"}})
+	mk.Body.Close()
+	loc := mk.Header.Get("Location")
+	if mk.StatusCode != http.StatusSeeOther || !strings.HasPrefix(loc, "/handout/") {
+		t.Fatalf("Handout anlegen: Status %d, Location %q", mk.StatusCode, loc)
+	}
+
+	del := doPost(t, client, ts.URL+loc+"/loeschen", url.Values{})
+	bodyText := readBody(del)
+	if del.StatusCode != http.StatusConflict {
+		t.Errorf("Handout wurde trotz Frist gelöscht: Status %d", del.StatusCode)
+	}
+	if !strings.Contains(bodyText, "630f") {
+		t.Error("Sperrseite für Handouts fehlt")
+	}
+	// Und es muss noch da sein.
+	if code, page := body(t, client, ts.URL+"/handouts"); code != http.StatusOK || !strings.Contains(page, "Übungsplan") {
+		t.Error("Handout wurde entfernt")
 	}
 }

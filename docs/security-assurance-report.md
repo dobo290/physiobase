@@ -1,6 +1,6 @@
 # Security assurance report
 
-**Version:** 0.26.6 · **Date:** 04.12.2026 · **Commit:** see the release tag
+**Version:** 0.26.8 · **Date:** 04.12.2026 · **Commit:** see the release tag
 
 This report summarises the security posture of PhysioBase as of the stated version.
 It is derived from the per-requirement assessment in
@@ -64,7 +64,7 @@ follow-ups rather than prerequisites.
 
 | Prio | Measure | Area | ASVS |
 |---|---|---|---|
-| ~~P0~~ | ~~Complete retention protection for clinical data~~ – done in 0.26.6 | Data integrity | V14.2.7 |
+| ~~P0~~ | ~~Complete retention protection for clinical data~~ – done in 0.26.8 | Data integrity | V14.2.7 |
 | **P1** | Per-patient access rights | Data protection | V8.2.2, V8.2.3 |
 | **P1** | Cache protection for patient records | Data protection | V14.2.2, V14.3.2 |
 | **P1** | Inactivity timeout | Session security | V7.1.1, V7.3.1 |
@@ -77,10 +77,23 @@ follow-ups rather than prerequisites.
 | **P2** | Cryptographic inventory | Documentation | V11.1.1, V11.1.2 |
 | **P2** | Password blocklist | Authentication | V6.1.2, V6.2.11, V6.2.12 |
 
-**P0 closed in 0.26.6.** The retention guard covers patients, assessments,
-treatment-log entries, prescriptions, documents, summaries, **test results** and
-**patient-bound handouts** – the last two were the gap named in the 0.26.5 report and
-are now blocked by the same check, with a test for each.
+**Status: closed in 0.26.8, after a review found the first attempt incomplete.**
+
+0.26.6 added the deletion check for test results and patient-bound handouts. A
+subsequent review showed two defects that made the guard ineffective in practice:
+
+1. **The period calculation ignored four record types.** `RetentionUntil` derived the
+   deadline from assessments, treatment log, appointments and prescriptions only. A
+   record holding nothing but test results therefore had **no** deadline and stayed
+   deletable – the new check had nothing to compare against.
+2. **The owner lookup swallowed errors.** `sessionOwner`, `docOwner` and
+   `summaryOwner` returned `0` on failure, and `0` meant "no patient, skip the
+   check".
+
+0.26.8 fixes both: the deadline now includes documents, summaries, test runs and
+handouts, owner errors abort the request, and the check runs **inside the deletion
+transaction** so no gap remains between check and delete. Each record type has its
+own isolated test that creates nothing else.
 
 Deletion of appointments, calendar notes, blocked times, knowledge entries and media
 stays deliberately unguarded: those are scheduling data or knowledge-base content,

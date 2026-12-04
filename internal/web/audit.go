@@ -35,13 +35,20 @@ func (s *Server) audit(r *http.Request, action, entity string, entityID, patient
 	}
 }
 
-// sessionOwner liefert den Patienten eines Behandlungseintrags.
-func (s *Server) sessionOwner(r *http.Request, sessionID int64) int64 {
-	pid, err := s.st.SessionOwner(r.Context(), sessionID)
-	if err != nil {
-		return 0
-	}
-	return pid
+// sessionOwner, docOwner und summaryOwner liefern den Patienten eines Datensatzes.
+// Ein Fehler wird zurückgegeben, nicht als "kein Patient" gewertet: sonst würde
+// eine fehlgeschlagene Zuordnung die Aufbewahrungsprüfung stillschweigend
+// überspringen.
+func (s *Server) sessionOwner(r *http.Request, sessionID int64) (int64, error) {
+	return s.st.SessionOwner(r.Context(), sessionID)
+}
+
+func (s *Server) docOwner(r *http.Request, id int64) (int64, error) {
+	return s.st.DocOwner(r.Context(), id)
+}
+
+func (s *Server) summaryOwner(r *http.Request, id int64) (int64, error) {
+	return s.st.SummaryOwner(r.Context(), id)
 }
 
 func contextUsername(ctx context.Context) string {
@@ -49,18 +56,6 @@ func contextUsername(ctx context.Context) string {
 		return u.Username
 	}
 	return ""
-}
-
-// adminAuditLog zeigt das Protokoll der letzten Änderungen und Löschungen.
-func (s *Server) adminAuditLog(w http.ResponseWriter, r *http.Request) {
-	entries, err := s.st.AuditLog(r.Context(), 0, 300)
-	if err != nil {
-		s.fail(w, r, err)
-		return
-	}
-	s.render(w, r, "admin_audit", http.StatusOK, map[string]any{
-		"Title": "Protokoll", "Entries": entries, "Years": s.cfg.RetentionYears,
-	})
 }
 
 // auditDetail formatiert kurze Zusatzinformationen für das Protokoll.
@@ -76,7 +71,14 @@ func auditDetail(format string, args ...any) string {
 // lit. b und e DSGVO schließen ein Recht auf Löschung aus, solange eine
 // gesetzliche Aufbewahrungspflicht besteht oder die Daten zur Verteidigung
 // von Rechtsansprüchen benötigt werden.
+//
+// Diese Prüfung ist die freundliche Meldung. Verbindlich ist die Prüfung
+// innerhalb der Löschtransaktion (store.ensureDeletableInTx), damit zwischen
+// Prüfung und Löschung keine Lücke entsteht.
 func (s *Server) retentionBlocked(w http.ResponseWriter, r *http.Request, patientID int64, what string) bool {
+	if patientID <= 0 {
+		return false
+	}
 	until, blocked, err := s.st.RetentionState(r.Context(), patientID, s.cfg.RetentionYears)
 	if err != nil {
 		s.fail(w, r, err)
@@ -118,20 +120,14 @@ func (s *Server) retentionInfo(r *http.Request, patientID int64) map[string]any 
 	}
 }
 
-// docOwner liefert den Patienten eines Dokuments.
-func (s *Server) docOwner(r *http.Request, id int64) int64 {
-	pid, err := s.st.DocOwner(r.Context(), id)
+// adminAuditLog zeigt das Protokoll der letzten Änderungen und Löschungen.
+func (s *Server) adminAuditLog(w http.ResponseWriter, r *http.Request) {
+	entries, err := s.st.AuditLog(r.Context(), 0, 300)
 	if err != nil {
-		return 0
+		s.fail(w, r, err)
+		return
 	}
-	return pid
-}
-
-// summaryOwner liefert den Patienten einer Zusammenfassung.
-func (s *Server) summaryOwner(r *http.Request, id int64) int64 {
-	pid, err := s.st.SummaryOwner(r.Context(), id)
-	if err != nil {
-		return 0
-	}
-	return pid
+	s.render(w, r, "admin_audit", http.StatusOK, map[string]any{
+		"Title": "Protokoll", "Entries": entries, "Years": s.cfg.RetentionYears,
+	})
 }

@@ -89,7 +89,7 @@ func TestAuditedDeletionsAreTransactional(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := s.DeletePatientTestAudited(ctx, pid, eid,
+	if err := s.DeletePatientTestAudited(ctx, pid, eid, 0, false,
 		AuditEntry{Username: "admin", Action: "delete", Entity: "patient_test", EntityID: eid, PatientID: pid}); err != nil {
 		t.Fatalf("test löschen: %v", err)
 	}
@@ -101,7 +101,7 @@ func TestAuditedDeletionsAreTransactional(t *testing.T) {
 		t.Errorf("Protokolleintrag fehlt: %+v", entries)
 	}
 	// Zweiter Versuch muss scheitern und darf keinen zweiten Eintrag schreiben.
-	if err := s.DeletePatientTestAudited(ctx, pid, eid,
+	if err := s.DeletePatientTestAudited(ctx, pid, eid, 0, false,
 		AuditEntry{Username: "admin", Action: "delete", Entity: "patient_test", EntityID: eid, PatientID: pid}); err == nil {
 		t.Error("zweites Löschen hätte fehlschlagen müssen")
 	}

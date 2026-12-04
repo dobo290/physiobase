@@ -392,7 +392,8 @@ func (s *Server) deletePatient(w http.ResponseWriter, r *http.Request) {
 	if blocked {
 		detail = auditDetail("Patient vorzeitig gelöscht (Ausnahme, Frist bis %s): %s – Grund: %s", until, pname, reason)
 	}
-	if err := s.st.DeletePatientAudited(r.Context(), id, s.auditEntry(r, "delete", "patient", id, id, detail)); err != nil {
+	if err := s.st.DeletePatientAudited(r.Context(), id, s.cfg.RetentionYears, blocked && override,
+		s.auditEntry(r, "delete", "patient", id, id, detail)); err != nil {
 		s.fail(w, r, err)
 		return
 	}
@@ -428,11 +429,15 @@ func (s *Server) deleteSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Behandlungsverlauf ist Teil der Patientenakte und aufbewahrungspflichtig.
-	owner := s.sessionOwner(r, id)
-	if owner > 0 && s.retentionBlocked(w, r, owner, "Der Behandlungseintrag") {
+	owner, err := s.sessionOwner(r, id)
+	if err != nil {
+		s.fail(w, r, err)
 		return
 	}
-	pid, err := s.st.DeleteSessionAudited(r.Context(), id,
+	if s.retentionBlocked(w, r, owner, "Der Behandlungseintrag") {
+		return
+	}
+	pid, err := s.st.DeleteSessionAudited(r.Context(), id, s.cfg.RetentionYears, false,
 		s.auditEntry(r, "delete", "session", id, owner, "Behandlungseintrag gelöscht"))
 	if err != nil {
 		s.fail(w, r, err)
@@ -684,7 +689,7 @@ func (s *Server) deleteBefund(w http.ResponseWriter, r *http.Request) {
 	if bpatient > 0 && s.retentionBlocked(w, r, bpatient, "Der Befund") {
 		return
 	}
-	pid, err := s.st.DeleteBefundAudited(r.Context(), id,
+	pid, err := s.st.DeleteBefundAudited(r.Context(), id, s.cfg.RetentionYears, false,
 		s.auditEntry(r, "delete", "befund", id, bpatient, auditDetail("Befund gelöscht: %s", btitle)))
 	if err != nil {
 		s.fail(w, r, err)
