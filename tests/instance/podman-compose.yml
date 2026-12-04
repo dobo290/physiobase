@@ -1,0 +1,34 @@
+# Throw-away instance for the browser tests and the security scan.
+#
+# Not published, no real data: /data lives in tmpfs, so every restart starts from
+# scratch. Port 9918 is bound to loopback only.
+#
+# Usage:
+#   cd tests/instance
+#   cp .env.example .env && $EDITOR .env      # set PHYSIOBASE_PASSWORD_HASH
+#   podman-compose up -d
+#   ../../tests/run-e2e.sh && ../../tests/run-zap.sh
+#
+# Use a different port with INSTANCE_PORT=9919 if 9918 is taken.
+services:
+  physiobase-test:
+    image: forge.gpl-nas.de/physiobase:latest
+    container_name: physiobase-test
+    env_file: .env
+    environment:
+      PHYSIOBASE_PORT: 8080
+      PHYSIOBASE_DATA_DIR: /data
+      TZ: ${TZ:-Europe/Berlin}
+    tmpfs:
+      - /data:rw,size=96m,noexec,nosuid,nodev,mode=0700
+    ports:
+      - "127.0.0.1:${INSTANCE_PORT:-9918}:8080"
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID

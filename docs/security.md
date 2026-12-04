@@ -68,8 +68,9 @@ without adding security.
 ## Running the security scan
 
 ```sh
-cd /nvme/container/physio-test && podman-compose up -d
-/nas/Code/physiobase/tests/run-zap.sh          # passive baseline
+# Throw-away instance, see tests/instance/
+cd tests/instance && cp .env.example .env && podman-compose up -d
+cd ../.. && tests/run-zap.sh                   # passive baseline
 ```
 
 The test instance listens on `127.0.0.1:9918` only. Never point an active scan at

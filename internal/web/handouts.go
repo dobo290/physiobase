@@ -99,7 +99,17 @@ func (s *Server) deleteHandout(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if err := s.st.DeleteHandout(r.Context(), id); err != nil {
+	// Ein Handout kann an einen Patienten gebunden sein und ist dann Teil der Akte.
+	owner, err := s.st.HandoutOwner(r.Context(), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if owner > 0 && s.retentionBlocked(w, r, owner, "Das Handout") {
+		return
+	}
+	if err := s.st.DeleteHandoutAudited(r.Context(), id,
+		s.auditEntry(r, "delete", "handout", id, owner, "Handout gelöscht")); err != nil {
 		s.fail(w, r, err)
 		return
 	}

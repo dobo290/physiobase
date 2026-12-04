@@ -38,7 +38,7 @@ Guiding principles for every decision:
       catalogue, with a status per requirement (*Verified*, *Implemented*,
       *Partial*, *Not met*, *Not tested*, *Not applicable*) and a code or test
       reference. Summary in `docs/security-assurance-report.md`. ZAP reports are now
-      stored with the scanned version and commit under `/root/security-reports/zap`.
+      stored with the scanned version and commit in `$REPORT_DIR` of `tests/run-zap.sh`.
       Result: 17 verified, 86 implemented, 49 partial, 14 not met, 20 not tested.~~
 - [x] ~~**Löschschutz für alle klinischen Daten** – Patienten, Befunde,
       Behandlungseinträge, Verordnungen und Dokumente werden vor dem Löschen gegen
@@ -715,5 +715,5 @@ After 1.0.0 the same table applies with the major digit in front: features bump
 6. Sync the GitHub wiki without targeting GitLab:
    `env WIKI_URL=https://github.com/dobo290/physiobase.wiki.git scripts/wiki-sync.sh`.
 7. Deploy only the published tag. On helios use
-   `/root/scripts/deploy-physio.sh vX.Y.Z`; verify the version and `healthz` on
+   the operator's deploy script; verify the version and `healthz` on
    both Live and Demo. Never build a deployment image locally.

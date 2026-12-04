@@ -21,7 +21,7 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | **Not tested** | Not assessed yet |
 | **Not applicable** | Justified as out of scope |
 
-**What "Verified" requires here:** a check that can be repeated – a ZAP baseline report for the scanned version (stored under `/root/security-reports/zap/` with version and commit in `*.meta.json`) or an automated test in the repository. Code inspection alone never yields "Verified".
+**What "Verified" requires here:** a check that can be repeated – a ZAP baseline report for the scanned version (stored by `tests/run-zap.sh` with version and commit in `*.meta.json`) or an automated test in the repository. Code inspection alone never yields "Verified".
 
 ## Summary
 
@@ -111,7 +111,7 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 
 | ID | L | Requirement | Status | Evidence / gap |
 |---|---|---|---|---|
-| V3.2.1 | 1 | security controls are in place to prevent browsers from rendering content or functionality in HTTP responses in an incorrect context (e.g., when an… | **Verified** | CSP with `default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`; no inline scripts; confirmed by ZAP baseline 0.26.4 (report in `/root/security-reports/zap/`) |
+| V3.2.1 | 1 | security controls are in place to prevent browsers from rendering content or functionality in HTTP responses in an incorrect context (e.g., when an… | **Verified** | CSP with `default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`; no inline scripts; confirmed by ZAP baseline 0.26.4 (report stored by `tests/run-zap.sh`) |
 | V3.2.2 | 1 | content intended to be displayed as text, rather than rendered as HTML, is handled using safe rendering functions (such as createTextNode or textCo… | **Implemented** | html/template escapes; markdown rendered without raw HTML |
 | V3.3.1 | 1 | cookies have the 'Secure' attribute set, and if the '\__Host-' prefix is not used for the cookie name, the '__Secure-' prefix must be used for the … | **Verified** | `Secure` set on all cookies when `PHYSIOBASE_BASE_URL` is https (checked on physiobase-test.gpl-nas.de); ZAP reports no missing Secure |
 | V3.3.2 | 2 | each cookie's 'SameSite' attribute value is set according to the purpose of the cookie, to limit exposure to user interface redress attacks and bro… | **Verified** | session cookie `SameSite=Strict`, UI cookies `SameSite=Lax` (`internal/web/auth.go`) |
@@ -119,7 +119,7 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | V3.3.4 | 2 | if the value of a cookie is not meant to be accessible to client-side scripts (such as a session token), the cookie must have the 'HttpOnly' attrib… | **Verified** | `HttpOnly` on session, admin step-up and preference cookies |
 | V3.4.1 | 1 | a Strict-Transport-Security header field is included on all responses to enforce an HTTP Strict Transport Security (HSTS) policy. A maximum age of … | **Verified** | `Strict-Transport-Security: max-age=31536000` when the base URL is https; confirmed externally |
 | V3.4.2 | 1 | the Cross-Origin Resource Sharing (CORS) Access-Control-Allow-Origin header field is a fixed value by the application, or if the Origin HTTP reques… | **Verified** | no CORS headers are emitted at all; ZAP reports no CORS finding |
-| V3.4.3 | 2 | HTTP responses include a Content-Security-Policy response header field which defines directives to ensure the browser only loads and executes trust… | **Verified** | CSP with `default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`; no inline scripts; confirmed by ZAP baseline 0.26.4 (report in `/root/security-reports/zap/`) |
+| V3.4.3 | 2 | HTTP responses include a Content-Security-Policy response header field which defines directives to ensure the browser only loads and executes trust… | **Verified** | CSP with `default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`; no inline scripts; confirmed by ZAP baseline 0.26.4 (report stored by `tests/run-zap.sh`) |
 | V3.4.4 | 2 | all HTTP responses contain an 'X-Content-Type-Options: nosniff' header field. This instructs browsers not to use content sniffing and MIME type gue… | **Verified** | `X-Content-Type-Options: nosniff` on every response |
 | V3.4.5 | 2 | the application sets a referrer policy to prevent leakage of technically sensitive data to third-party services via the 'Referer' HTTP request head… | **Verified** | `Referrer-Policy: same-origin` on every response |
 | V3.4.6 | 2 | the web application uses the frame-ancestors directive of the Content-Security-Policy header field for every HTTP response to ensure that it cannot… | **Verified** | `frame-ancestors 'none'` in the CSP |
@@ -306,8 +306,8 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 
 | ID | L | Requirement | Status | Evidence / gap |
 |---|---|---|---|---|
-| V12.1.1 | 1 | only the latest recommended versions of the TLS protocol are enabled, such as TLS 1.2 and TLS 1.3. The latest version of the TLS protocol must be t… | **Partial** | TLS is terminated by Caddy on pi5 (`/pods/caddy`), not by the application; the TLS version and cipher policy are Caddy defaults and were not audited here |
-| V12.1.2 | 2 | only recommended cipher suites are enabled, with the strongest cipher suites set as preferred. L3 applications must only support cipher suites whic… | **Partial** | TLS is terminated by Caddy on pi5 (`/pods/caddy`), not by the application; the TLS version and cipher policy are Caddy defaults and were not audited here |
+| V12.1.1 | 1 | only the latest recommended versions of the TLS protocol are enabled, such as TLS 1.2 and TLS 1.3. The latest version of the TLS protocol must be t… | **Partial** | TLS is terminated by the reverse proxy in front of the application, not by the application itself; its TLS version and cipher policy were not audited here |
+| V12.1.2 | 2 | only recommended cipher suites are enabled, with the strongest cipher suites set as preferred. L3 applications must only support cipher suites whic… | **Partial** | TLS is terminated by the reverse proxy in front of the application, not by the application itself; its TLS version and cipher policy were not audited here |
 | V12.1.3 | 2 | the application validates that mTLS client certificates are trusted before using the certificate identity for authentication or authorization. | **Not applicable** | no mTLS |
 | V12.2.1 | 1 | TLS is used for all connectivity between a client and external facing, HTTP-based services, and does not fall back to insecure or unencrypted commu… | **Verified** | public endpoints serve HTTPS with a Let's Encrypt certificate (checked on physiobase-test.gpl-nas.de, valid to 03.03.2027); HSTS active |
 | V12.2.2 | 1 | external facing services use publicly trusted TLS certificates. | **Verified** | public endpoints serve HTTPS with a Let's Encrypt certificate (checked on physiobase-test.gpl-nas.de, valid to 03.03.2027); HSTS active |
@@ -348,7 +348,7 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | V14.3.1 | 1 | authenticated data is cleared from client storage, such as the browser DOM, after the client or session is terminated. The 'Clear-Site-Data' HTTP r… | **Implemented** | logout clears the session cookie; nothing sensitive is kept in client storage |
 | V14.3.2 | 2 | the application sets sufficient anti-caching HTTP response header fields (i.e., Cache-Control: no-store) so that sensitive data is not cached in br… | **Partial** | documents, downloads and admin step-up set `no-store`; ordinary patient pages do **not** set anti-caching headers (open finding from the pre-audit) |
 | V14.3.3 | 2 | data stored in browser storage (such as localStorage, sessionStorage, IndexedDB, or cookies) does not contain sensitive data, with the exception of… | **Implemented** | browser storage holds only theme and sidebar preference (non-sensitive) |
-| V14.2.7 | 3 | sensitive information is subject to data retention classification, ensuring that outdated or unnecessary data is deleted automatically, on a define… | **Implemented** | retention is classified per patient record and enforced (`PHYSIOBASE_RETENTION_YEARS`, § 630f Abs. 3 BGB) |
+| V14.2.7 | 3 | sensitive information is subject to data retention classification, ensuring that outdated or unnecessary data is deleted automatically, on a define… | **Implemented** | retention is classified per patient record and enforced (`PHYSIOBASE_RETENTION_YEARS`, § 630f Abs. 3 BGB) for patients, assessments, treatment log, prescriptions, documents, summaries, **test results and patient-bound handouts**; scheduling data stays deletable by design |
 
 ### V15 – Secure Coding and Architecture
 
@@ -420,11 +420,13 @@ Ordered by how much it would move: the gaps that turn many *Implemented* into *V
 ## How to reproduce
 
 ```sh
-cd /nvme/container/physio-test && podman-compose up -d   # throw-away instance, port 9918
-cd /nas/Code/physiobase
-tests/run-e2e.sh      # 9 browser tests
-tests/run-zap.sh      # ZAP baseline, report + meta.json under /root/security-reports/zap
+# Throw-away instance (tmpfs, no real data, loopback only)
+cd tests/instance && cp .env.example .env && podman-compose up -d
+
+# From the repository root
 make check            # format, vet, lint, govulncheck, race tests
+tests/run-e2e.sh      # browser tests
+tests/run-zap.sh      # ZAP baseline; report + meta.json in $REPORT_DIR
 ```
 
 A status may only be raised when the corresponding check passes **for the version named at the top of this file**. Re-running the checks after a release means updating the version line and the statuses that depend on them.

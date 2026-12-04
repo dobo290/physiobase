@@ -232,11 +232,12 @@ func (s *Server) removePatientTest(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if err := s.st.DeleteTestRuns(r.Context(), pid, eid); err != nil {
-		s.fail(w, r, err)
+	// Testergebnisse sind Verlaufsmessungen und Teil der Patientenakte.
+	if s.retentionBlocked(w, r, pid, "Der Test") {
 		return
 	}
-	if err := s.st.UnlinkPatientTest(r.Context(), pid, eid); err != nil {
+	if err := s.st.DeletePatientTestAudited(r.Context(), pid, eid,
+		s.auditEntry(r, "delete", "patient_test", eid, pid, "Test samt Durchführungen entfernt")); err != nil {
 		s.fail(w, r, err)
 		return
 	}

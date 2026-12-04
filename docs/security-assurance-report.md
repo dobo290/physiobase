@@ -1,6 +1,6 @@
 # Security assurance report
 
-**Version:** 0.26.4 · **Date:** 04.12.2026 · **Commit:** see the release tag
+**Version:** 0.26.6 · **Date:** 04.12.2026 · **Commit:** see the release tag
 
 This report summarises the security posture of PhysioBase as of the stated version.
 It is derived from the per-requirement assessment in
@@ -57,23 +57,35 @@ guard). Everything a code review can see but no test exercises stays *Implemente
 - **File handling** – extension allowlist, size limits, generated storage names,
   path checks, SVG script rejection.
 
-## The gaps that matter most
+## Prioritised next steps
 
-Ordered by effect on a level 2 claim, not by effort:
+Order agreed with the maintainer. P0 first, then P1; P2 items are deliberate
+follow-ups rather than prerequisites.
 
-1. **No per-case authorization (V8.2.2).** Every signed-in user can open every
-   patient record. For a practice with several therapists this is the largest
-   remaining gap for health data.
-2. **No inactivity timeout (V7.1.1, V7.3.1).** Sessions live 30 days absolute.
-3. **Patient pages carry no anti-caching headers (V14.2.2, V14.3.2).** Documents and
-   the admin step-up do; ordinary record pages do not.
-4. **Uploads are not scanned for malware (V5.4.3).**
-5. **No password blocklist or breach check (V6.1.2, V6.2.11, V6.2.12).**
-6. **MFA is opt-in, not mandatory (V6.3.3).**
-7. **No documented cryptographic policy or inventory (V11.1.1, V11.1.2).**
-8. **No SBOM (V15.1.2).**
-9. **No optimistic locking (V2.3.4).** Concurrent edits overwrite silently.
-10. **Early deletion needs one admin, not two (V2.3.5).**
+| Prio | Measure | Area | ASVS |
+|---|---|---|---|
+| ~~P0~~ | ~~Complete retention protection for clinical data~~ – done in 0.26.6 | Data integrity | V14.2.7 |
+| **P1** | Per-patient access rights | Data protection | V8.2.2, V8.2.3 |
+| **P1** | Cache protection for patient records | Data protection | V14.2.2, V14.3.2 |
+| **P1** | Inactivity timeout | Session security | V7.1.1, V7.3.1 |
+| **P1** | Mandatory MFA for production installations | Authentication | V6.3.3 |
+| **P1** | Authenticated ZAP scans | Security testing | V15.1.1 |
+| **P1** | Optimistic locking | Data integrity | V2.3.4 |
+| **P1** | Practical backup and restore drill | Operational safety | — |
+| **P1** | Reliable mapping of evidence to the release | Transparency | V16.1.1 |
+| **P2** | SBOM | Supply chain | V15.1.2 |
+| **P2** | Cryptographic inventory | Documentation | V11.1.1, V11.1.2 |
+| **P2** | Password blocklist | Authentication | V6.1.2, V6.2.11, V6.2.12 |
+
+**P0 closed in 0.26.6.** The retention guard covers patients, assessments,
+treatment-log entries, prescriptions, documents, summaries, **test results** and
+**patient-bound handouts** – the last two were the gap named in the 0.26.5 report and
+are now blocked by the same check, with a test for each.
+
+Deletion of appointments, calendar notes, blocked times, knowledge entries and media
+stays deliberately unguarded: those are scheduling data or knowledge-base content,
+not treatment documentation. Completed appointments cannot be deleted at all, only
+cancelled. That distinction is intentional and documented, not an oversight.
 
 ## Threats this assessment does not cover
 
@@ -92,14 +104,17 @@ Ordered by effect on a level 2 claim, not by effort:
 |---|---|
 | Per-requirement assessment | [`asvs-matrix.md`](asvs-matrix.md) |
 | ASVS 5.0.0 catalogue + checksum | [`asvs/`](asvs/) |
-| ZAP baseline report (HTML, JSON, meta) | `/root/security-reports/zap/`, named with version and commit |
+| ZAP baseline report (HTML, JSON, meta) | `$REPORT_DIR` of `tests/run-zap.sh`, named with version and commit |
 | Browser end-to-end tests | `tests/e2e/`, runner `tests/run-e2e.sh` |
 | Static checks | `make check` (gofumpt, vet, golangci-lint, govulncheck, race tests) |
 | CI scans | Forge pipeline: tests, fuzzing, Trivy image scan; GitHub: CodeQL |
 
 ```sh
-cd /nvme/container/physio-test && podman-compose up -d   # throw-away instance
-cd /nas/Code/physiobase
+# Throw-away instance (tmpfs, no real data, loopback only)
+cd tests/instance && cp .env.example .env    # set PHYSIOBASE_PASSWORD_HASH
+podman-compose up -d
+
+# From the repository root
 make check
 tests/run-e2e.sh
 tests/run-zap.sh

@@ -97,3 +97,30 @@ func TestRetentionCoversAllClinicalData(t *testing.T) {
 		t.Error("Sperrseite für Behandlungseintrag fehlt")
 	}
 }
+
+// TestRetentionCoversTestsAndHandouts prüft die P0-Lücke aus dem Assurance
+// Report: Testergebnisse und patientengebundene Handouts sind Teil der
+// Patientenakte und müssen vor dem Löschen gegen die Aufbewahrungsfrist geprüft
+// werden.
+func TestRetentionCoversTestsAndHandouts(t *testing.T) {
+	ts, client := newServerCfg(t, func(c *config.Config) { c.RetentionYears = 10 })
+	login(t, client, ts.URL)
+	post(client, ts.URL+"/patienten", url.Values{"name": {"Aktenschutz"}})
+	past := time.Now().AddDate(-1, 0, 0).Format("2006-01-02")
+	r := doPost(t, client, ts.URL+"/patient/1/verlauf", url.Values{"date": {past}, "note": {"KG"}})
+	r.Body.Close()
+
+	// Ein Test am Patienten (Eintrag 1 ist ein mitgelieferter Test).
+	link := doPost(t, client, ts.URL+"/patient/1/test/1", url.Values{})
+	link.Body.Close()
+
+	// Testergebnisse entfernen: muss an der Aufbewahrungsfrist scheitern.
+	del := doPost(t, client, ts.URL+"/patient/1/test/1/entfernen", url.Values{})
+	bodyText := readBody(del)
+	if del.StatusCode != http.StatusConflict {
+		t.Errorf("Testergebnisse wurden trotz Frist gelöscht: Status %d", del.StatusCode)
+	}
+	if !strings.Contains(bodyText, "630f") {
+		t.Error("Sperrseite für Testergebnisse fehlt")
+	}
+}

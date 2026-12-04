@@ -5,10 +5,11 @@
 # Für aktive Angriffe den Aufruf auf "full" stellen – aber nur, wenn die Instanz
 # NICHT öffentlich erreichbar ist.
 #
-# Aufruf: /nas/Code/physiobase/tests/run-zap.sh [full]
+# Aufruf: tests/run-zap.sh [full]
 #
-# Die Berichte landen dauerhaft unter /root/security-reports/zap (nicht in /tmp:
-# dort wären sie nach einem Neustart weg und als Nachweis wertlos). Zu jedem Lauf
+# Die Berichte landen dauerhaft im Verzeichnis $REPORT_DIR (Standard:
+# ~/physiobase-security-reports/zap). Nicht in /tmp: dort wären sie nach einem
+# Neustart weg und als Nachweis wertlos. Zu jedem Lauf
 # wird eine meta.json geschrieben, die die gescannte App-Version und den
 # Git-Commit festhält – ohne diese Angaben ist ein Bericht später nicht mehr
 # eindeutig zuzuordnen.
@@ -18,8 +19,9 @@ MODE="baseline"
 [ "${1:-}" = "full" ] && MODE="full"
 
 if ! curl -sf -m 5 "$BASE/healthz" >/dev/null; then
-  echo "Testinstanz antwortet nicht auf $BASE — zuerst starten:" >&2
-  echo "  cd /nvme/container/physio-test && podman-compose up -d" >&2
+  echo "Testinstanz antwortet nicht auf $BASE — zuerst starten (siehe tests/instance/):" >&2
+  echo "  cd tests/instance && cp .env.example .env  # Hash eintragen" >&2
+  echo "  podman-compose up -d" >&2
   exit 1
 fi
 
@@ -29,7 +31,7 @@ APP_VERSION=${APP_VERSION:-unbekannt}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 COMMIT=$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo unbekannt)
 
-REPORT_DIR="${REPORT_DIR:-/root/security-reports/zap}"
+REPORT_DIR="${REPORT_DIR:-$HOME/physiobase-security-reports/zap}"
 install -d -m 0777 "$REPORT_DIR"
 STAMP="$(date +%Y%m%d-%H%M%S)-v$APP_VERSION"
 BASE_NAME="zap-$MODE-$STAMP"

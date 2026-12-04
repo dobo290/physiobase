@@ -70,3 +70,42 @@ func TestAuditLogIsAppendOnly(t *testing.T) {
 		t.Errorf("Patientenfilter falsch: %d Einträge", len(filtered))
 	}
 }
+
+// TestAuditedDeletionsAreTransactional prüft, dass Löschung und Protokolleintrag
+// gemeinsam geschrieben werden – auch für Testergebnisse und Handouts.
+func TestAuditedDeletionsAreTransactional(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	pid, err := s.CreatePatient(ctx, Patient{Name: "Auditlöschung"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Testeintrag anlegen und verknüpfen.
+	eid, err := s.CreateEntry(ctx, Entry{Kind: "test", Title: "Audit-Test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.LinkPatientTest(ctx, pid, eid); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.DeletePatientTestAudited(ctx, pid, eid,
+		AuditEntry{Username: "admin", Action: "delete", Entity: "patient_test", EntityID: eid, PatientID: pid}); err != nil {
+		t.Fatalf("test löschen: %v", err)
+	}
+	entries, err := s.AuditLog(ctx, pid, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Entity != "patient_test" {
+		t.Errorf("Protokolleintrag fehlt: %+v", entries)
+	}
+	// Zweiter Versuch muss scheitern und darf keinen zweiten Eintrag schreiben.
+	if err := s.DeletePatientTestAudited(ctx, pid, eid,
+		AuditEntry{Username: "admin", Action: "delete", Entity: "patient_test", EntityID: eid, PatientID: pid}); err == nil {
+		t.Error("zweites Löschen hätte fehlschlagen müssen")
+	}
+	if entries, _ := s.AuditLog(ctx, pid, 10); len(entries) != 1 {
+		t.Errorf("fehlgeschlagene Löschung hat protokolliert: %d Einträge", len(entries))
+	}
+}
