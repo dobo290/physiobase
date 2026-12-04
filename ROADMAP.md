@@ -1,6 +1,6 @@
 # Roadmap
 
-**Last updated:** 02.12.2026
+**Last updated:** 04.12.2026
 
 **Legend:** `[x]` done · `[ ]` planned · 🚧 currently in progress ·
 *(next)* = coming in the next releases · *(mid term)* · *(long term)*
@@ -69,6 +69,17 @@ Guiding principles for every decision:
 
 ## Prescriptions, billing and invoices
 
+- [ ] **GKV tariff updates with admin approval** - check official GKV sources
+      for new Heilmittel price lists and notify admins when a new version is
+      available. Show the source, effective date and changed rates before the
+      admin selects **Apply GKV tariff update**. That button imports and
+      activates the version for eligible new prescriptions under the published
+      effective-date rules. Keep price lists versioned and stored locally.
+      Existing prescriptions keep their original tariff snapshots and amounts;
+      never recalculate or overwrite them as part of an update. Keep tariff
+      detection and notification separate from activation. Cover the GKV
+      copayment rules separately from the price list, with their own effective
+      dates and the same protection for saved amounts.
 - [ ] **Prescription and tariff follow-ups** - supplementary GKV positions and
       private rates remain manual until a dependable update workflow exists.
       Per-measure quantities must be settled before billing. Automatic invoice
@@ -204,6 +215,13 @@ Guiding principles for every decision:
 
 ## Practice workflow
 
+- [ ] **In-app notification centre** - add a bell button to the top bar with
+      an unread indicator and a dropdown. Use it for general app notifications,
+      starting with new GKV tariffs for admins. Selecting a tariff notice
+      opens the update preview in the admin area; it does not apply the update.
+      Offer optional browser notifications per user and browser, with explicit
+      permission and no patient data in the browser notification. The in-app
+      list works even without browser permission or a hosted push service.
 - [ ] **Merge duplicate patients** *(mid term)*
       - Imports and typos create duplicates; merging today means moving assessments,
         sessions, documents, tests and appointments by hand.
