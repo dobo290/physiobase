@@ -33,7 +33,20 @@ own requirements. The current user interface is in German.
 > authoritative clinical record for real patients.
 
 Consult [compliance](docs/compliance.md), [hosting](docs/hosting.md) and
-[clinical content](docs/clinical-content.md) for the current limitations.
+[clinical content and review status](#clinical-content-and-review-status) for the current limitations.
+
+## Transparency on AI-assisted development
+
+The Go implementation, tests, documentation and the initial clinical content were
+written with **AI coding assistance** (Claude by Anthropic, through the pi coding
+agent). The earlier HTML/JavaScript application was written **entirely without AI**
+and used in practice for over two years.
+
+The **maintainer** is a state-certified masseur and physiotherapist. They chose the
+features, set the clinical direction and are responsible for the content.
+
+> **AI-generated code and clinical content need review.** The application uses no
+> generative AI at runtime, for clinical decisions or for patient data.
 
 ## Try PhysioBase
 
@@ -45,9 +58,35 @@ Consult [compliance](docs/compliance.md), [hosting](docs/hosting.md) and
 - **[Local installation](docs/installation.md)** — published container image or
   build from source.
 
-![Pulls](https://feedback.gpl-nas.de/pulls.svg)
+## Quick start
+
+For a local evaluation with **fictional data**, pull the published image:
+
+```sh
+podman pull forge.gpl-nas.de/physiobase:latest
+```
+
+See [installation](docs/installation.md) for initialization, password setup and
+startup commands. For hosting and network security, follow [hosting](docs/hosting.md).
 
 ![Knowledge base](docs/preview-wissen.png)
+
+## Architecture
+
+**Go** standard library throughout — `net/http` router, `html/template`, no web
+framework. **SQLite** via [modernc.org/sqlite](https://modernc.org/sqlite) (pure Go,
+no cgo) with FTS5 for search. **goldmark** renders Markdown with raw HTML disabled.
+**bcrypt** from `golang.org/x/crypto` for passwords. **Pico CSS** is vendored; there
+is no frontend build step and no bundler.
+
+The assessment form is defined **once, as data**, in
+[`internal/befund/schema.go`](internal/befund/schema.go). Input form, print view,
+comparison and import are all generated from it — a new field added there appears
+everywhere at once.
+
+The planned declarative template format, versioned schema storage, standalone
+assessment mode and community registry are described in the [roadmap](ROADMAP.md).
+They are **not yet implemented**.
 
 ## Current functionality
 
@@ -80,61 +119,73 @@ Further development includes **statutory health insurance billing** in Germany a
 completed capabilities. See the [roadmap](ROADMAP.md) for progress and outstanding
 requirements.
 
-## Documentation
+## Clinical content and review status
 
-| Topic | Document |
+PhysioBase supports **evidence-based practice**; it does not determine diagnoses or
+treatments. Clinical content and assessment forms are **drafts** unless their review
+status is documented. Clinical expertise, scientific evidence and the individual
+patient's preferences and circumstances remain essential.
+
+The initial clinical content was drafted with **AI assistance** from general
+physiotherapy knowledge, not systematically derived from a specific guideline or
+textbook (see [AI-assisted development](#transparency-on-ai-assisted-development)).
+
+**Inclusion is not validation.** The [feature reference](docs/features.md) lists the
+included instruments. Whether the specific implementation, translated wording,
+scoring, cut-offs or distribution rights have been verified is a **separate
+question** – check the original publication, current evidence, intended population
+and any licensing or training requirement before use. Instruments that need
+permission or registration must be cleared independently; do not redistribute
+protected forms.
+
+For each instrument, this record should be filled in as it is reviewed:
+
+| Field | Purpose |
 | --- | --- |
-| Current features | [Feature reference](docs/features.md) |
-| Project plans and priorities | [Roadmap](ROADMAP.md) |
-| Personal motivation | [MOTIVATION.md](MOTIVATION.md) |
-| Philosophical background and naming | [docs/naming-and-philosophy.md](docs/naming-and-philosophy.md) |
-| Installation | [Installation and commands](docs/installation.md) |
-| Environment variables | [Configuration](docs/configuration.md) |
-| Technical architecture | [Architecture](docs/architecture.md) |
-| Hosting and operation | [Hosting](docs/hosting.md) |
-| Security safeguards | [Security and deployment](docs/security.md) |
-| Security assurance | [Assurance report](docs/security-assurance-report.md) · [ASVS matrix](docs/asvs-matrix.md) |
-| Data and recovery | [Data and backups](docs/backups.md) |
-| Regulatory requirements and gaps | [Compliance](docs/compliance.md) |
-| Clinical sources and review | [Clinical content](docs/clinical-content.md) |
-| AI-assisted development | [Transparency on AI use](#transparency-on-ai-assisted-development) |
-| Development and tests | [Development](docs/development.md) |
-| Contributing | [Contribution guidelines](CONTRIBUTING.md) |
-| Reporting vulnerabilities | [Security policy](SECURITY.md) |
+| **Source and version** | Original publication, guideline, DOI or stable URL |
+| **Intended population** | Population and setting in which it was studied |
+| **Measurement properties** | Validity, reliability and responsiveness evidence |
+| **Scoring and interpretation** | Verified rules, limitations, applicable cut-offs |
+| **Rights** | Reproduction, translation and redistribution conditions |
+| **Review** | Reviewer, date, status, open questions |
 
-## Quick start
+This is a **proposed process, not a completed inventory**. Community templates should
+separate validated instruments from locally authored forms and carry their sources
+and versions. See the [roadmap](ROADMAP.md).
 
-For a local evaluation with **fictional data**, pull the published image:
+## Further documentation
 
-```sh
-podman pull forge.gpl-nas.de/physiobase:latest
-```
+Everything beyond this page, grouped by purpose:
 
-See [installation](docs/installation.md) for initialization, password setup and
-startup commands. For hosting and network security, follow [hosting](docs/hosting.md).
+| Purpose | Documents |
+| --- | --- |
+| **Project** | [Feature reference](docs/features.md) · [Roadmap](ROADMAP.md) · [Motivation](MOTIVATION.md) · [Naming and philosophy](docs/naming-and-philosophy.md) |
+| **Operation** | [Installation](docs/installation.md) · [Configuration](docs/configuration.md) · [Hosting](docs/hosting.md) · [Data and backups](docs/backups.md) |
+| **Security** | [Security and deployment](docs/security.md) · [Assurance report](docs/security-assurance-report.md) · [ASVS matrix](docs/asvs-matrix.md) · [Security policy](SECURITY.md) |
+| **Compliance** | [Regulatory requirements and gaps](docs/compliance.md) |
+| **Development** | [Development and tests](docs/development.md) |
 
-## Transparency on AI-assisted development
+## Contributing
 
-This project was written with **AI coding assistance**: Claude by Anthropic, a
-large language model, working through the pi coding agent. The model wrote most
-of the code, the tests and this README, and drafted the initial clinical content.
+Contributions and **constructive criticism are welcome** — from healthcare
+professionals, developers and anyone interested. You do **not** need to share the
+maintainer's personal philosophical interests to take part.
 
-The **maintainer** is a state-certified masseur and physiotherapist trained in
-Germany. They chose the features, set the clinical direction (for example an
-ICF-oriented evidence-based assessment with red/yellow-flag screening and outcome
-measures) and are responsible for the clinical content.
+- **Ideas and usability problems** → [GitHub issues](https://github.com/dobo290/physiobase/issues)
+  or the [public feedback form](https://feedback.gpl-nas.de/feedback).
+- **Never submit identifiable patient data**, credentials or other sensitive material
+  in issues, screenshots, logs or pull requests. Use fictional data.
+- **Security vulnerabilities** → privately, as described in [SECURITY.md](SECURITY.md).
+- **Code changes** → read [development](docs/development.md), run the tests, explain
+  the change and its limitations.
+- **Clinical content** → supply sources, review status and redistribution rights, and
+  keep evidence separate from personal experience or AI-generated drafts (see
+  [clinical content and review status](#clinical-content-and-review-status)).
+- **Licence** → contributions are published under [AGPL-3.0-only](LICENSE.md), subject
+  to the licences of any third-party material.
 
-Before this Go rewrite the maintainer built and used the same tool for **more than
-two years** as a plain HTML/JavaScript application, written **entirely without AI
-assistance**. The conversion into this Go project — data model, server-rendered
-pages, migrations, tests and documentation — was done with AI support.
-
-> **AI-generated code and clinical content require review and validation.**
-> The application does **not** currently use generative AI for clinical
-> decision-making or normal patient data processing.
-
-See [clinical content](docs/clinical-content.md) and [compliance](docs/compliance.md)
-for the current limitations, review status and regulatory requirements.
+The maintainer reviews contributions against **clinical quality, accessibility,
+simplicity, privacy and maintainability**.
 
 ## License
 

@@ -3,7 +3,7 @@
 - **Knowledge base**: conditions, tests/assessments, exercises, treatment
   protocols and notes. Markdown content, tags, body regions, images, videos
   and PDFs, source references, and links between entries.
-- **Included assessment entries** (see [clinical content and review status](clinical-content.md) for limitations and licensing): Berg Balance Scale,
+- **Included assessment entries** (see [clinical content and review status](../README.md#clinical-content-and-review-status) for limitations and licensing): Berg Balance Scale,
   Mini-BESTest, Functional Ambulation Categories, Trunk Control Test, Timed Up and
   Go, 10 m walk test, 6-minute walk test, 30-second chair stand, five times sit to
   stand, 4-stage balance test, functional reach, SPPB and the Patient-Specific
