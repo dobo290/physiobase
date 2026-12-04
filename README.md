@@ -93,6 +93,7 @@ requirements.
 | Technical architecture | [Architecture](docs/architecture.md) |
 | Hosting and operation | [Hosting](docs/hosting.md) |
 | Security safeguards | [Security and deployment](docs/security.md) |
+| Security assurance | [Assurance report](docs/security-assurance-report.md) · [ASVS matrix](docs/asvs-matrix.md) |
 | Data and recovery | [Data and backups](docs/backups.md) |
 | Regulatory requirements and gaps | [Compliance](docs/compliance.md) |
 | Clinical sources and review | [Clinical content](docs/clinical-content.md) |

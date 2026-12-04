@@ -33,6 +33,13 @@ Guiding principles for every decision:
       timestamp and an optional reason. Revisions are listed on the assessment page
       and readable individually; `UPDATE` on them is rejected by a database trigger.
       § 630f Abs. 2 BGB.~~
+- [x] ~~**OWASP ASVS assessment matrix** – every level 1 and 2 requirement (253) plus
+      7 selected level 3 requirements assessed against the vendored ASVS 5.0.0
+      catalogue, with a status per requirement (*Verified*, *Implemented*,
+      *Partial*, *Not met*, *Not tested*, *Not applicable*) and a code or test
+      reference. Summary in `docs/security-assurance-report.md`. ZAP reports are now
+      stored with the scanned version and commit under `/root/security-reports/zap`.
+      Result: 17 verified, 86 implemented, 49 partial, 14 not met, 20 not tested.~~
 - [x] ~~**Löschschutz für alle klinischen Daten** – Patienten, Befunde,
       Behandlungseinträge, Verordnungen und Dokumente werden vor dem Löschen gegen
       die Aufbewahrungsfrist geprüft; Löschung und Protokolleintrag laufen in einer
