@@ -1,6 +1,6 @@
 # Roadmap
 
-**Last updated:** 04.12.2026
+**Last updated:** 05.12.2026
 
 **Legend:** `[x]` done · `[ ]` planned · 🚧 currently in progress ·
 *(next)* = coming in the next releases · *(mid term)* · *(long term)*
@@ -91,16 +91,21 @@ Guiding principles for every decision:
       - Detection stays separate and optional: a scheduled check may report that an
         official source has a newer version and place a notice in the notification
         centre - activation remains a manual admin action.
-      - A version applies only to prescriptions **whose date falls inside its
-        validity window**; older prescriptions keep their stored snapshots.
-      - Existing prescriptions and appointments keep their saved prices and
-        copayments. This snapshot behaviour exists since 0.24.0 and must **not** be
-        recalculated by an update.
+      - For GKV billing, select the tariff in force on **the date each service
+        is delivered**, not the date the prescription was issued. A prescription
+        that spans a tariff change can therefore contain sessions at both rates.
+      - A tariff import never rewrites existing prescriptions or appointments,
+        their saved estimates, prices or copayments, or historical billing records.
+        Preserve those snapshots; determine the applicable tariff for a newly
+        delivered service by its service date when it is recorded for billing.
       - Version, effective date, source URL and checksum are stored with each tariff
         version; see also *Contract documents and annexes, always current* for the
         surrounding documents.
-      - Copayment rules are versioned **separately** from the price list, with their
-        own effective dates and the same protection for saved amounts.
+      - Copayment rules are versioned **separately** from the price list. For the
+        fixed GKV copayment per prescription, use the date of the **first delivered
+        treatment**: the EUR 15 fee from 1 January 2027 also applies to a December
+        prescription if treatment starts in January. Preserve saved amounts; the
+        fixed fee is not reassessed at each subsequent session.
 - [ ] **Prescription and tariff follow-ups** - supplementary GKV positions and
       private rates are maintained by hand in the admin area described under *GKV
       tariff updates in the admin area*.
