@@ -40,11 +40,19 @@ Guiding principles for every decision:
       reference. Summary in `docs/security-assurance-report.md`. ZAP reports are now
       stored with the scanned version and commit in `$REPORT_DIR` of `tests/run-zap.sh`.
       Result: 17 verified, 86 implemented, 49 partial, 14 not met, 20 not tested.~~
-- [x] ~~**Löschschutz für alle klinischen Daten** – Patienten, Befunde,
-      Behandlungseinträge, Verordnungen und Dokumente werden vor dem Löschen gegen
-      die Aufbewahrungsfrist geprüft; Löschung und Protokolleintrag laufen in einer
-      Transaktion; die Ausnahme bei vorzeitiger Löschung prüft die Rolle
-      serverseitig.~~
+- [x] ~~**Retention guard for all clinical records** – deletion is refused before the
+      ten-year period (§ 630f Abs. 3 BGB) for patients, assessments, treatment-log
+      entries, prescriptions, documents, summaries, test results and patient-bound
+      handouts. The **deadline is derived from all eight of those sources**, so a
+      record holding only one of them still gets a deadline. The check runs **inside
+      the deletion transaction**, and a failed owner lookup aborts the request
+      instead of skipping the check. Deletion and audit entry share that transaction.
+      An admin can override with a mandatory, logged reason (Art. 17 Abs. 3 DSGVO).
+      Seven isolated tests cover one record type each; scheduling data and
+      knowledge-base content stay deletable by design (0.26.8).~~
+      - *Why this took three releases:* 0.26.6 added the check but left the deadline
+        derived from four sources only, so it had nothing to compare against for the
+        other four; an external review found that and 0.26.8 fixed it.
 - [ ] **Differenzierte Benutzerrechte** *(P1)* – roles beyond admin/user:
       read-only, editor, therapist per patient. Zugriff nach dem Minimalprinzip.
 - [x] ~~**Vollständiger Patientenexport** – `GET/POST /admin/patient/{id}/export`,
