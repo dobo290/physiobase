@@ -77,19 +77,33 @@ Guiding principles for every decision:
 
 ## Prescriptions, billing and invoices
 
-- [ ] **GKV tariff updates with admin approval** - check official GKV sources
-      for new Heilmittel price lists and notify admins when a new version is
-      available. Show the source, effective date and changed rates before the
-      admin selects **Apply GKV tariff update**. That button imports and
-      activates the version for eligible new prescriptions under the published
-      effective-date rules. Keep price lists versioned and stored locally.
-      Existing prescriptions keep their original tariff snapshots and amounts;
-      never recalculate or overwrite them as part of an update. Keep tariff
-      detection and notification separate from activation. Cover the GKV
-      copayment rules separately from the price list, with their own effective
-      dates and the same protection for saved amounts.
+- [ ] **GKV tariff updates in the admin area** - the admin sets new Heilmittel
+      prices **explicitly**. A section under Administration lists the stored tariff
+      versions and offers **Import and activate new prices**: the admin enters or
+      pastes the new rates (or imports the official list), confirms the effective
+      date and the new prices are applied. **Nothing is fetched and activated
+      automatically.**
+      - **Same place, same rules for everything the catalogue does not cover:**
+        supplementary positions (house visit, reports and similar) are entered by
+        hand as their own services with their own prices, and **private service
+        prices** are maintained there as well - a private rate list separate from
+        the GKV tariff, with its own validity dates.
+      - Detection stays separate and optional: a scheduled check may report that an
+        official source has a newer version and place a notice in the notification
+        centre - activation remains a manual admin action.
+      - A version applies only to prescriptions **whose date falls inside its
+        validity window**; older prescriptions keep their stored snapshots.
+      - Existing prescriptions and appointments keep their saved prices and
+        copayments. This snapshot behaviour exists since 0.24.0 and must **not** be
+        recalculated by an update.
+      - Version, effective date, source URL and checksum are stored with each tariff
+        version; see also *Contract documents and annexes, always current* for the
+        surrounding documents.
+      - Copayment rules are versioned **separately** from the price list, with their
+        own effective dates and the same protection for saved amounts.
 - [ ] **Prescription and tariff follow-ups** - supplementary GKV positions and
-      private rates remain manual until a dependable update workflow exists.
+      private rates are maintained by hand in the admin area described under *GKV
+      tariff updates in the admin area*.
       Per-measure quantities must be settled before billing. Automatic invoice
       generation remains a later feature. **Blankoverordnungen** are partially
       implemented (data model, UI, diagnostic measures); their billing rules and
@@ -129,6 +143,8 @@ Guiding principles for every decision:
       - The official PDF stays the authoritative document; the app keeps the
         version reference and its own short description, no re-publication of
         protected full texts.
+      - **Price lists and copayment rules** are handled by *GKV tariff updates in the
+        admin area*; this entry covers the documents around them.
 
 ## Clinical documentation
 
@@ -223,13 +239,16 @@ Guiding principles for every decision:
 
 ## Practice workflow
 
-- [ ] **In-app notification centre** - add a bell button to the top bar with
-      an unread indicator and a dropdown. Use it for general app notifications,
-      starting with new GKV tariffs for admins. Selecting a tariff notice
-      opens the update preview in the admin area; it does not apply the update.
-      Offer optional browser notifications per user and browser, with explicit
-      permission and no patient data in the browser notification. The in-app
-      list works even without browser permission or a hosted push service.
+- [ ] **Notification centre for every user** - a bell in the top bar with an
+      unread indicator and a dropdown, available to **all signed-in users, not only
+      admins**. It carries general application notices: maintenance hints, new
+      features, and - for admins - a pointer to a pending GKV tariff update.
+      **Selecting a notice opens the related page; it never performs an action by
+      itself.** Notices are stored locally with a per-user read state. Optional
+      browser notifications per user and browser, with explicit permission,
+      delivered through the service worker **without a push provider** and never
+      containing patient data. The in-app list works without browser permission and
+      without any external service.
 - [ ] **Merge duplicate patients** *(mid term)*
       - Imports and typos create duplicates; merging today means moving assessments,
         sessions, documents, tests and appointments by hand.
