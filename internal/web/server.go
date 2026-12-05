@@ -487,16 +487,30 @@ func redirect(w http.ResponseWriter, r *http.Request, format string, args ...any
 	http.Redirect(w, r, target, http.StatusSeeOther) //nolint:gosec // G710: Ziel ist auf internen Pfad beschränkt, s. safeRedirectURL
 }
 
+// safeRedirectURL liefert ein Ziel, das garantiert ein relativer Pfad innerhalb
+// dieser Anwendung ist. Es wird aus den geprüften Bestandteilen NEU zusammengesetzt
+// – die Eingabe wird nie unverändert durchgereicht. Damit kann das Ergebnis keine
+// Autorität (Host) enthalten, auch nicht über // oder /\.
 func safeRedirectURL(target string) string {
 	if target == "" || len(target) > 8192 || strings.ContainsAny(target, "\r\n") {
 		return "/"
 	}
 	u, err := url.Parse(target)
-	if err != nil || u.IsAbs() || u.Host != "" || u.Opaque != "" ||
-		!strings.HasPrefix(target, "/") || strings.HasPrefix(target, "//") || strings.HasPrefix(target, "/\\") {
+	if err != nil || u.IsAbs() || u.Host != "" || u.Opaque != "" || u.User != nil {
 		return "/"
 	}
-	return target
+	p := u.Path
+	if !strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//") || strings.ContainsAny(p, "\\") {
+		return "/"
+	}
+	out := &url.URL{Path: p}
+	if u.RawQuery != "" {
+		out.RawQuery = u.RawQuery
+	}
+	if u.Fragment != "" {
+		out.Fragment = u.Fragment
+	}
+	return out.String()
 }
 
 // urlPathEscape für Dateinamen in Content-Disposition (RFC 5987).

@@ -74,3 +74,22 @@ func TestRedirectRejectsExternalTarget(t *testing.T) {
 		t.Fatalf("redirect target = %q, want /", got)
 	}
 }
+
+// TestSafeRedirectReconstructsTarget belegt, dass das Ziel neu aufgebaut und die
+// Eingabe nicht durchgereicht wird: kodierte Schrägstriche und Backslashes dürfen
+// keine Autorität erzeugen, gültige Ziele bleiben aber erhalten.
+func TestSafeRedirectReconstructsTarget(t *testing.T) {
+	for _, tc := range []struct{ in, want string }{
+		{"/patient/4?tab=termine#termine", "/patient/4?tab=termine#termine"},
+		{"/rezept/1?fehler=Es%20gibt%20noch%20Termine", "/rezept/1?fehler=Es%20gibt%20noch%20Termine"},
+		{"/%2f%2fattacker.example/x", "/"}, // kodiert = Autorität -> verworfen
+		{"/%5c%5cattacker.example/x", "/"},
+		{"//attacker.example/x", "/"},
+		{"/\\attacker.example/x", "/"},
+		{"https://attacker.example/x", "/"},
+	} {
+		if got := safeRedirectURL(tc.in); got != tc.want {
+			t.Errorf("safeRedirectURL(%q) = %q, erwartet %q", tc.in, got, tc.want)
+		}
+	}
+}
