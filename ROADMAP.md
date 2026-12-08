@@ -153,69 +153,27 @@ Guiding principles for every decision:
 
 ## Clinical documentation
 
-- [ ] **Modular assessments: schema as data, templates from the community** *(long term)*
-      - Today the assessment form is Go code (`internal/befund/schema.go`): sections,
-        fields, tables and symbols are fixed in the binary, and form, print view and
-        comparison all derive from it. That makes the form reliable, but a practice
-        cannot change it and a second profession cannot use it.
-      - **The schema becomes data**: a declarative file (JSON, human-readable, diffable)
-        with sections, fields, tables, symbols, validation rules and print layout.
-        The built-in form is extracted into that format and shipped as the default
-        template, so nothing changes for existing practices; a new **template version
-        is pinned to every assessment**, so old findings keep rendering with the
-        schema they were filled in (same idea as the catalogue versions for ICD codes).
-      - **The assessment becomes runnable on its own**: one static executable per
-        platform (the existing Go binary with a `standalone`/`builder` mode, plus a
-        WASM build for the browser) that opens a template, records a finding offline
-        and exports JSON or PDF. Usable without PhysioBase - for a single assessment,
-        for teaching, or by a profession that does not run the full application.
-      - **Two ways to author a template**: the admin area in PhysioBase (sections and
-        fields arrange, reorder, preview, export) and the standalone builder, which
-        produces the identical file. No HTML, no code - templates are data, so a
-        template can never execute anything.
-      - **Template registry**: a table in the database plus an index repository that
-        lists installable templates. A template is a small package with a manifest
-        (id, name, version, profession, language, licence, author, minimum app
-        version) and the schema file. Install from URL, from a git repository or from
-        a file upload; list, pin, update and remove in the admin area; the practice's
-        choice of default template is per practice, optionally per patient.
-      - **Distribution paths, all three supported**: install it only into one's own
-        instance, publish it as its own repository, or publish it into the community
-        index so other practices and other professions find it. Licences are declared
-        per template (CC0, CC-BY, AGPL …) because clinical content is shared, not
+- [ ] **Remaining parts of the modular templates** *(mid term)*
+      - **Done in 0.27.0:** forms are data. `internal/form` loads and validates the
+        format `physiobase-form/1`; the admin area installs a form by uploading its
+        `manifest.json` and `schema.json` or from the folder URL of the community
+        repository, sets one form as the practice default and removes forms that no
+        assessment uses. Next to “+ Erstbefund” a searchable picker starts another
+        form, “Re-Befund” copies an assessment from the row above, and every
+        assessment records its form (`befunde.form_id`). The built-in form is seeded
+        from the binary; the demo also ships the occupational and speech therapy
+        examples. Deliberately **no version freezing** in the alpha: an update
+        replaces the stored JSON, and stored findings keep their keys.
+      - **Open:** an authoring mode in the admin area (arrange sections and fields,
+        preview, export) so a form can be built without Markdown; automatic refresh
+        from the repository index instead of one URL per form; a form per patient for
+        cases that need a different document; and version history if it ever turns
+        out to be needed.
+      - **Why it matters:** forms carry profession and language, so occupational
+        therapy, speech therapy, podiatry, nursing or a medical practice can use the
+        same engine with their own document. Licences are declared per form (CC BY-SA
+        4.0 in the community repository) because clinical content is shared, not
         sold.
-      - **Opens the project to other professions**: templates carry a profession and a
-        language, so occupational therapy, speech therapy, podiatry, nursing or a
-        medical practice can use the same engine with their own form - the reason this
-        replaces the "other therapy professions" wish rather than duplicating it.
-      - **Data model in SQLite** - three tables, no per-template tables and no
-        rewriting of patient data:
-        `befund_templates` (identity: id, name, profession, language, licence,
-        author), `befund_template_versions` (immutable rows: template_id, version,
-        schema JSON, manifest JSON, checksum, source, created_at, retired_at) and a
-        new column `befunde.template_version_id` with `ON DELETE RESTRICT`.
-        Rules that follow from it: a new or edited template is always a **new
-        version row** (nothing is overwritten); every assessment **pins the version**
-        it was filled in, so `befunde.data` stays untouched and the version only
-        decides labels, print layout and comparison; **deleting means setting
-        `retired_at`**, so it disappears from the pickers but stays resolvable for
-        old findings; and a hard delete is refused by the database itself as long as
-        a finding references that version (`RESTRICT`). A manual admin cleanup may
-        remove **unreferenced** versions only - never automatically, because of the
-        retention duties.
-      - **Default template**: one setting per practice, plus an optional
-        `patients.template_version_id` for patients who need a different form for
-        good. The community index is a git repository with a JSON catalogue and is
-        **not** part of the database: installing copies schema, checksum and source
-        URL into `befund_template_versions`, after which the instance works offline.
-        Size is negligible (50 templates x 5 versions x 20 KB ~ 5 MB next to a
-        multi-gigabyte patient database).
-      - **Migration**: schema keys stay stable, old assessments keep their pinned
-        version, and the comparison view compares only fields that exist in both
-        versions (showing the rest as "not part of that version"). Migration 12 adds
-        the two tables and the column, inserts the built-in schema as version 1 of
-        `physio-standard` and backfills every existing finding with it, so behaviour
-        does not change on upgrade.
 - [ ] **Report export** - medical report / summary as a clean PDF with practice
       logo and header *(next)*
 - [ ] **Handout templates** - save sets of exercises as a template and apply them
@@ -275,11 +233,6 @@ Guiding principles for every decision:
         navigation only shows what the role may open.
       - Useful for practices that let students, guests or a colleague maintain the
         knowledge base without exposing health data.
-- [ ] **Reception / assistant role** *(next)*
-      - Only `admin` and `user` exist. A front desk needs appointments and patient
-        master data but must not read assessments: its own role with a narrow set of
-        allowed routes, enforced server-side and covered by the route matrix test
-        (the same mechanism as the knowledge base editor role).
 - [ ] **Public website for patients** *(mid term)*
       - One extra listener in the same binary and container
         (`PHYSIOBASE_SITE_PORT`, empty = off) serving a small, read-only site.
@@ -564,6 +517,19 @@ product and code-quality items.
 
 ## Done
 
+- [x] ~~**Modular assessment forms** – forms are data: validated packages in the
+      `physiobase-form/1` format, installed from the admin area by upload or https
+      folder, one practice default and a searchable picker per assessment;
+      “Re-Befund” copies an assessment from its row. Every assessment records its
+      form (migration 22), and the demo ships the occupational and speech therapy
+      examples from the community repository. No version freezing in the alpha
+      (0.27.0).~~
+- [x] ~~**Reception / assistant role** – third role next to admin and therapist.
+      Reception uses appointments, blocked times, notes, patient master data and its
+      own account; clinical content and `/admin` answer 404, enforced server-side in
+      one guard, and the navigation only shows what the role may open. Migration 21
+      rebuilds `users` for the new CHECK constraint; covered by `roles_test.go` and
+      `m21_test.go` (0.27.0).~~
 - [x] ~~**GKV and private prescription management** - multiple prescriptions per
       patient, prescription details and historical tariff snapshots, linked
       appointments with multiple measures, planned/completed unit tracking and early

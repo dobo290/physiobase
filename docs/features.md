@@ -23,14 +23,19 @@
   Several files per upload; phones and tablets can take the photo directly.
   Files are served to logged-in users, are not publicly cached, and are deleted
   together with the patient. Retention safeguards and finer access control remain open; see [compliance](compliance.md).
-- **Assessment form (Befund)**: ICF-oriented, designed to support evidence-based practice, including
-  red/yellow flag screening, NRS and pain mechanism, a body chart with symbol
-  stamps, ROM/strength/girth tables, special tests, PROMs and performance tests,
-  PSFS, differential diagnoses, and plan rationale. Specialty sections
-  (orthopaedics, neurology, internal medicine, gynaecology/obstetrics,
-  urology, paediatrics) open only when they contain data.
-- **Re-assessment and comparison**: start a new assessment as a copy of the
-  last one. Compare any two assessments; table rows are matched (for example
+- **Assessment forms (Befundbögen)**: the form is data, not code. The built-in
+  physiotherapy form is ICF-oriented and covers red/yellow flag screening, NRS and
+  pain mechanism, a body chart with symbol stamps, ROM/strength/girth tables,
+  special tests, PROMs and performance tests, PSFS, differential diagnoses and the
+  plan rationale; specialty sections (orthopaedics, neurology, internal medicine,
+  gynaecology/obstetrics, urology, paediatrics) open only when they contain data.
+  The admin area installs further forms from the two JSON files of a form or from
+  the folder URL of the community repository, sets one form as the practice default
+  and removes forms that no assessment uses. Next to “+ Erstbefund” a searchable
+  picker starts any other installed form; every assessment records the form it was
+  written with. The demo ships the occupational and speech therapy examples.
+- **Re-assessment and comparison**: “Re-Befund” on any row of the assessment list
+  copies that assessment into a new one (same form, same values). Compare any two assessments; table rows are matched (for example
   joint and movement) and numeric changes are shown as Δ, including
   Neutral-Null notation (`0-5-100` → `0-0-125` gives `-5 / +25`).
 - **Print view**: only filled fields, body chart with legend, optional
@@ -59,11 +64,14 @@
   week view and on the printout, and a timed appointment inside one is flagged
   as a conflict. **Calendar notes** hold reminders that belong to no patient
   and block nothing (“order the prescription”), optionally bound to a therapist.
-- **Users and passkeys**: several users with the roles admin and user. Sign in
+- **Users and passkeys**: several users with the roles admin, therapist and reception. Sign in
   with a password or a passkey (fingerprint, face or device PIN, no username
-  needed). New users get a one-time setup link (24 hours) and create their own
-  passkey or password on their own device. Deactivating a user, changing a
-  password or logging out ends that user's sessions on every device. The last
+  needed). Roles are admin, therapist (`user`) and reception: reception works
+  with appointments, blocked times, notes and patient master data, while clinical
+  content and the admin area answer 404. New users get a one-time setup link
+  (24 hours) and create their own passkey or password on their own device.
+  Deactivating a user, changing a password or logging out ends that user's
+  sessions on every device. The last
   active admin cannot be removed. Optionally each user adds a **second factor**:
   time-based one-time codes (TOTP, RFC 6238) from any authenticator app – set up
   with a QR code in the account page, with eight single-use recovery codes and an

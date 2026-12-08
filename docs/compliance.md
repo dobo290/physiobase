@@ -44,7 +44,7 @@ and must be assessed separately (including an Art. 28 agreement where applicable
 | Area | Implementation in PhysioBase |
 |---|---|
 | **Access control** | sign-in with password or passkey, optional per-user TOTP, signed session cookies verified against the database; `PHYSIOBASE_ADMIN_STRONG_AUTH=1` additionally requires recent TOTP/recovery-code or passkey confirmation for Admin accounts before application access (off by default; `/konto` remains available for setup) |
-| **Roles** | `admin` and `user`; admin routes under `/admin` return 404 for other users, rather than merely being hidden |
+| **Roles** | `admin`, `user` (therapist) and `reception`; admin routes and clinical content return 404 to roles that may not use them, rather than merely being hidden |
 | **Brute-force protection** | limited concurrent bcrypt checks, delay after a failed attempt |
 | **Transport** | runs behind an HTTPS proxy (Caddy), `Secure` cookies and HSTS when the base URL is `https://`, strict content security policy without inline scripts |
 | **Data location** | one SQLite file plus media/documents in the configured data directory; no vendor backend, telemetry or cloud API. With provider hosting, the host operator's access and contract are a separate practice responsibility |
