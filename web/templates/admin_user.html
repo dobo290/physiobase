@@ -19,7 +19,7 @@
   <form method="post" action="/admin/benutzer/{{$u.ID}}">
     <div class="grid">
       <label>Anzeigename <input name="display_name" value="{{$u.DisplayName}}"></label>
-      <label>Rolle <select name="role"><option value="user"{{if not $u.IsAdmin}} selected{{end}}>Benutzer</option><option value="admin"{{if $u.IsAdmin}} selected{{end}}>Admin</option></select></label>
+      <label>Rolle <select name="role"><option value="user"{{if eq $u.Role "user"}} selected{{end}}>Benutzer</option><option value="reception"{{if $u.IsReception}} selected{{end}}>Empfang/Assistenz</option><option value="admin"{{if $u.IsAdmin}} selected{{end}}>Admin</option></select></label>
     </div>
     <label>Behandler (für „nur meine Spalte“ im Kalender)
       <select name="therapist">

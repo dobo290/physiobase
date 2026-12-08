@@ -17,7 +17,7 @@
   {{end}}
 </header>
 
-<article id="befunde">
+{{if not .Me.IsReception}}<article id="befunde">
   <h3>Befunde</h3>
   {{if .Befunde}}
   <div class="tablewrap">
@@ -77,6 +77,7 @@
   {{else}}<p class="muted">Noch keine Verordnung erfasst.</p>{{end}}
   <a role="button" class="secondary" href="/patient/{{$p.ID}}/rezept/neu">+ GKV- oder Privatverordnung</a>
 </article>
+{{end}}
 
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 <article id="termine">
@@ -128,6 +129,7 @@
   </div>
 </article>
 
+{{if not .Me.IsReception}}
 {{if .QHist}}
 <article id="frageboegen">
   <h3>Fragebögen im Verlauf</h3>
@@ -282,6 +284,7 @@
   </form>
 </article>
 </div>
+{{end}}
 
 <details>
   <summary>Stammdaten bearbeiten</summary>

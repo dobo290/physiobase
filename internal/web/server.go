@@ -273,11 +273,11 @@ func (s *Server) Handler() http.Handler {
 			}
 			mux.ServeHTTP(w, r)
 		})
-		return s.securityHeaders(http.NewCrossOriginProtection().Handler(s.requireAuth(s.logRequests(handler))))
+		return s.securityHeaders(http.NewCrossOriginProtection().Handler(s.requireAuth(s.restrictReception(s.logRequests(handler)))))
 	}
 
 	// CrossOriginProtection (Go 1.25+) blockt fremde POSTs anhand von Sec-Fetch-Site/Origin – CSRF-Schutz ohne Tokens.
-	return s.securityHeaders(http.NewCrossOriginProtection().Handler(s.requireAuth(s.logRequests(mux))))
+	return s.securityHeaders(http.NewCrossOriginProtection().Handler(s.requireAuth(s.restrictReception(s.logRequests(mux)))))
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {

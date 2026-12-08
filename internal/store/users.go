@@ -30,6 +30,20 @@ type User struct {
 
 func (u User) IsAdmin() bool { return u.Role == "admin" }
 
+// IsReception: Empfang/Assistenz – Termine und Stammdaten, keine Befunde.
+func (u User) IsReception() bool { return u.Role == "reception" }
+
+// normaliseRole bildet unbekannte Rollen auf „user“ ab, damit ein alter
+// Formularwert keine Rolle erfindet.
+func normaliseRole(role string) string {
+	switch role {
+	case "admin", "reception":
+		return role
+	default:
+		return "user"
+	}
+}
+
 // Name für die Anzeige: Anzeigename, sonst Benutzername.
 func (u User) Name() string {
 	if u.DisplayName != "" {
@@ -110,9 +124,7 @@ func (s *Store) CreateUser(ctx context.Context, u User) (int64, error) {
 	if _, err := rand.Read(wid); err != nil {
 		return 0, err
 	}
-	if u.Role != "admin" {
-		u.Role = "user"
-	}
+	u.Role = normaliseRole(u.Role)
 	res, err := s.db.ExecContext(ctx, `INSERT INTO users (username, display_name, password_hash, role, active, webauthn_id)
 		VALUES (?, ?, ?, ?, 1, ?)`, strings.TrimSpace(u.Username), strings.TrimSpace(u.DisplayName), u.PasswordHash, u.Role, wid)
 	if err != nil {
@@ -138,9 +150,7 @@ func (s *Store) UpdateUser(ctx context.Context, id int64, displayName, role stri
 	if err != nil {
 		return err
 	}
-	if role != "admin" {
-		role = "user"
-	}
+	role = normaliseRole(role)
 	if old.IsAdmin() && old.Active && (role != "admin" || !active) {
 		n, err := s.activeAdminsExcept(ctx, id)
 		if err != nil {

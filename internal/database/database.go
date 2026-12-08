@@ -591,10 +591,37 @@ BEGIN
     SELECT RAISE(ABORT, 'befund_revisions ist unveränderlich');
 END;
 `},
+	{21, `
+-- Rolle „reception“ (Empfang/Assistenz): Termine und Stammdaten, keine Befunde.
+-- SQLite kann CHECK-Constraints nicht ändern, deshalb die Tabelle neu aufbauen
+-- (Verfahren: lang_altertable.html#otheralter, siehe fkOffMigrations).
+CREATE TABLE users_new (
+    id              INTEGER PRIMARY KEY,
+    username        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    display_name    TEXT NOT NULL DEFAULT '',
+    password_hash   TEXT NOT NULL DEFAULT '',
+    role            TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user', 'reception')),
+    active          INTEGER NOT NULL DEFAULT 1,
+    session_version INTEGER NOT NULL DEFAULT 1,
+    webauthn_id     BLOB NOT NULL,
+    created_at      INTEGER NOT NULL DEFAULT (unixepoch()),
+    last_login_at   INTEGER,
+    totp_secret     TEXT NOT NULL DEFAULT '',
+    totp_enabled    INTEGER NOT NULL DEFAULT 0,
+    therapist_id    INTEGER REFERENCES therapists(id) ON DELETE SET NULL
+);
+INSERT INTO users_new (id, username, display_name, password_hash, role, active, session_version,
+    webauthn_id, created_at, last_login_at, totp_secret, totp_enabled, therapist_id)
+SELECT id, username, display_name, password_hash, role, active, session_version,
+    webauthn_id, created_at, last_login_at, totp_secret, totp_enabled, therapist_id
+FROM users;
+DROP TABLE users;
+ALTER TABLE users_new RENAME TO users;
+`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.
-var fkOffMigrations = map[int]bool{18: true}
+var fkOffMigrations = map[int]bool{18: true, 21: true}
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY)`); err != nil {
