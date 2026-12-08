@@ -173,31 +173,24 @@ func TestDemoSeedsExampleForms(t *testing.T) {
 
 // TestFormSourceAllowed: nur https, nur freigegebene Hosts, keine Zugangsdaten
 // und kein abweichender Port (Schutz vor SSRF).
-func TestFormSourceAllowed(t *testing.T) {
+func TestFormSourceHost(t *testing.T) {
 	t.Parallel()
 	s := &Server{cfg: &config.Config{FormHosts: []string{"raw.githubusercontent.com", "forge.gpl-nas.de"}}}
 	cases := []struct {
-		url  string
-		want bool
+		host string
+		want string
 	}{
-		{"https://raw.githubusercontent.com/dobo290/therapy-docs/main/x", true},
-		{"https://RAW.GitHubUserContent.com./x", true},
-		{"https://forge.gpl-nas.de/therapy-docs/x", true},
-		{"http://raw.githubusercontent.com/x", false},
-		{"https://evil.example/x", false},
-		{"https://raw.githubusercontent.com.evil.example/x", false},
-		{"https://user:pass@raw.githubusercontent.com/x", false},
-		{"https://raw.githubusercontent.com:444/x", false},
-		{"https://raw.githubusercontent.com:443/x", true},
-		{"", false},
+		{"raw.githubusercontent.com", "raw.githubusercontent.com"},
+		{"RAW.GitHubUserContent.com.", "raw.githubusercontent.com"},
+		{"forge.gpl-nas.de", "forge.gpl-nas.de"},
+		{"evil.example", ""},
+		{"raw.githubusercontent.com.evil.example", ""},
+		{"", ""},
 	}
 	for _, tc := range cases {
-		u, err := url.Parse(tc.url)
-		if err != nil {
-			t.Fatalf("%q: %v", tc.url, err)
-		}
-		if got := s.formSourceAllowed(u); got != tc.want {
-			t.Errorf("formSourceAllowed(%q) = %v, want %v", tc.url, got, tc.want)
+		got, ok := s.formSourceHost(tc.host)
+		if got != tc.want || ok != (tc.want != "") {
+			t.Errorf("formSourceHost(%q) = %q, %v; want %q", tc.host, got, ok, tc.want)
 		}
 	}
 }

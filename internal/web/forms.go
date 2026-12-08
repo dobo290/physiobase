@@ -312,12 +312,20 @@ func (s *Server) formFromURL(w http.ResponseWriter, r *http.Request) {
 	if !limitForm(w, r) {
 		return
 	}
-	base, err := url.Parse(strings.TrimSpace(r.FormValue("url")))
-	if err != nil || !s.formSourceAllowed(base) {
+	parsed, err := url.Parse(strings.TrimSpace(r.FormValue("url")))
+	if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil ||
+		parsed.RawQuery != "" || parsed.Fragment != "" {
 		redirect(w, r, "/admin/formulare?fehler=%s", url.QueryEscape("Bitte eine https-Adresse eines erlaubten Hosts angeben ("+strings.Join(s.cfg.FormHosts, ", ")+")."))
 		return
 	}
-	base.Path = strings.TrimRight(base.Path, "/")
+	host, ok := s.formSourceHost(parsed.Hostname())
+	if !ok || (parsed.Port() != "" && parsed.Port() != "443") {
+		redirect(w, r, "/admin/formulare?fehler=%s", url.QueryEscape("Bitte eine https-Adresse eines erlaubten Hosts angeben ("+strings.Join(s.cfg.FormHosts, ", ")+")."))
+		return
+	}
+	// Die Adresse wird aus dem freigegebenen Host und dem Pfad neu gebaut: der
+	// Host stammt aus der Konfiguration, nicht aus der Anfrage.
+	base := &url.URL{Scheme: "https", Host: host, Path: strings.TrimRight(parsed.Path, "/")}
 	fetch := func(name string, limit int64) ([]byte, error) {
 		u := *base
 		u.Path += "/" + name
@@ -357,24 +365,17 @@ func (s *Server) formFromURL(w http.ResponseWriter, r *http.Request) {
 	redirect(w, r, "/admin/formulare?gespeichert=1#%s", url.PathEscape(rec.ID))
 }
 
-// formSourceAllowed prüft eine Download-Adresse: nur https, keine
-// Zugangsdaten in der URL, nur Port 443 und nur Hosts aus der Freigabeliste.
-// Das verhindert, dass ein Admin (oder eine gestohlene Admin-Sitzung) den Server
-// auf interne Adressen wie den Metadata-Endpunkt zeigen lässt.
-func (s *Server) formSourceAllowed(u *url.URL) bool {
-	if u == nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
-		return false
-	}
-	if port := u.Port(); port != "" && port != "443" {
-		return false
-	}
-	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+// formSourceHost liefert den freigegebenen Host in kanonischer Schreibweise.
+// Nur Hosts aus der Konfiguration dürfen geladen werden; damit lässt sich der
+// Server nicht auf interne Adressen wie einen Metadata-Endpunkt zeigen.
+func (s *Server) formSourceHost(name string) (string, bool) {
+	host := strings.ToLower(strings.TrimSuffix(name, "."))
 	for _, allowed := range s.cfg.FormHosts {
-		if host == strings.ToLower(strings.TrimSpace(allowed)) {
-			return true
+		if candidate := strings.ToLower(strings.TrimSpace(allowed)); host == candidate {
+			return candidate, true
 		}
 	}
-	return false
+	return "", false
 }
 
 func readUploaded(r *http.Request, field string, limit int64) ([]byte, error) {
