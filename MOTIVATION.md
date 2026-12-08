@@ -2,15 +2,16 @@
 
 ## How PhysioBase began
 
-PhysioBase started as a personal project. About two years before I began documenting the motivation behind it, I started digitizing physiotherapeutic assessments using HTML and JavaScript. I wanted to implement things that I had been missing in my everyday therapeutic work.
+PhysioBase started as a personal project. About two years before I began documenting the motivation behind it, I started digitizing my physiotherapeutic ICF based finding sheets to be able to add assessments in a practical manner, using HTML and JavaScript. I wanted to implement things that I had been missing in my everyday therapeutic work and to help myself in training to get through with my ADHD deficits I suffer from since my childhood.
 
-On the recommendation of a friend who works in software development, I eventually decided to rebuild the application in Go. Over time, the scope grew from clinical assessments towards a more comprehensive practice management system.
+On the recommendation of a friend who works in software development, I eventually decided to rebuild the application in Go, he already had different FOSS applications so i could get LLMs to imitate this kind of structure, which made the development of my application quite easy-going. 
+Over time, the scope grew from clinical assessments towards a more comprehensive practice management system, as this was something I wanted to have control over with the dream of leading my own practice within the next couple of years.
 
-My experiences with existing practice software influenced this development. However, the purpose of PhysioBase is not to criticize other products or claim that there is only one correct way to organize a practice. It is an attempt to implement my own ideas and priorities in software.
+My experiences in worklife with existing practice software influenced this development. However, the purpose of PhysioBase is not to criticize other products or claim that there is only one correct way to organize a practice. It is an attempt to implement my own ideas and priorities in software alone from my point of view and the critics I was able to catch from colleagues.
 
 ## Clinical motivation
 
-My primary interest is the quality of therapeutic care and the quality of life of patients.
+My primary interest is the quality of therapeutic care and the quality of life of patients by trying to increase a sense for guideline based therapy approaches and having a way to comprehend evidence in every day life a lot more comprehensible for practicians without training in this area, especially in Germany, which is missing on evidence based training on a structural level, due to its physiotherapy law from 1996, which wasn't adjusted since then.
 
 I want PhysioBase to support evidence-based practice by making clinical assessments, relevant scientific knowledge, treatment planning and outcome measures accessible within everyday workflows. Documentation should help therapists reflect on their clinical decisions, evaluate progress and adapt treatment to the individual needs of their patients.
 
