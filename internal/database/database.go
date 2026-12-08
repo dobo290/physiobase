@@ -690,6 +690,41 @@ ALTER TABLE prescriptions_new RENAME TO prescriptions;
 CREATE INDEX idx_prescriptions_patient ON prescriptions(patient_id, prescription_date DESC, id DESC);
 CREATE INDEX idx_prescriptions_status ON prescriptions(status, prescription_date);
 `},
+	{24, `
+-- Benachrichtigungszentrum: Hinweise der Praxis und eingesammelte RSS-Meldungen,
+-- mit Lesezustand je Benutzer.
+CREATE TABLE notifications (
+    id           INTEGER PRIMARY KEY,
+    kind         TEXT NOT NULL DEFAULT 'info',
+    title        TEXT NOT NULL,
+    body         TEXT NOT NULL DEFAULT '',
+    url          TEXT NOT NULL DEFAULT '',
+    source       TEXT NOT NULL DEFAULT '',
+    external_id  TEXT NOT NULL DEFAULT '',
+    feed_id      INTEGER REFERENCES notification_feeds(id) ON DELETE CASCADE,
+    published_at INTEGER,
+    created_at   INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE UNIQUE INDEX idx_notifications_feed_item ON notifications(feed_id, external_id) WHERE feed_id IS NOT NULL;
+CREATE INDEX idx_notifications_created ON notifications(created_at DESC);
+
+CREATE TABLE notification_feeds (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL,
+    url        TEXT NOT NULL UNIQUE,
+    active     INTEGER NOT NULL DEFAULT 1,
+    last_fetch INTEGER,
+    last_error TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL DEFAULT (unixepoch())
+);
+
+CREATE TABLE notification_reads (
+    notification_id INTEGER NOT NULL REFERENCES notifications(id) ON DELETE CASCADE,
+    user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    read_at         INTEGER NOT NULL DEFAULT (unixepoch()),
+    PRIMARY KEY (notification_id, user_id)
+);
+`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.

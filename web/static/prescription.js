@@ -1,5 +1,7 @@
 (() => {
-  const kind = document.querySelector("[data-prescription-kind]");
+  // Bei der freien Verordnung ist die Art ein verstecktes Feld; die Sichtbarkeit
+  // der GKV-/Privat-Felder hängt trotzdem am Wert.
+  const kind = document.querySelector("[data-prescription-kind]") || document.querySelector('input[name="kind"]');
   const blanko = document.querySelector("[data-blanko]");
   const list = document.querySelector("[data-measure-list]");
   const template = document.querySelector("[data-measure-template]");

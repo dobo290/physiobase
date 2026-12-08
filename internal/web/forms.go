@@ -64,6 +64,24 @@ func (s *Server) seedForms(ctx context.Context) error {
 				return err
 			}
 		}
+		// Eine Begrüßung im Benachrichtigungszentrum, damit die Glocke nicht leer ist.
+		if list, err := s.st.Notifications(ctx, 0, 1); err == nil && len(list) == 0 {
+			if _, err := s.st.CreateNotification(ctx, store.Notification{
+				Kind: "info", Title: "Willkommen in der Demo",
+				Body:   "Dies ist das Benachrichtigungszentrum. Hinweise öffnen die zugehörige Seite und lassen sich als gelesen markieren.",
+				Source: "Demo", Published: time.Now(),
+			}); err != nil {
+				return err
+			}
+		}
+		// Im Demo alle Berufsgruppen für Verordnungen anbieten.
+		ids := make([]string, 0, len(store.Professions))
+		for _, prof := range store.Professions {
+			ids = append(ids, prof.ID)
+		}
+		if err := s.st.SetSetting(ctx, prescriptionProfessionsKey, strings.Join(ids, ",")); err != nil {
+			return err
+		}
 	}
 
 	if def, err := s.st.FormDefaultID(ctx); err != nil {

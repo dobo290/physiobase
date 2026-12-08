@@ -1,0 +1,57 @@
+{{define "title"}}Hinweise{{end}}
+{{define "content"}}
+<nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li>Hinweise</li></ul></nav>
+<h2>Hinweise</h2>
+{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+<p class="muted">Hinweise erscheinen in der Glocke aller angemeldeten Benutzer. Ein Hinweis öffnet beim Anklicken nur die verlinkte Seite und führt keine Aktion aus.</p>
+
+<article>
+  <h3>Hinweis veröffentlichen</h3>
+  <form method="post" action="/admin/hinweise">
+    <div class="grid">
+      <label>Titel <input name="title" required maxlength="200"></label>
+      <label>Link (optional) <input name="url" placeholder="/hinweise oder https://…" inputmode="url"></label>
+    </div>
+    <label>Text (optional) <textarea name="body" rows="3"></textarea></label>
+    <button type="submit">Veröffentlichen</button>
+  </form>
+</article>
+
+<article>
+  <h3>Veröffentlichte Hinweise</h3>
+  {{if .Notifications}}<div class="tablewrap"><table class="list">
+    <thead><tr><th>Hinweis</th><th class="hide-sm">Quelle</th><th class="hide-sm">Datum</th><th></th></tr></thead>
+    <tbody>{{range .Notifications}}
+      <tr><td><strong>{{.Title}}</strong>{{with .URL}}<br><small class="muted">{{.}}</small>{{end}}</td>
+        <td class="hide-sm">{{.Source}}</td>
+        <td class="hide-sm">{{if .Published}}{{date .Published}}{{else}}{{date .Created}}{{end}}</td>
+        <td class="nowrap"><form method="post" action="/admin/hinweise/{{.ID}}/loeschen" class="inline"><button type="submit" class="link">Löschen</button></form></td></tr>
+    {{end}}</tbody>
+  </table></div>{{else}}<p class="muted">Noch keine Hinweise.</p>{{end}}
+</article>
+
+<article>
+  <h3>RSS-Quellen</h3>
+  <p class="muted">Die App ruft die Quellen alle sechs Stunden ab und legt neue Meldungen als Hinweise an. Nur öffentliche https-Adressen; keine internen Netze.</p>
+  {{if .Feeds}}<div class="tablewrap"><table class="list">
+    <thead><tr><th>Quelle</th><th class="hide-sm">Adresse</th><th class="hide-sm">Zuletzt abgerufen</th><th></th></tr></thead>
+    <tbody>{{range .Feeds}}
+      <tr><td><strong>{{.Name}}</strong>{{with .LastError}}<br><small class="error">{{.}}</small>{{end}}</td>
+        <td class="hide-sm"><small class="muted">{{.URL}}</small></td>
+        <td class="hide-sm">{{if .LastFetch.IsZero}}nie{{else}}{{date .LastFetch}}{{end}}</td>
+        <td class="nowrap">
+          <form method="post" action="/admin/hinweise/feeds/{{.ID}}/abrufen" class="inline"><button type="submit" class="link">Jetzt abrufen</button></form>
+          <form method="post" action="/admin/hinweise/feeds/{{.ID}}/loeschen" class="inline"><button type="submit" class="link">Entfernen</button></form>
+        </td></tr>
+    {{end}}</tbody>
+  </table></div>{{else}}<p class="muted">Noch keine Quellen abonniert.</p>{{end}}
+  <form method="post" action="/admin/hinweise/feeds">
+    <div class="grid">
+      <label>Name <input name="name" required placeholder="z. B. Cochrane" maxlength="100"></label>
+      <label>Feed-Adresse <input name="feed_url" required inputmode="url" placeholder="https://…/feed.xml"></label>
+    </div>
+    <button type="submit" class="secondary">Quelle hinzufügen</button>
+  </form>
+</article>
+{{end}}

@@ -1,0 +1,19 @@
+{{define "title"}}Hinweise{{end}}
+{{define "content"}}
+<nav aria-label="breadcrumb"><ul><li><a href="/patienten">Patienten</a></li><li>Hinweise</li></ul></nav>
+<h2>Hinweise</h2>
+<p class="muted">{{if .Unread}}{{.Unread}} ungelesen{{else}}Alles gelesen{{end}}. Hinweise öffnen die zugehörige Seite und ändern von sich aus nichts.</p>
+{{if .Unread}}<form method="post" action="/hinweise/gelesen" class="inline"><button type="submit" class="secondary">Alle als gelesen markieren</button></form>{{end}}
+{{if .Notifications}}
+<ul class="notice-list">{{range .Notifications}}
+  <li{{if not .Read}} class="unread"{{end}}>
+    <div>
+      <strong>{{if .URL}}<a href="{{.URL}}" data-notice="{{.ID}}"{{if and .URL (not (hasPrefix .URL "/"))}} target="_blank" rel="noopener noreferrer"{{end}}>{{.Title}}</a>{{else}}{{.Title}}{{end}}</strong>
+      <small class="muted">{{with .Source}}{{.}} · {{end}}{{if .Published}}{{date .Published}}{{else}}{{date .Created}}{{end}}</small>
+      {{with .Body}}<p>{{.}}</p>{{end}}
+    </div>
+    {{if not .Read}}<form method="post" action="/hinweise/{{.ID}}/gelesen"><button type="submit" class="link small-link">Als gelesen</button></form>{{end}}
+  </li>{{end}}
+</ul>
+{{else}}<p class="muted">Noch keine Hinweise.</p>{{end}}
+{{end}}

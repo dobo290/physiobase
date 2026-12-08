@@ -701,3 +701,46 @@ form .grid.checkgrid {
 .form-list li { margin: 0; }
 .form-list li[hidden] { display: none; }
 .form-list button.link { display: block; width: 100%; text-align: start; padding: 0.25rem 0.2rem; }
+
+/* Benachrichtigungszentrum: Glocke im Topbar mit Aufklappliste. */
+.notify { position: relative; }
+.notify > summary { list-style: none; cursor: pointer; position: relative; }
+.notify > summary::-webkit-details-marker { display: none; }
+.notify-badge {
+  position: absolute;
+  top: -0.15rem;
+  inset-inline-end: -0.15rem;
+  min-width: 1.1rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--pico-primary-background, #1f3b57);
+  color: var(--pico-primary-inverse, #fff);
+  font-size: 0.7rem;
+  line-height: 1.1rem;
+  text-align: center;
+}
+.notify-menu {
+  position: absolute;
+  z-index: 50;
+  inset-inline-end: 0;
+  margin-top: 0.4rem;
+  width: min(24rem, 92vw);
+  padding: 0.75rem;
+  border: 1px solid var(--pico-muted-border-color, #d0d7de);
+  border-radius: var(--pico-border-radius, 0.5rem);
+  background: var(--pico-card-background-color, #fff);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+.notify-head { display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
+.notify-list { list-style: none; margin: 0; padding: 0; max-height: 20rem; overflow: auto; }
+.notify-list li { margin: 0; padding: 0.35rem 0.2rem; border-top: 1px solid var(--pico-muted-border-color, #e5e7eb); }
+.notify-list li:first-child { border-top: 0; }
+.notify-list li.unread { background: color-mix(in srgb, var(--pico-primary-background, #1f3b57) 7%, transparent); }
+.notify-list a { display: block; }
+.notify-list small { display: block; color: var(--pico-muted-color, #6b7280); }
+.notice-list { list-style: none; margin: 0; padding: 0; }
+.notice-list li { display: flex; gap: 1rem; justify-content: space-between; align-items: flex-start; padding: 0.75rem 0; border-top: 1px solid var(--pico-muted-border-color, #e5e7eb); }
+.notice-list li:first-child { border-top: 0; }
+.notice-list li.unread { background: color-mix(in srgb, var(--pico-primary-background, #1f3b57) 6%, transparent); }
+.notice-list small { display: block; color: var(--pico-muted-color, #6b7280); }
+.notice-list p { margin: 0.35rem 0 0; }

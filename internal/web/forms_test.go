@@ -169,6 +169,15 @@ func TestDemoSeedsExampleForms(t *testing.T) {
 			t.Errorf("Demo-Bogen fehlt: %s", want)
 		}
 	}
+
+	// Die Demo bietet alle Verordnungsarten als Knopf an.
+	post(c, ts.URL+"/patienten", url.Values{"name": {"Demo Berufe"}})
+	_, patientPage := body(t, c, ts.URL+"/patient/1")
+	for _, want := range []string{"?profession=physiotherapy", "?profession=occupational-therapy", "?profession=speech-language-pathology", "kind=free"} {
+		if !strings.Contains(patientPage, want) {
+			t.Errorf("Demo-Knopf fehlt: %s", want)
+		}
+	}
 }
 
 // TestFormSourceAllowed: nur https, nur freigegebene Hosts, keine Zugangsdaten

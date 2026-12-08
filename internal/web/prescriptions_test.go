@@ -217,6 +217,7 @@ func TestPrescriptionProfessionsAndFreePrescription(t *testing.T) {
 	// Ergo in den Einstellungen freischalten.
 	if r, _ := post(client, ts.URL+"/admin/einstellungen", url.Values{
 		"prof.physiotherapy": {"1"}, "prof.occupational-therapy": {"1"},
+		"prof.speech-language-pathology": {"1"},
 	}); r.StatusCode != http.StatusSeeOther {
 		t.Fatalf("Einstellungen speichern: %d", r.StatusCode)
 	}
@@ -227,6 +228,16 @@ func TestPrescriptionProfessionsAndFreePrescription(t *testing.T) {
 	_, page = body(t, client, ts.URL+"/patient/1")
 	if !strings.Contains(page, `href="/patient/1/rezept/neu?profession=occupational-therapy"`) {
 		t.Fatal("Ergo-Knopf fehlt nach dem Freischalten")
+	}
+
+	// Kataloge je Berufsgruppe: Ergo und Logo ziehen Maßnahmen und Preise.
+	_, ergoForm := body(t, client, ts.URL+"/patient/1/rezept/neu?profession=occupational-therapy")
+	if !strings.Contains(ergoForm, "Motorisch-funktionelle Behandlung: Einzelbehandlung") || !strings.Contains(ergoForm, "59,27") {
+		t.Error("Ergo-Tarifkatalog fehlt im Formular")
+	}
+	_, logoForm := body(t, client, ts.URL+"/patient/1/rezept/neu?profession=speech-language-pathology")
+	if !strings.Contains(logoForm, "Einzel-Therapie, 45 Minuten") || !strings.Contains(logoForm, "76,06") {
+		t.Error("Logo-Tarifkatalog fehlt im Formular")
 	}
 
 	// Ergo-Verordnung anlegen.
@@ -259,8 +270,29 @@ func TestPrescriptionProfessionsAndFreePrescription(t *testing.T) {
 			t.Errorf("freie Verordnung zeigt GKV-Angaben: %s", unwanted)
 		}
 	}
-	if _, form := body(t, client, ts.URL+"/patient/1/rezept/neu?kind=free"); !strings.Contains(form, `name="kind" value="free"`) {
+	_, form := body(t, client, ts.URL+"/patient/1/rezept/neu?kind=free")
+	if !strings.Contains(form, `name="kind" value="free"`) {
 		t.Error("Formular für die freie Verordnung ist nicht auf die Art festgelegt")
+	}
+	// Kein Tarifkatalog, keine Preisfelder – Maßnahmen sind reiner Text.
+	for _, unwanted := range []string{"data-gkv-rate", "Wert je Einheit", "GKV-Zuzahlung", "Preisquelle"} {
+		if strings.Contains(form, unwanted) {
+			t.Errorf("freie Verordnung zeigt %q", unwanted)
+		}
+	}
+	if !strings.Contains(form, `name="blanko"`) {
+		t.Error("Blanko-Haken fehlt bei der freien Verordnung")
+	}
+
+	// Einheiten dürfen über Blanko offen bleiben.
+	if r, _ := post(client, ts.URL+"/patient/1/rezept", url.Values{
+		"kind": {"free"}, "profession": {"occupational-therapy"}, "prescription_date": {date},
+		"blanko": {"1"}, "prescribed_units": {"0"}, "measure_name": {"Beratung ohne Einheiten"},
+	}); r.StatusCode != http.StatusSeeOther || r.Header.Get("Location") != "/rezept/3" {
+		t.Fatalf("freie Verordnung mit Blanko: %d %q", r.StatusCode, r.Header.Get("Location"))
+	}
+	if _, blanko := body(t, client, ts.URL+"/rezept/3"); !strings.Contains(blanko, "Verordnet:") || !strings.Contains(blanko, "0 Einheiten") {
+		t.Error("Blanko-Verordnung ohne Einheiten nicht sichtbar")
 	}
 
 	// Unbekannte Berufsgruppe wird abgelehnt.

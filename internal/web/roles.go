@@ -18,7 +18,7 @@ func receptionAllowed(r *http.Request) bool {
 		return true
 	}
 	switch path {
-	case "/patienten", "/api/patienten", "/api/quick", "/konto", "/logout":
+	case "/patienten", "/api/patienten", "/api/quick", "/konto", "/logout", "/hinweise":
 		return true
 	}
 	for _, prefix := range []string{"/konto/", "/theme/", "/sidebar/"} {
@@ -31,6 +31,9 @@ func receptionAllowed(r *http.Request) bool {
 		strings.HasPrefix(path, "/termin/") || strings.HasPrefix(path, "/notiz/") ||
 		strings.HasPrefix(path, "/block/") {
 		return true
+	}
+	if strings.HasPrefix(path, "/hinweise/") {
+		return r.Method == http.MethodPost
 	}
 	if strings.HasPrefix(path, "/patient/") {
 		return receptionPatientPath(r.Method, strings.TrimPrefix(path, "/patient/"))

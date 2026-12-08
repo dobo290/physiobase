@@ -20,6 +20,7 @@
 <script src="/static/calendar.js?v={{.Version}}" defer></script>
 <script src="/static/quick.js?v={{.Version}}" defer></script>
 <script src="/static/forms.js?v={{.Version}}" defer></script>
+<script src="/static/notifications.js?v={{.Version}}" defer></script>
 <script src="/static/patients.js?v={{.Version}}" defer></script>
 {{if .Demo}}<script src="/static/demo.js?v={{.Version}}" defer></script>{{end}}
 </head>
@@ -30,7 +31,26 @@
 {{if not .Me.IsReception}}  <form method="get" action="/wissen" role="search" class="topbar-search">
     <input type="search" name="q" placeholder="Wissen durchsuchen …" aria-label="Wissen durchsuchen">
   </form>
-{{end}}  <form method="post" action="/theme/umschalten" class="theme-toggle-form">
+{{end}}  <details class="notify">
+    <summary class="icon-btn" title="Hinweise" aria-label="Hinweise">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 10-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.3 20a2 2 0 003.4 0"/></svg>
+      {{if .UnreadNotifications}}<span class="notify-badge">{{.UnreadNotifications}}</span>{{end}}
+    </summary>
+    <div class="notify-menu">
+      <p class="notify-head"><strong>Hinweise</strong><a href="/hinweise">Alle anzeigen</a></p>
+      {{if .Notifications}}
+      <ul class="notify-list">{{range .Notifications}}
+        <li{{if not .Read}} class="unread"{{end}}>
+          <a href="{{if .URL}}{{.URL}}{{else}}/hinweise{{end}}" data-notice="{{.ID}}"{{if and .URL (not (hasPrefix .URL "/"))}} target="_blank" rel="noopener noreferrer"{{end}}>
+            <strong>{{.Title}}</strong>
+            <small>{{with .Source}}{{.}} · {{end}}{{if .Published}}{{date .Published}}{{else}}{{date .Created}}{{end}}</small>
+          </a>
+        </li>{{end}}
+      </ul>
+      {{else}}<p class="muted">Keine Hinweise.</p>{{end}}
+    </div>
+  </details>
+  <form method="post" action="/theme/umschalten" class="theme-toggle-form">
     <input type="hidden" name="zurueck" value="{{.Path}}">
     <button type="submit" class="icon-btn" data-theme-toggle aria-label="Hell- oder Dunkelmodus" title="Hell-/Dunkelmodus umschalten">
       <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>

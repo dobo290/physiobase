@@ -23,6 +23,7 @@ import (
 
 	"forge.gpl-nas.de/physiobase/internal/config"
 	"forge.gpl-nas.de/physiobase/internal/database"
+	"forge.gpl-nas.de/physiobase/internal/feed"
 	"forge.gpl-nas.de/physiobase/internal/logsafe"
 	"forge.gpl-nas.de/physiobase/internal/store"
 	"forge.gpl-nas.de/physiobase/internal/web"
@@ -84,6 +85,7 @@ func run() error {
 	go database.RunBackups(ctx, db, cfg.BackupDir, cfg.BackupKeep, log)
 
 	st := store.New(db)
+	go feed.Run(ctx, st, log)
 	if n, err := st.NormalizeDobs(ctx, time.Now()); err != nil {
 		return fmt.Errorf("geburtsdaten normalisieren: %w", err)
 	} else if n > 0 {

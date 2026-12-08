@@ -80,7 +80,7 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 	s.wa = wa
 	for _, p := range []string{
 		"index", "entry", "edit", "handouts", "handout", "login", "login_2fa", "patients", "patient", "befund", "compare", "summary", "appointments", "appointment", "settings",
-		"admin", "admin_users", "admin_user", "admin_symbols", "admin_auth", "admin_patients", "admin_audit", "admin_forms", "retention_block", "befund_revision", "patient_export", "account", "setup", "patient_test", "test_history", "assessment_search",
+		"admin", "admin_users", "admin_user", "admin_symbols", "admin_auth", "admin_patients", "admin_audit", "admin_forms", "admin_notifications", "notifications", "retention_block", "befund_revision", "patient_export", "account", "setup", "patient_test", "test_history", "assessment_search",
 		"calendar", "dashboard", "block", "note", "prescription",
 	} {
 		t, err := template.New("").Funcs(funcs).ParseFS(physiobase.TemplatesFS, "web/templates/layout.html", "web/templates/partials.html", "web/templates/"+p+".html")
@@ -223,6 +223,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/einstellungen", s.adminOnly(s.saveSettings))
 	mux.HandleFunc("POST /admin/einstellungen/logo", s.adminOnly(s.uploadLogo))
 	mux.HandleFunc("POST /admin/einstellungen/logo/loeschen", s.adminOnly(s.deleteLogo))
+	mux.HandleFunc("GET /hinweise", s.notificationsPage)
+	mux.HandleFunc("POST /hinweise/gelesen", s.notificationsReadAll)
+	mux.HandleFunc("POST /hinweise/{id}/gelesen", s.notificationRead)
+	mux.HandleFunc("GET /admin/hinweise", s.adminOnly(s.adminNotificationsPage))
+	mux.HandleFunc("POST /admin/hinweise", s.adminOnly(s.adminNotificationCreate))
+	mux.HandleFunc("POST /admin/hinweise/{id}/loeschen", s.adminOnly(s.adminNotificationDelete))
+	mux.HandleFunc("POST /admin/hinweise/feeds", s.adminOnly(s.adminFeedCreate))
+	mux.HandleFunc("POST /admin/hinweise/feeds/{id}/loeschen", s.adminOnly(s.adminFeedDelete))
+	mux.HandleFunc("POST /admin/hinweise/feeds/{id}/abrufen", s.adminOnly(s.adminFeedRefresh))
 	mux.HandleFunc("GET /admin/formulare", s.adminOnly(s.formsPage))
 	mux.HandleFunc("POST /admin/formulare", s.adminOnly(s.formAction))
 	mux.HandleFunc("POST /admin/formulare/upload", s.adminOnly(s.formUpload))
@@ -446,6 +455,12 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, sta
 	data["Practice"] = s.practice()
 	if u, ok := currentUser(r); ok {
 		data["Me"] = u
+		if list, err := s.st.Notifications(r.Context(), u.ID, 8); err == nil {
+			data["Notifications"] = list
+		}
+		if n, err := s.st.UnreadNotifications(r.Context(), u.ID); err == nil {
+			data["UnreadNotifications"] = n
+		}
 	}
 	data["Version"] = version.Version
 	data["PasskeyLogin"] = s.wa != nil

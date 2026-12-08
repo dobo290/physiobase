@@ -42,15 +42,6 @@ func (s *Server) prescriptionProfessions(ctx context.Context) ([]store.Professio
 	return out, nil
 }
 
-// catalogFor liefert den Positionskatalog einer Berufsgruppe. Bisher gibt es ihn
-// nur für die Physiotherapie; andere Berufsgruppen tragen Maßnahmen manuell ein.
-func catalogFor(profession string) []gkvRate {
-	if profession == "physiotherapy" {
-		return gkvRates2026
-	}
-	return nil
-}
-
 func parseMoneyCents(raw string) (int64, error) {
 	s := strings.TrimSpace(strings.ReplaceAll(raw, "€", ""))
 	s = strings.ReplaceAll(s, " ", "")
@@ -102,9 +93,13 @@ func parseMeasures(r *http.Request, prefix, kind string) ([]store.PrescriptionMe
 			}
 			return strings.TrimSpace(values[i])
 		}
-		measureUnits, err := strconv.Atoi(get("units"))
-		if err != nil || measureUnits < 0 || measureUnits > 500 {
-			return nil, errors.New("ungen: Einheiten müssen zwischen 0 und 500 liegen")
+		measureUnits := 0
+		if raw := get("units"); raw != "" {
+			n, err := strconv.Atoi(raw)
+			if err != nil || n < 0 || n > 500 {
+				return nil, errors.New("einheiten müssen zwischen 0 und 500 liegen")
+			}
+			measureUnits = n
 		}
 		price, err := parseMoneyCents(get("price"))
 		if err != nil {
@@ -144,7 +139,9 @@ func prescriptionForm(r *http.Request) (store.Prescription, error) {
 	if _, err := time.Parse("2006-01-02", date); err != nil {
 		return store.Prescription{}, errors.New("bitte ein gültiges Verordnungsdatum angeben")
 	}
-	blanko := r.FormValue("blanko") == "1" && kind != "free"
+	// Die Blankoverordnung gibt es nur in der Physiotherapie; bei der freien
+	// Verordnung bleibt der Haken, um Einheiten offen zu lassen.
+	blanko := r.FormValue("blanko") == "1" && (kind == "free" || profession == "physiotherapy")
 	units, err := strconv.Atoi(formText(r, "prescribed_units"))
 	if kind == "free" {
 		if err != nil || units < 0 || units > 500 {
@@ -253,11 +250,11 @@ func (s *Server) newPrescriptionForm(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	catalog := catalogFor(rx.Profession)
+	cat := catalogFor(rx.Profession)
 	s.render(w, r, "prescription", http.StatusOK, map[string]any{
-		"P": p, "RX": rx, "New": true, "Previous": previous, "Catalog": catalog,
-		"BefundCatalog": gkvBefundRates2026, "Professions": professions,
-		"TariffSource": gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
+		"P": p, "RX": rx, "New": true, "Previous": previous, "Catalog": cat.Rates,
+		"BefundCatalog": cat.Diagnostics, "Professions": professions,
+		"TariffSource": cat.Source, "TariffURL": cat.URL, "TariffValidFrom": cat.ValidFrom,
 		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
 	})
 }
@@ -316,10 +313,11 @@ func (s *Server) showPrescription(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	cat := catalogFor(rx.Profession)
 	s.render(w, r, "prescription", http.StatusOK, map[string]any{
-		"P": p, "RX": rx, "New": false, "Previous": previous, "Catalog": catalogFor(rx.Profession),
-		"BefundCatalog": gkvBefundRates2026, "Professions": professions,
-		"TariffSource": gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
+		"P": p, "RX": rx, "New": false, "Previous": previous, "Catalog": cat.Rates,
+		"BefundCatalog": cat.Diagnostics, "Professions": professions,
+		"TariffSource": cat.Source, "TariffURL": cat.URL, "TariffValidFrom": cat.ValidFrom,
 		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
 	})
 }

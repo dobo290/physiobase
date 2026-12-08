@@ -101,10 +101,10 @@ Guiding principles for every decision:
       - Version, effective date, source URL and checksum are stored with each tariff
         version; see also *Contract documents and annexes, always current* for the
         surrounding documents.
-      - **Further professions:** the same tariff store holds the catalogues for
-        occupational therapy, speech therapy and others; a prescription picks its
-        catalogue by profession. Only the physiotherapy catalogue ships today, the
-        other professions enter their measures by hand until theirs follow.
+      - **Further professions:** a prescription picks its catalogue by profession.
+        Physiotherapy, occupational therapy and speech therapy ship catalogues since
+        0.27.3; the admin import for new versions covers them all, and further
+        professions can follow with their own lists.
       - Copayment rules are versioned **separately** from the price list. For the
         fixed GKV copayment per prescription, use the date of the **first delivered
         treatment**: the EUR 15 fee from 1 January 2027 also applies to a December
@@ -206,16 +206,6 @@ Guiding principles for every decision:
 
 ## Practice workflow
 
-- [ ] **Notification centre for every user** - a bell in the top bar with an
-      unread indicator and a dropdown, available to **all signed-in users, not only
-      admins**. It carries general application notices: maintenance hints, new
-      features, and - for admins - a pointer to a pending GKV tariff update.
-      **Selecting a notice opens the related page; it never performs an action by
-      itself.** Notices are stored locally with a per-user read state. Optional
-      browser notifications per user and browser, with explicit permission,
-      delivered through the service worker **without a push provider** and never
-      containing patient data. The in-app list works without browser permission and
-      without any external service.
 - [ ] **Merge duplicate patients** *(mid term)*
       - Imports and typos create duplicates; merging today means moving assessments,
         sessions, documents, tests and appointments by hand.
@@ -521,13 +511,23 @@ product and code-quality items.
 
 ## Done
 
+- [x] ~~**Notification centre for every user** – a bell in the top bar with an unread
+      counter and a dropdown, for every signed-in user including reception. Notices
+      are practice announcements or collected RSS/Atom items; selecting one opens the
+      linked page and never performs an action, and the read state is per user.
+      Admins publish notices and subscribe feeds (public https only) under
+      `/admin/hinweise`; a background job refreshes the feeds every six hours and
+      fills the same list. The demo ships a welcome notice. Released in 0.27.3.~~
 - [x] ~~**Prescriptions for several professions, plus a free prescription** – one
       button per profession in the patient page (Physio, Ergo, Logo …), the
       professions are chosen in the admin area and only the enabled ones appear.
       Every prescription records its profession (migration 23) and keeps the
-      existing GKV/private rules; the price catalogue is still physiotherapy-only.
-      A free prescription carries measures without fixed prices, prescription fee
-      or GKV deadlines. Released in 0.27.2.~~
+      existing GKV/private rules. GKV catalogues with positions, prices and copay are
+      built in for physiotherapy (valid from 01.01.2026) and for occupational therapy
+      and speech therapy (valid from 01.07.2026); the measures are pulled from the
+      catalogue into the form. A free prescription carries measures as text without
+      fixed prices, prescription fee or GKV deadlines, and its units may stay open
+      through the blanko checkbox. Released in 0.27.2 and 0.27.3.~~
 - [x] ~~**Modular assessment forms** – forms are data: validated packages in the
       `physiobase-form/1` format, installed from the admin area by upload or https
       folder, one practice default and a searchable picker per assessment;

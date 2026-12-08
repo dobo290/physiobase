@@ -111,11 +111,19 @@
 - **Prescriptions**: GKV and private prescriptions per patient, Blankoverordnung
   with billable diagnostic measures, tariff snapshots and linked appointments.
   One button per profession is offered in the patient page (Physio, Ergo, Logo …),
-  and the admin chooses which professions a practice shows. A **free
-  prescription** always available records measures without fixed prices,
-  prescription fee or GKV deadlines. Price catalogues currently exist for
-  physiotherapy; other professions enter their measures by hand until their
-  catalogues follow. Invoicing is not implemented.
+  and the admin chooses which professions a practice shows. GKV catalogues with
+  positions, prices and copay are built in for physiotherapy (valid from
+  01.01.2026), occupational therapy and speech therapy (valid from 01.07.2026);
+  choosing a position pulls name, price, copay and source into the form. A **free
+  prescription** is always available and records measures as text without fixed
+  prices, prescription fee or GKV deadlines; its units may stay open through the
+  blanko checkbox. Invoicing is not implemented.
+- **Notification centre**: a bell in the top bar with an unread counter and a
+  dropdown, for every signed-in user (including reception). Notices are practice
+  announcements or collected RSS/Atom items; selecting one opens the linked page
+  and never performs an action. The read state is per user. Admins publish notices
+  and subscribe feeds under `/admin/hinweise`; a background job refreshes them
+  every six hours. Feeds are public https addresses only.
 - **Browser end-to-end tests** (`tests/e2e`, Playwright): login and navigation,
   the JavaScript test search inside an assessment, and Ctrl+S saving. Run against
   a throw-away instance, never against live: `tests/run-e2e.sh`.
