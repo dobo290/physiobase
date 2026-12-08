@@ -13,6 +13,11 @@ The project prioritizes **clinical quality**, individual patient needs, efficien
 workflows, **independence from mandatory external services**, and transparent
 development. It is **not** intended to replace professional judgment.
 
+> **The name.** PhysioBase is the working name. The project will be released as
+> **euThesa — open source | therapeutic practice**, and the rename happens with the
+> beta release. Until then this documentation, the repositories, binaries,
+> container images and environment variables keep the name PhysioBase.
+
 PhysioBase uses **Go**, **SQLite**, server-rendered pages and minimal JavaScript.
 Data is kept in a local database and associated media and document files. Core
 functionality does **not** require a vendor account, proprietary backend or
