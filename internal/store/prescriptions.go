@@ -30,7 +30,7 @@ type PrescriptionMeasure struct {
 
 type Prescription struct {
 	ID, PatientID, PreviousID                          int64
-	Kind, Status                                       string
+	Kind, Profession, Status                           string
 	Date, ValidUntil                                   string
 	Urgent                                             bool
 	PrescribedUnits                                    int
@@ -53,7 +53,7 @@ type Prescription struct {
 	PatientName                                        string
 }
 
-const prescriptionColumns = `id, patient_id, COALESCE(previous_id,0), kind, status, prescription_date, valid_until, urgent,
+const prescriptionColumns = `id, patient_id, COALESCE(previous_id,0), kind, profession, status, prescription_date, valid_until, urgent,
 	blanko, prescribed_units, doctor_name, doctor_practice, doctor_lanr, doctor_bsnr, insurer_name, insured_number, insured_status,
 	diagnosis, icd10, diagnosis_group, leading_symptom, therapy_frequency, house_visit, report_requested, therapy_goal, medical_notes,
 	copay_exempt, prescription_fee_cents, closure_reason, COALESCE(closed_at,0)`
@@ -62,7 +62,7 @@ func scanPrescription(sc scanner) (Prescription, error) {
 	var p Prescription
 	var urgent, houseVisit, report, exempt, blanko bool
 	var closedAt int64
-	err := sc.Scan(&p.ID, &p.PatientID, &p.PreviousID, &p.Kind, &p.Status, &p.Date, &p.ValidUntil, &urgent,
+	err := sc.Scan(&p.ID, &p.PatientID, &p.PreviousID, &p.Kind, &p.Profession, &p.Status, &p.Date, &p.ValidUntil, &urgent,
 		&blanko, &p.PrescribedUnits, &p.DoctorName, &p.DoctorPractice, &p.DoctorLANR, &p.DoctorBSNR,
 		&p.InsurerName, &p.InsuredNumber, &p.InsuredStatus, &p.Diagnosis, &p.ICD10, &p.DiagnosisGroup,
 		&p.LeadingSymptom, &p.TherapyFrequency, &houseVisit, &report, &p.TherapyGoal, &p.MedicalNotes, &exempt,
@@ -186,18 +186,21 @@ func (s *Store) enrichPrescription(ctx context.Context, p *Prescription) error {
 }
 
 func validatePrescription(p Prescription) error {
-	if p.Kind != "gkv" && p.Kind != "private" {
+	if p.Kind != "gkv" && p.Kind != "private" && p.Kind != "free" {
 		return errors.New("ungültige Verordnungsart")
+	}
+	if p.Profession == "" || !KnownProfession(p.Profession) {
+		return errors.New("ungültige Berufsgruppe")
 	}
 	if _, err := time.Parse("2006-01-02", p.Date); err != nil {
 		return errors.New("gültiges Verordnungsdatum erforderlich")
 	}
 	// Blankoverordnung: der Arzt gibt keine Einheitenzahl vor, der Therapeut
 	// bestimmt sie nach Befund. Normale Verordnungen brauchen 1-500 Einheiten.
-	if !p.Blanko && (p.PrescribedUnits < 1 || p.PrescribedUnits > 500) {
+	if !p.Blanko && p.Kind != "free" && (p.PrescribedUnits < 1 || p.PrescribedUnits > 500) {
 		return errors.New("1 bis 500 Behandlungseinheiten sind erforderlich")
 	}
-	if p.Blanko && p.PrescribedUnits < 0 {
+	if (p.Blanko || p.Kind == "free") && p.PrescribedUnits < 0 {
 		return errors.New("behandlungseinheiten dürfen nicht negativ sein")
 	}
 	if p.Kind == "private" && p.ValidUntil != "" {
@@ -219,13 +222,16 @@ func validatePrescription(p Prescription) error {
 		}
 		allocated += m.Units
 	}
-	if !p.Blanko && allocated > p.PrescribedUnits {
+	if !p.Blanko && p.Kind != "free" && allocated > p.PrescribedUnits {
 		return errors.New("die Maßnahmen-Einheiten überschreiten die Verordnungsmenge")
 	}
 	return nil
 }
 
 func (s *Store) CreatePrescription(ctx context.Context, p Prescription) (int64, error) {
+	if p.Profession == "" {
+		p.Profession = "physiotherapy"
+	}
 	if err := validatePrescription(p); err != nil {
 		return 0, err
 	}
@@ -244,12 +250,12 @@ func (s *Store) CreatePrescription(ctx context.Context, p Prescription) (int64, 
 		}
 	}
 	res, err := tx.ExecContext(ctx, `INSERT INTO prescriptions (
-		patient_id,previous_id,kind,status,prescription_date,valid_until,urgent,blanko,prescribed_units,
+		patient_id,previous_id,kind,profession,status,prescription_date,valid_until,urgent,blanko,prescribed_units,
 		doctor_name,doctor_practice,doctor_lanr,doctor_bsnr,insurer_name,insured_number,insured_status,
 		diagnosis,icd10,diagnosis_group,leading_symptom,therapy_frequency,house_visit,report_requested,therapy_goal,medical_notes,
 		copay_exempt,prescription_fee_cents)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		p.PatientID, nullID(p.PreviousID), p.Kind, "open", p.Date, p.ValidUntil, p.Urgent, p.Blanko, p.PrescribedUnits,
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		p.PatientID, nullID(p.PreviousID), p.Kind, p.Profession, "open", p.Date, p.ValidUntil, p.Urgent, p.Blanko, p.PrescribedUnits,
 		p.DoctorName, p.DoctorPractice, p.DoctorLANR, p.DoctorBSNR, p.InsurerName, p.InsuredNumber, p.InsuredStatus,
 		p.Diagnosis, p.ICD10, p.DiagnosisGroup, p.LeadingSymptom, p.TherapyFrequency, p.HouseVisit, p.ReportRequested,
 		p.TherapyGoal, p.MedicalNotes, p.CopayExempt, p.PrescriptionFeeCents)
@@ -275,6 +281,9 @@ func (s *Store) CreatePrescription(ctx context.Context, p Prescription) (int64, 
 }
 
 func (s *Store) UpdatePrescription(ctx context.Context, p Prescription) error {
+	if p.Profession == "" {
+		p.Profession = "physiotherapy"
+	}
 	if err := validatePrescription(p); err != nil {
 		return err
 	}
@@ -283,14 +292,14 @@ func (s *Store) UpdatePrescription(ctx context.Context, p Prescription) error {
 		return err
 	}
 	defer tx.Rollback()
-	var status, existingKind string
-	if err := tx.QueryRowContext(ctx, `SELECT status,kind FROM prescriptions WHERE id=? AND patient_id=?`, p.ID, p.PatientID).Scan(&status, &existingKind); err != nil {
+	var status, existingKind, existingProfession string
+	if err := tx.QueryRowContext(ctx, `SELECT status,kind,profession FROM prescriptions WHERE id=? AND patient_id=?`, p.ID, p.PatientID).Scan(&status, &existingKind, &existingProfession); err != nil {
 		return notFound(err)
 	}
 	if status != "open" {
 		return ErrPrescriptionClosed
 	}
-	if p.Kind != existingKind {
+	if p.Kind != existingKind || p.Profession != existingProfession {
 		var linked int
 		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM appointments WHERE prescription_id=?`, p.ID).Scan(&linked); err != nil {
 			return err
@@ -329,11 +338,11 @@ func (s *Store) UpdatePrescription(ctx context.Context, p Prescription) error {
 			return ErrPrescriptionUnits
 		}
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE prescriptions SET previous_id=?,kind=?,prescription_date=?,valid_until=?,urgent=?,blanko=?,prescribed_units=?,
+	_, err = tx.ExecContext(ctx, `UPDATE prescriptions SET previous_id=?,kind=?,profession=?,prescription_date=?,valid_until=?,urgent=?,blanko=?,prescribed_units=?,
 		doctor_name=?,doctor_practice=?,doctor_lanr=?,doctor_bsnr=?,insurer_name=?,insured_number=?,insured_status=?,
 		diagnosis=?,icd10=?,diagnosis_group=?,leading_symptom=?,therapy_frequency=?,house_visit=?,report_requested=?,therapy_goal=?,medical_notes=?,
 		copay_exempt=?,prescription_fee_cents=?,updated_at=unixepoch() WHERE id=?`,
-		nullID(p.PreviousID), p.Kind, p.Date, p.ValidUntil, p.Urgent, p.Blanko, p.PrescribedUnits,
+		nullID(p.PreviousID), p.Kind, p.Profession, p.Date, p.ValidUntil, p.Urgent, p.Blanko, p.PrescribedUnits,
 		p.DoctorName, p.DoctorPractice, p.DoctorLANR, p.DoctorBSNR, p.InsurerName, p.InsuredNumber, p.InsuredStatus,
 		p.Diagnosis, p.ICD10, p.DiagnosisGroup, p.LeadingSymptom, p.TherapyFrequency, p.HouseVisit, p.ReportRequested,
 		p.TherapyGoal, p.MedicalNotes, p.CopayExempt, p.PrescriptionFeeCents, p.ID)

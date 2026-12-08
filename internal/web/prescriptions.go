@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -9,6 +10,46 @@ import (
 
 	"forge.gpl-nas.de/physiobase/internal/store"
 )
+
+// Welche Berufsgruppen eine Praxis anbietet, steht in den Einstellungen.
+const prescriptionProfessionsKey = "prescription.professions"
+
+// prescriptionProfessions liefert die freigeschalteten Berufsgruppen in fester
+// Reihenfolge. Ist nichts gespeichert, bleibt es bei Physiotherapie.
+func (s *Server) prescriptionProfessions(ctx context.Context) ([]store.Profession, error) {
+	raw, err := s.st.Setting(ctx, prescriptionProfessionsKey)
+	if err != nil {
+		return nil, err
+	}
+	enabled := map[string]bool{}
+	for _, id := range strings.Split(raw, ",") {
+		if id = strings.TrimSpace(id); id != "" {
+			enabled[id] = true
+		}
+	}
+	if len(enabled) == 0 {
+		enabled[store.Professions[0].ID] = true
+	}
+	var out []store.Profession
+	for _, prof := range store.Professions {
+		if enabled[prof.ID] {
+			out = append(out, prof)
+		}
+	}
+	if len(out) == 0 {
+		out = append(out, store.Professions[0])
+	}
+	return out, nil
+}
+
+// catalogFor liefert den Positionskatalog einer Berufsgruppe. Bisher gibt es ihn
+// nur für die Physiotherapie; andere Berufsgruppen tragen Maßnahmen manuell ein.
+func catalogFor(profession string) []gkvRate {
+	if profession == "physiotherapy" {
+		return gkvRates2026
+	}
+	return nil
+}
 
 func parseMoneyCents(raw string) (int64, error) {
 	s := strings.TrimSpace(strings.ReplaceAll(raw, "€", ""))
@@ -89,16 +130,27 @@ func parseMeasures(r *http.Request, prefix, kind string) ([]store.PrescriptionMe
 
 func prescriptionForm(r *http.Request) (store.Prescription, error) {
 	kind := formText(r, "kind")
-	if kind != "gkv" && kind != "private" {
-		return store.Prescription{}, errors.New("bitte GKV oder Privatverordnung wählen")
+	if kind != "gkv" && kind != "private" && kind != "free" {
+		return store.Prescription{}, errors.New("bitte GKV, Privat- oder freie Verordnung wählen")
+	}
+	profession := formText(r, "profession")
+	if profession == "" {
+		profession = "physiotherapy"
+	}
+	if !store.KnownProfession(profession) {
+		return store.Prescription{}, errors.New("bitte eine Berufsgruppe wählen")
 	}
 	date := formText(r, "prescription_date")
 	if _, err := time.Parse("2006-01-02", date); err != nil {
 		return store.Prescription{}, errors.New("bitte ein gültiges Verordnungsdatum angeben")
 	}
-	blanko := r.FormValue("blanko") == "1"
+	blanko := r.FormValue("blanko") == "1" && kind != "free"
 	units, err := strconv.Atoi(formText(r, "prescribed_units"))
-	if !blanko && (err != nil || units < 1 || units > 500) {
+	if kind == "free" {
+		if err != nil || units < 0 || units > 500 {
+			return store.Prescription{}, errors.New("die Einheitenzahl muss zwischen 0 und 500 liegen")
+		}
+	} else if !blanko && (err != nil || units < 1 || units > 500) {
 		return store.Prescription{}, errors.New("die verordnete Einheitenzahl muss zwischen 1 und 500 liegen")
 	}
 	fee, err := parseMoneyCents(formText(r, "prescription_fee"))
@@ -106,7 +158,7 @@ func prescriptionForm(r *http.Request) (store.Prescription, error) {
 		return store.Prescription{}, err
 	}
 	p := store.Prescription{
-		Kind: kind, Date: date, Blanko: blanko, PrescribedUnits: units, ValidUntil: formText(r, "valid_until"),
+		Kind: kind, Profession: profession, Date: date, Blanko: blanko, PrescribedUnits: units, ValidUntil: formText(r, "valid_until"),
 		Urgent: r.FormValue("urgent") == "1", DoctorName: formText(r, "doctor_name"),
 		DoctorPractice: formText(r, "doctor_practice"), DoctorLANR: formText(r, "doctor_lanr"), DoctorBSNR: formText(r, "doctor_bsnr"),
 		InsurerName: formText(r, "insurer_name"), InsuredNumber: formText(r, "insured_number"), InsuredStatus: formText(r, "insured_status"),
@@ -122,6 +174,10 @@ func prescriptionForm(r *http.Request) (store.Prescription, error) {
 	}
 	if p.Kind == "gkv" {
 		p.ValidUntil = "" // GKV-Frist für den Behandlungsbeginn wird aus Datum/Dringlichkeit berechnet.
+	}
+	if p.Kind == "free" {
+		// Freie Verordnung: keine Rezeptgebühr, keine Zuzahlung, keine GKV-Frist.
+		p.PrescriptionFeeCents, p.CopayExempt, p.Urgent = 0, false, false
 	}
 	treatmentMeasures, err := parseMeasures(r, "measure_", "treatment")
 	if err != nil {
@@ -165,21 +221,43 @@ func (s *Server) newPrescriptionForm(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	profession := r.URL.Query().Get("profession")
+	if profession == "" {
+		profession = "physiotherapy"
+	}
+	if !store.KnownProfession(profession) {
+		profession = "physiotherapy"
+	}
+	kind := "gkv"
+	if r.URL.Query().Get("kind") == "free" {
+		kind = "free"
+	}
 	previousID, _ := strconv.ParseInt(r.URL.Query().Get("folgerezept"), 10, 64)
 	rx := store.Prescription{
-		PatientID: patientID, Kind: "gkv", Status: "open", Date: time.Now().Format("2006-01-02"),
+		PatientID: patientID, Kind: kind, Profession: profession, Status: "open", Date: time.Now().Format("2006-01-02"),
 		PrescribedUnits: 6, PrescriptionFeeCents: 1000, PreviousID: previousID,
 		Measures: []store.PrescriptionMeasure{{}},
+	}
+	if previousID > 0 {
+		if old, err := s.st.Prescription(r.Context(), previousID); err == nil && old.PatientID == patientID {
+			rx.Kind, rx.Profession = old.Kind, old.Profession
+		}
 	}
 	previous, err := s.st.Prescriptions(r.Context(), patientID)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
+	professions, err := s.prescriptionProfessions(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	catalog := catalogFor(rx.Profession)
 	s.render(w, r, "prescription", http.StatusOK, map[string]any{
-		"P": p, "RX": rx, "New": true, "Previous": previous, "Catalog": gkvRates2026,
-		"BefundCatalog": gkvBefundRates2026,
-		"TariffSource":  gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
+		"P": p, "RX": rx, "New": true, "Previous": previous, "Catalog": catalog,
+		"BefundCatalog": gkvBefundRates2026, "Professions": professions,
+		"TariffSource": gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
 		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
 	})
 }
@@ -233,10 +311,15 @@ func (s *Server) showPrescription(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	professions, err := s.prescriptionProfessions(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	s.render(w, r, "prescription", http.StatusOK, map[string]any{
-		"P": p, "RX": rx, "New": false, "Previous": previous, "Catalog": gkvRates2026,
-		"BefundCatalog": gkvBefundRates2026,
-		"TariffSource":  gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
+		"P": p, "RX": rx, "New": false, "Previous": previous, "Catalog": catalogFor(rx.Profession),
+		"BefundCatalog": gkvBefundRates2026, "Professions": professions,
+		"TariffSource": gkvTariffSource, "TariffURL": gkvTariffURL, "TariffValidFrom": gkvTariffValidFrom,
 		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
 	})
 }

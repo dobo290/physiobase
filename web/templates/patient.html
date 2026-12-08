@@ -82,7 +82,7 @@
     <thead><tr><th>Verordnung</th><th>Datum</th><th>Diagnose / Maßnahmen</th><th>Einheiten</th><th>Status / Wert</th><th></th></tr></thead>
     <tbody>{{range .Prescriptions}}
       <tr>
-        <td><strong>{{if eq .Kind "gkv"}}GKV{{else}}Privat{{end}} #{{.ID}}</strong></td>
+        <td><strong>{{profLabel .Profession}} · {{if eq .Kind "gkv"}}GKV{{else if eq .Kind "private"}}Privat{{else}}frei{{end}} #{{.ID}}</strong></td>
         <td>{{de .Date}}</td>
         <td>{{.Diagnosis}}{{with .ICD10}} · {{.}}{{end}}<br><small class="muted">{{range $i, $m := .Measures}}{{if $i}} · {{end}}{{$m.Name}}{{end}}</small></td>
         <td>{{.CompletedUnits}} durchgeführt / {{.PrescribedUnits}} verordnet{{if eq .Status "open"}}<br><strong>{{.RemainingUnits}} offen</strong>{{if .PlannedUnits}} · {{.PlannedUnits}} in Terminen offen{{end}}{{end}}</td>
@@ -92,7 +92,10 @@
     {{end}}</tbody>
   </table></div>
   {{else}}<p class="muted">Noch keine Verordnung erfasst.</p>{{end}}
-  <a role="button" class="secondary" href="/patient/{{$p.ID}}/rezept/neu">+ GKV- oder Privatverordnung</a>
+  <div class="actions">
+    {{range .PrescriptionProfessions}}<a role="button" class="secondary" href="/patient/{{$p.ID}}/rezept/neu?profession={{.ID}}">+ {{.Label}}</a>{{end}}
+    <a role="button" class="outline" href="/patient/{{$p.ID}}/rezept/neu?kind=free">+ Freie Verordnung</a>
+  </div>
 </article>
 {{end}}
 

@@ -2,10 +2,11 @@
 {{define "content"}}
 <nav aria-label="breadcrumb"><ul><li><a href="/patienten">Patienten</a></li><li><a href="/patient/{{.P.ID}}">{{.P.Name}}</a></li><li><a href="/patient/{{.P.ID}}#verordnungen">Verordnungen</a></li><li>{{if .New}}Neu{{else}}#{{.RX.ID}}{{end}}</li></ul></nav>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
-<header><h1>{{if .New}}Neue Verordnung für {{.P.Name}}{{else}}Verordnung #{{.RX.ID}}{{end}}</h1></header>
+<header><h1>{{if .New}}Neue Verordnung für {{.P.Name}}{{else}}Verordnung #{{.RX.ID}}{{end}}</h1>
+  <p class="muted">Berufsgruppe: <strong>{{profLabel .RX.Profession}}</strong></p></header>
 {{if not .New}}
 <article class="prescription-summary">
-  <p><strong>{{if eq .RX.Kind "gkv"}}GKV-Heilmittelverordnung{{else}}Privatverordnung{{end}}</strong>
+  <p><strong>{{if eq .RX.Kind "gkv"}}GKV-Heilmittelverordnung{{else if eq .RX.Kind "private"}}Privatverordnung{{else}}Freie Verordnung{{end}}</strong>
     · {{if eq .RX.Status "open"}}<span class="ok">offen</span>{{else}}<span class="muted">abgeschlossen am {{date .RX.ClosedAt}}</span>{{end}}
     · Ausgestellt {{de .RX.Date}}</p>
   <div class="grid">
@@ -29,35 +30,45 @@
 <article>
   <form method="post" action="{{if .New}}/patient/{{.P.ID}}/rezept{{else}}/rezept/{{.RX.ID}}{{end}}" class="prescription-form">
     <fieldset><legend>Art und Gültigkeit</legend>
+      <input type="hidden" name="profession" value="{{.RX.Profession}}">
       <div class="grid">
+        {{if eq .RX.Kind "free"}}
+        <input type="hidden" name="kind" value="free">
+        {{else}}
         <label>Verordnungsart
           <select name="kind" data-prescription-kind>
             <option value="gkv"{{if eq .RX.Kind "gkv"}} selected{{end}}>GKV</option>
             <option value="private"{{if eq .RX.Kind "private"}} selected{{end}}>Privatverordnung</option>
           </select>
         </label>
+        {{end}}
         <label>Ausstellungsdatum <input type="date" name="prescription_date" value="{{.RX.Date}}" required></label>
         <label data-private-field>Privat: gültig bis <input type="date" name="valid_until" value="{{.RX.ValidUntil}}"></label>
       </div>
       <div class="grid">
-        <label data-blanko-field>Verordnete Behandlungseinheiten <input type="number" name="prescribed_units" value="{{.RX.PrescribedUnits}}" min="1" max="500" required></label>
-        <label data-gkv-field>Rezeptgebühr (EUR) <input name="prescription_fee" inputmode="decimal" value="{{moneyInput .RX.PrescriptionFeeCents}}" placeholder="10,00"></label>
+        <label data-blanko-field>Verordnete Behandlungseinheiten <input type="number" name="prescribed_units" value="{{.RX.PrescribedUnits}}" min="0" max="500"></label>
+        {{if ne .RX.Kind "free"}}<label data-gkv-field>Rezeptgebühr (EUR) <input name="prescription_fee" inputmode="decimal" value="{{moneyInput .RX.PrescriptionFeeCents}}" placeholder="10,00"></label>{{end}}
       </div>
       {{/* Checkboxen stehen in einer eigenen Zeile: in einer Rasterzelle mit
            Eingabefeldern sitzen sie auf Höhe der Beschriftung statt des Feldes
            und wirken versetzt. */}}
+      {{if ne .RX.Kind "free"}}
       <div class="checkrow">
-        <label data-blanko-toggle class="checkline"><input type="checkbox" name="blanko" value="1"{{if .RX.Blanko}} checked{{end}} data-blanko> Blankoverordnung</label>
+        <label data-blanko-toggle data-gkv-field class="checkline"><input type="checkbox" name="blanko" value="1"{{if .RX.Blanko}} checked{{end}} data-blanko> Blankoverordnung</label>
         <label data-gkv-field class="checkline"><input type="checkbox" name="urgent" value="1"{{if .RX.Urgent}} checked{{end}}> Behandlungsbeginn dringend (14 statt 28 Tage)</label>
         <label data-gkv-field class="checkline"><input type="checkbox" name="copay_exempt" value="1"{{if .RX.CopayExempt}} checked{{end}}> von Zuzahlung befreit</label>
       </div>
+      {{end}}
       <label>Vorgängerverordnung (optional)
         <select name="previous_id"><option value="0">Keine</option>{{range .Previous}}{{if ne .ID $.RX.ID}}<option value="{{.ID}}"{{if eq .ID $.RX.PreviousID}} selected{{end}}>#{{.ID}} · {{de .Date}} · {{if eq .Kind "gkv"}}GKV{{else}}Privat{{end}}</option>{{end}}{{end}}</select>
       </label>
+      {{if ne .RX.Kind "free"}}
       <small class="muted" data-gkv-field>GKV-Frist: Behandlungsbeginn binnen 28 Kalendertagen, bei dringlichem Bedarf binnen 14 Tagen. Ein späterer Behandlungsabschluss hat keine pauschale Ablauf-Frist.</small>
       <small class="muted" data-private-field>Bei Privatverordnungen ist die Gültigkeit nicht aus der GKV-Frist abgeleitet; trage eine abweichende Frist nur ein, wenn sie für diese Verordnung gilt.</small>
+      {{end}}
     </fieldset>
 
+    {{if ne .RX.Kind "free"}}
     <fieldset data-gkv-field><legend>GKV-Angaben</legend>
       <div class="grid">
         <label>Krankenkasse / Kostenträger <input name="insurer_name" value="{{.RX.InsurerName}}"></label>
@@ -74,6 +85,7 @@
       </div>
     </fieldset>
 
+    {{end}}
     <fieldset><legend>Verschreibender Arzt / Ärztin</legend>
       <div class="grid">
         <label>Name <input name="doctor_name" value="{{.RX.DoctorName}}" autocomplete="off"></label>
@@ -89,6 +101,7 @@
       <label>Weitere medizinische Befunde / Hinweise <textarea name="medical_notes" rows="3">{{.RX.MedicalNotes}}</textarea></label>
     </fieldset>
 
+    {{if ne .RX.Kind "free"}}
     <fieldset data-blanko-diagnostic><legend>Befundungsmaßnahmen / Physiotherapeutische Diagnostik (Blankoverordnung)</legend>
       <p class="muted">Diese Maßnahmen dienen der Befunderhebung und sind bei einer Blankoverordnung gesondert abrechenbar. Auswahl aus dem GKV-Diagnostik-Katalog oder manuelle Eingabe.</p>
       <div class="prescription-measures" data-diag-measure-list>
@@ -128,6 +141,7 @@
       </div></template>
     </fieldset>
 
+    {{end}}
     <fieldset><legend>Maßnahmen und Werte</legend>
       <p class="muted">Einzelpreise werden in Cent gespeichert. Der GKV-Katalog für Heilmittelpositionen basiert auf <a href="{{.TariffURL}}" target="_blank" rel="noopener">{{.TariffSource}}</a>; Stand {{de .TariffValidFrom}}. Tarifwerte werden als Rezept-Snapshot gespeichert. Zusatzpositionen wie Hausbesuch und Berichte sowie Privatpreise bleiben manuell. Das ist noch keine Rechnungsstellung.</p>
       <div class="prescription-measures" data-measure-list>

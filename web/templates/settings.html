@@ -24,6 +24,14 @@
   <p class="muted placeholders">Platzhalter in den Texten: <code>{praxis}</code> Praxisname · <code>{adresse}</code> Adresse ·
     <code>{name}</code> Name des Patienten (E-Mail, Titel) · <code>{datum}</code> Datum (Titel der Behandlungszusammenfassung).
     Ein leeres Feld bedeutet: Standardtext verwenden.</p>
+  <article id="verordnungen">
+    <h3>Verordnungen</h3>
+    <p class="muted">Nur die gewählten Berufsgruppen erscheinen als Knöpfe im Patientenkopf. Die freie Verordnung ist immer verfügbar und hat keine festgelegten Preise.</p>
+    <fieldset>
+      <legend>Berufsgruppen</legend>
+      {{range .Professions}}<label class="checkline"><input type="checkbox" name="prof.{{.ID}}" value="1"{{if .Enabled}} checked{{end}}> {{.Label}}</label>{{end}}
+    </fieldset>
+  </article>
   {{range $i, $g := .Groups}}
   <details class="settings-group" {{if eq $i 0}}open{{end}}>
     <summary>{{$g.Name}}</summary>

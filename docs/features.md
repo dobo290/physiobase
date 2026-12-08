@@ -110,7 +110,12 @@
   files, audit log – and download one ZIP with a README (Art. 15/20 DSGVO).
 - **Prescriptions**: GKV and private prescriptions per patient, Blankoverordnung
   with billable diagnostic measures, tariff snapshots and linked appointments.
-  Invoicing is not implemented.
+  One button per profession is offered in the patient page (Physio, Ergo, Logo …),
+  and the admin chooses which professions a practice shows. A **free
+  prescription** always available records measures without fixed prices,
+  prescription fee or GKV deadlines. Price catalogues currently exist for
+  physiotherapy; other professions enter their measures by hand until their
+  catalogues follow. Invoicing is not implemented.
 - **Browser end-to-end tests** (`tests/e2e`, Playwright): login and navigation,
   the JavaScript test search inside an assessment, and Ctrl+S saving. Run against
   a throw-away instance, never against live: `tests/run-e2e.sh`.

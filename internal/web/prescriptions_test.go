@@ -192,3 +192,83 @@ func TestPrescriptionDeletionIsAudited(t *testing.T) {
 		}
 	}
 }
+
+// TestPrescriptionProfessionsAndFreePrescription: Berufsgruppen werden im Admin
+// freigeschaltet, erscheinen dann als Knöpfe, und die freie Verordnung kommt
+// ohne Preise, Rezeptgebühr und GKV-Frist aus.
+func TestPrescriptionProfessionsAndFreePrescription(t *testing.T) {
+	t.Parallel()
+	ts, client := newServer(t)
+	login(t, client, ts.URL)
+	post(client, ts.URL+"/patienten", url.Values{"name": {"Berufsgruppen Test"}})
+
+	// Standard: nur Physio, daneben immer die freie Verordnung.
+	_, page := body(t, client, ts.URL+"/patient/1")
+	if !strings.Contains(page, `href="/patient/1/rezept/neu?profession=physiotherapy"`) ||
+		!strings.Contains(page, `href="/patient/1/rezept/neu?kind=free"`) {
+		t.Fatal("Physio- oder Freie-Verordnung-Knopf fehlt")
+	}
+	for _, unwanted := range []string{"profession=occupational-therapy", "profession=speech-language-pathology"} {
+		if strings.Contains(page, unwanted) {
+			t.Errorf("nicht freigegebene Berufsgruppe erscheint: %s", unwanted)
+		}
+	}
+
+	// Ergo in den Einstellungen freischalten.
+	if r, _ := post(client, ts.URL+"/admin/einstellungen", url.Values{
+		"prof.physiotherapy": {"1"}, "prof.occupational-therapy": {"1"},
+	}); r.StatusCode != http.StatusSeeOther {
+		t.Fatalf("Einstellungen speichern: %d", r.StatusCode)
+	}
+	_, settings := body(t, client, ts.URL+"/admin/einstellungen")
+	if !strings.Contains(settings, `name="prof.occupational-therapy" value="1" checked`) {
+		t.Fatal("Haken für Ergo fehlt nach dem Speichern")
+	}
+	_, page = body(t, client, ts.URL+"/patient/1")
+	if !strings.Contains(page, `href="/patient/1/rezept/neu?profession=occupational-therapy"`) {
+		t.Fatal("Ergo-Knopf fehlt nach dem Freischalten")
+	}
+
+	// Ergo-Verordnung anlegen.
+	date := time.Now().Format("2006-01-02")
+	if r, _ := post(client, ts.URL+"/patient/1/rezept", url.Values{
+		"kind": {"gkv"}, "profession": {"occupational-therapy"}, "prescription_date": {date},
+		"prescribed_units": {"6"}, "prescription_fee": {"10,00"}, "diagnosis": {"Handverletzung"},
+		"measure_name": {"Hausaufgabenanleitung"}, "measure_units": {"0"}, "measure_price": {"20,00"},
+	}); r.StatusCode != http.StatusSeeOther {
+		t.Fatalf("Ergo-Verordnung anlegen: %d", r.StatusCode)
+	}
+	if code, rx := body(t, client, ts.URL+"/rezept/1"); code != 200 || !strings.Contains(rx, "Ergo") || !strings.Contains(rx, "GKV-Heilmittelverordnung") {
+		t.Fatalf("Ergo-Verordnung nicht sichtbar: %d", code)
+	}
+
+	// Freie Verordnung: keine Preise, keine Rezeptgebühr, keine GKV-Frist.
+	if r, _ := post(client, ts.URL+"/patient/1/rezept", url.Values{
+		"kind": {"free"}, "profession": {"occupational-therapy"}, "prescription_date": {date},
+		"prescribed_units": {"0"}, "prescription_fee": {"10,00"},
+		"measure_name": {"Beratung Alltagsanpassung"}, "measure_units": {"0"},
+	}); r.StatusCode != http.StatusSeeOther {
+		t.Fatalf("freie Verordnung anlegen: %d", r.StatusCode)
+	}
+	code, free := body(t, client, ts.URL+"/rezept/2")
+	if code != 200 || !strings.Contains(free, "Freie Verordnung") || !strings.Contains(free, "Beratung Alltagsanpassung") {
+		t.Fatalf("freie Verordnung nicht sichtbar: %d", code)
+	}
+	for _, unwanted := range []string{"Behandlungsbeginn spätestens", "GKV-Angaben", "Rezeptgebühr"} {
+		if strings.Contains(free, unwanted) {
+			t.Errorf("freie Verordnung zeigt GKV-Angaben: %s", unwanted)
+		}
+	}
+	if _, form := body(t, client, ts.URL+"/patient/1/rezept/neu?kind=free"); !strings.Contains(form, `name="kind" value="free"`) {
+		t.Error("Formular für die freie Verordnung ist nicht auf die Art festgelegt")
+	}
+
+	// Unbekannte Berufsgruppe wird abgelehnt.
+	r, _ := post(client, ts.URL+"/patient/1/rezept", url.Values{
+		"kind": {"gkv"}, "profession": {"unbekannt"}, "prescription_date": {date}, "prescribed_units": {"6"},
+		"measure_name": {"Test"}, "measure_units": {"0"},
+	})
+	if !strings.Contains(r.Header.Get("Location"), "fehler=") {
+		t.Fatalf("unbekannte Berufsgruppe akzeptiert: %s", r.Header.Get("Location"))
+	}
+}

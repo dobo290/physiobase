@@ -636,10 +636,64 @@ CREATE TABLE forms (
 ALTER TABLE befunde ADD COLUMN form_id TEXT NOT NULL DEFAULT 'physiotherapy-icf';
 CREATE INDEX idx_befunde_form ON befunde(form_id);
 `},
+	{23, `
+-- Verordnungen für mehrere Berufsgruppen: profession (Physio, Ergo, Logo …) und
+-- die Art "free" für eine freie Verordnung ohne festgelegte Preise. SQLite kann
+-- CHECK-Constraints nicht ändern, deshalb die Tabelle neu aufbauen (siehe
+-- fkOffMigrations).
+CREATE TABLE prescriptions_new (
+    id                    INTEGER PRIMARY KEY,
+    patient_id            INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    previous_id           INTEGER REFERENCES prescriptions(id) ON DELETE SET NULL,
+    kind                  TEXT NOT NULL CHECK (kind IN ('gkv', 'private', 'free')),
+    profession            TEXT NOT NULL DEFAULT 'physiotherapy',
+    status                TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+    prescription_date     TEXT NOT NULL,
+    valid_until           TEXT NOT NULL DEFAULT '',
+    urgent                INTEGER NOT NULL DEFAULT 0,
+    blanko                INTEGER NOT NULL DEFAULT 0,
+    prescribed_units      INTEGER NOT NULL DEFAULT 0 CHECK (prescribed_units >= 0),
+    doctor_name           TEXT NOT NULL DEFAULT '',
+    doctor_practice       TEXT NOT NULL DEFAULT '',
+    doctor_lanr           TEXT NOT NULL DEFAULT '',
+    doctor_bsnr           TEXT NOT NULL DEFAULT '',
+    insurer_name          TEXT NOT NULL DEFAULT '',
+    insured_number        TEXT NOT NULL DEFAULT '',
+    insured_status        TEXT NOT NULL DEFAULT '',
+    diagnosis             TEXT NOT NULL DEFAULT '',
+    icd10                 TEXT NOT NULL DEFAULT '',
+    diagnosis_group       TEXT NOT NULL DEFAULT '',
+    leading_symptom       TEXT NOT NULL DEFAULT '',
+    therapy_frequency     TEXT NOT NULL DEFAULT '',
+    house_visit           INTEGER NOT NULL DEFAULT 0,
+    report_requested      INTEGER NOT NULL DEFAULT 0,
+    therapy_goal          TEXT NOT NULL DEFAULT '',
+    medical_notes         TEXT NOT NULL DEFAULT '',
+    copay_exempt          INTEGER NOT NULL DEFAULT 0,
+    prescription_fee_cents INTEGER NOT NULL DEFAULT 0 CHECK (prescription_fee_cents >= 0),
+    closure_reason        TEXT NOT NULL DEFAULT '',
+    closed_at             INTEGER,
+    created_at            INTEGER NOT NULL DEFAULT (unixepoch()),
+    updated_at            INTEGER NOT NULL DEFAULT (unixepoch())
+);
+INSERT INTO prescriptions_new (id,patient_id,previous_id,kind,status,prescription_date,valid_until,urgent,blanko,
+    prescribed_units,doctor_name,doctor_practice,doctor_lanr,doctor_bsnr,insurer_name,insured_number,insured_status,
+    diagnosis,icd10,diagnosis_group,leading_symptom,therapy_frequency,house_visit,report_requested,therapy_goal,
+    medical_notes,copay_exempt,prescription_fee_cents,closure_reason,closed_at,created_at,updated_at)
+SELECT id,patient_id,previous_id,kind,status,prescription_date,valid_until,urgent,blanko,
+    prescribed_units,doctor_name,doctor_practice,doctor_lanr,doctor_bsnr,insurer_name,insured_number,insured_status,
+    diagnosis,icd10,diagnosis_group,leading_symptom,therapy_frequency,house_visit,report_requested,therapy_goal,
+    medical_notes,copay_exempt,prescription_fee_cents,closure_reason,closed_at,created_at,updated_at
+FROM prescriptions;
+DROP TABLE prescriptions;
+ALTER TABLE prescriptions_new RENAME TO prescriptions;
+CREATE INDEX idx_prescriptions_patient ON prescriptions(patient_id, prescription_date DESC, id DESC);
+CREATE INDEX idx_prescriptions_status ON prescriptions(status, prescription_date);
+`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.
-var fkOffMigrations = map[int]bool{18: true, 21: true}
+var fkOffMigrations = map[int]bool{18: true, 21: true, 23: true}
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY)`); err != nil {

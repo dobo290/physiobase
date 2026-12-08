@@ -101,6 +101,10 @@ Guiding principles for every decision:
       - Version, effective date, source URL and checksum are stored with each tariff
         version; see also *Contract documents and annexes, always current* for the
         surrounding documents.
+      - **Further professions:** the same tariff store holds the catalogues for
+        occupational therapy, speech therapy and others; a prescription picks its
+        catalogue by profession. Only the physiotherapy catalogue ships today, the
+        other professions enter their measures by hand until theirs follow.
       - Copayment rules are versioned **separately** from the price list. For the
         fixed GKV copayment per prescription, use the date of the **first delivered
         treatment**: the EUR 15 fee from 1 January 2027 also applies to a December
@@ -517,6 +521,13 @@ product and code-quality items.
 
 ## Done
 
+- [x] ~~**Prescriptions for several professions, plus a free prescription** – one
+      button per profession in the patient page (Physio, Ergo, Logo …), the
+      professions are chosen in the admin area and only the enabled ones appear.
+      Every prescription records its profession (migration 23) and keeps the
+      existing GKV/private rules; the price catalogue is still physiotherapy-only.
+      A free prescription carries measures without fixed prices, prescription fee
+      or GKV deadlines. Released in 0.27.2.~~
 - [x] ~~**Modular assessment forms** – forms are data: validated packages in the
       `physiobase-form/1` format, installed from the admin area by upload or https
       folder, one practice default and a searchable picker per assessment;

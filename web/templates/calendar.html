@@ -86,11 +86,11 @@
       <label class="wide">Hinweis für den Patienten <input name="note" value="{{.Note}}"></label>
       <label>Verordnung
         <select name="prescription" data-rx-select><option value="0">Keine Verordnung</option>
-          {{range $c.SelectedPrescriptions}}<option value="{{.ID}}"{{if eq .ID $a.PrescriptionID}} selected{{end}}>{{if eq .Kind "gkv"}}GKV{{else}}Privat{{end}} #{{.ID}} · {{de .Date}} · {{if eq .Status "open"}}offen{{else}}abgeschlossen{{end}}</option>{{end}}
+          {{range $c.SelectedPrescriptions}}<option value="{{.ID}}"{{if eq .ID $a.PrescriptionID}} selected{{end}}>{{profLabel .Profession}} · {{if eq .Kind "gkv"}}GKV{{else if eq .Kind "private"}}Privat{{else}}frei{{end}} #{{.ID}} · {{de .Date}} · {{if eq .Status "open"}}offen{{else}}abgeschlossen{{end}}</option>{{end}}
         </select>
       </label>
       <div class="wide measure-picker" data-measure-picker><strong>Abrechenbare Maßnahmen</strong>
-        {{range $c.SelectedPrescriptions}}{{range .Measures}}<label class="measure-choice" data-prescription="{{.PrescriptionID}}"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $a.HasMeasure .ID}} checked{{end}}> {{.Name}}{{if .Code}} · {{.Code}}{{end}} · Rezept #{{.PrescriptionID}} · {{money .UnitPriceCents}} je Einheit</label>{{end}}{{end}}
+        {{range $c.SelectedPrescriptions}}{{range .Measures}}<label class="measure-choice" data-prescription="{{.PrescriptionID}}"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $a.HasMeasure .ID}} checked{{end}}> {{.Name}}{{if .Code}} · {{.Code}}{{end}} · Rezept #{{.PrescriptionID}}{{if .UnitPriceCents}} · {{money .UnitPriceCents}} je Einheit{{end}}</label>{{end}}{{end}}
         <small class="muted">Mehrere Maßnahmen pro Termin sind möglich; die Einheitenzahl gilt für jede ausgewählte Maßnahme.</small>
       </div>
       <label>Verbrauchte Einheiten <input type="number" name="treatment_units" value="{{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}}" min="1" max="20"></label>

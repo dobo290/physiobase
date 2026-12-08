@@ -209,3 +209,57 @@ func TestBlankoPrescriptionRoundtrip(t *testing.T) {
 		t.Error("normale Verordnung ohne Einheiten wurde akzeptiert")
 	}
 }
+
+// TestPrescriptionProfessionAndFreeKind: Berufsgruppe und freie Verordnung
+// werden gespeichert und validiert.
+func TestPrescriptionProfessionAndFreeKind(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	pid, err := s.CreatePatient(ctx, Patient{Name: "Beruf Test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := Prescription{
+		PatientID: pid, Date: "2026-12-01", Kind: "gkv", Profession: "occupational-therapy",
+		PrescribedUnits: 6, Measures: []PrescriptionMeasure{{Name: "Training", Units: 6, UnitPriceCents: 2000}},
+	}
+	id, err := s.CreatePrescription(ctx, base)
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	got, err := s.Prescription(ctx, id)
+	if err != nil || got.Profession != "occupational-therapy" || got.Kind != "gkv" {
+		t.Fatalf("roundtrip: %+v, %v", got, err)
+	}
+
+	// Freie Verordnung ohne Einheiten und Preise.
+	free := base
+	free.Kind, free.PrescribedUnits = "free", 0
+	free.Measures = []PrescriptionMeasure{{Name: "Beratung"}}
+	if _, err := s.CreatePrescription(ctx, free); err != nil {
+		t.Fatalf("freie Verordnung: %v", err)
+	}
+
+	// Unbekannte Berufsgruppe und unbekannte Art werden abgelehnt.
+	invalid := base
+	invalid.Profession = "unbekannt"
+	if _, err := s.CreatePrescription(ctx, invalid); err == nil {
+		t.Error("unbekannte Berufsgruppe akzeptiert")
+	}
+	invalid = base
+	invalid.Kind = "sonstiges"
+	if _, err := s.CreatePrescription(ctx, invalid); err == nil {
+		t.Error("unbekannte Verordnungsart akzeptiert")
+	}
+
+	// Ohne Angabe bleibt es bei Physiotherapie.
+	legacy := base
+	legacy.Profession = ""
+	id2, err := s.CreatePrescription(ctx, legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p, err := s.Prescription(ctx, id2); err != nil || p.Profession != "physiotherapy" {
+		t.Fatalf("Standard-Berufsgruppe: %q, %v", p.Profession, err)
+	}
+}

@@ -310,6 +310,11 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 			defaultFormName = c.Name
 		}
 	}
+	professions, err := s.prescriptionProfessions(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	s.render(w, r, "patient", http.StatusOK, map[string]any{
 		"P": p, "Befunde": befundeShown, "Sessions": sessionsShown, "Prescriptions": prescriptions,
 		"MoreBefunde": moreBefunde, "MoreSessions": moreSessions, "AllHref": "/patient/" + strconv.FormatInt(id, 10) + "?alle=1",
@@ -320,7 +325,7 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 		"TH":        seriesByEntry(histories),
 		"Retention": s.retentionInfo(r, id),
 		"Error":     r.URL.Query().Get("fehler"),
-		"Forms":     choices, "DefaultFormName": defaultFormName,
+		"Forms":     choices, "DefaultFormName": defaultFormName, "PrescriptionProfessions": professions,
 	})
 }
 

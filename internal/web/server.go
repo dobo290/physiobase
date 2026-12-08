@@ -352,6 +352,7 @@ var md = goldmark.New(goldmark.WithExtensions(extension.GFM)) // ohne WithUnsafe
 
 var funcs = template.FuncMap{
 	"kindLabel": store.KindLabel,
+	"profLabel": store.ProfessionLabel,
 	"md": func(src string) template.HTML {
 		var b bytes.Buffer
 		if err := md.Convert([]byte(src), &b); err != nil {

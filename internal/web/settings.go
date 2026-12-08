@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"forge.gpl-nas.de/physiobase/internal/store"
 )
 
 const logoSetting = "branding.logo"
@@ -64,11 +66,31 @@ func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request) {
 		}
 		groups = append(groups, sg)
 	}
+	enabled, err := s.prescriptionProfessions(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	isEnabled := map[string]bool{}
+	for _, prof := range enabled {
+		isEnabled[prof.ID] = true
+	}
+	var professionOptions []professionOption
+	for _, prof := range store.Professions {
+		professionOptions = append(professionOptions, professionOption{Profession: prof, Enabled: isEnabled[prof.ID]})
+	}
 	q := r.URL.Query()
 	s.render(w, r, "settings", http.StatusOK, map[string]any{
 		"Groups": groups, "LogoURL": s.logoURL(), "CustomLogo": s.rawLogo() != "",
-		"Saved": q.Get("gespeichert") == "1", "Error": q.Get("fehler"),
+		"Professions": professionOptions,
+		"Saved":       q.Get("gespeichert") == "1", "Error": q.Get("fehler"),
 	})
+}
+
+// professionOption ist eine Berufsgruppe mit dem Haken aus den Einstellungen.
+type professionOption struct {
+	store.Profession
+	Enabled bool
 }
 
 func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request) {
@@ -101,6 +123,19 @@ func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, r, err)
 			return
 		}
+	}
+	var professions []string
+	for _, prof := range store.Professions {
+		if r.PostForm.Get("prof."+prof.ID) == "1" {
+			professions = append(professions, prof.ID)
+		}
+	}
+	if len(professions) == 0 {
+		professions = []string{"physiotherapy"}
+	}
+	if err := s.st.SetSetting(ctx, prescriptionProfessionsKey, strings.Join(professions, ",")); err != nil {
+		s.fail(w, r, err)
+		return
 	}
 	if err := s.loadTexts(ctx); err != nil {
 		s.fail(w, r, err)
