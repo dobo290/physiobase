@@ -27,10 +27,10 @@ func FuzzParse(f *testing.F) {
 		_ = d.QList()
 		_ = PSFSMean(d)
 		_ = PainSummary(d)
-		for _, v := range Views {
+		form := DefaultForm()
+		for range form.Views {
 			_ = d.DrawingsFor(0)
-			_ = d.StampsFor(0)
-			_ = v
+			_ = d.StampsFor(form, 0)
 			break
 		}
 	})

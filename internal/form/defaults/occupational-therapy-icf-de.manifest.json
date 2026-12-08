@@ -1,0 +1,21 @@
+{
+  "id": "occupational-therapy-icf-de",
+  "name": "Ergotherapeutischer Befund (ICF-orientiert)",
+  "version": "0.1.0",
+  "profession": "occupational-therapy",
+  "language": "de",
+  "translation_of": "occupational-therapy-icf",
+  "licence": "CC-BY-SA-4.0",
+  "author": "PhysioBase",
+  "description": "ICF-oriented occupational therapy assessment: referral and context, red and yellow flags, occupational profile, activity analysis, body functions, cognition and perception, environment and aids, outcome measures, goals, treatment plan and prognosis, with optional specialty sections.",
+  "homepage": "https://github.com/dobo290/therapy-docs",
+  "minimum_app_version": "0.27.0",
+  "review_status": "draft",
+  "tags": [
+    "icf",
+    "occupational-therapy",
+    "activities-of-daily-living",
+    "environment",
+    "goals"
+  ]
+}

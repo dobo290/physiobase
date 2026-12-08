@@ -19,7 +19,12 @@ func (s *Server) adminHome(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.render(w, r, "admin", http.StatusOK, map[string]any{"Users": us, "Passkeys": s.wa != nil})
+	forms, err := s.st.Forms(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, "admin", http.StatusOK, map[string]any{"Users": us, "Forms": forms, "Passkeys": s.wa != nil})
 }
 
 func (s *Server) adminUsers(w http.ResponseWriter, r *http.Request) {

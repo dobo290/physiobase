@@ -39,6 +39,7 @@ func (p Patient) DobInput() string {
 type Befund struct {
 	ID, PatientID    int64
 	Date, Title      string
+	FormID           string // Befundbogen (Tabelle forms), z. B. "physiotherapy-icf"
 	Data             string // JSON, siehe Paket befund
 	Created, Updated time.Time
 }
@@ -197,12 +198,12 @@ func (s *Store) FindPatient(ctx context.Context, name, dob string) (int64, bool,
 
 // ---------- Befunde ----------
 
-const befundCols = `id, patient_id, date, title, data, created_at, updated_at`
+const befundCols = `id, patient_id, date, title, form_id, data, created_at, updated_at`
 
 func scanBefund(sc scanner) (Befund, error) {
 	var b Befund
 	var c, u int64
-	err := sc.Scan(&b.ID, &b.PatientID, &b.Date, &b.Title, &b.Data, &c, &u)
+	err := sc.Scan(&b.ID, &b.PatientID, &b.Date, &b.Title, &b.FormID, &b.Data, &c, &u)
 	b.Created, b.Updated = time.Unix(c, 0), time.Unix(u, 0)
 	return b, err
 }
@@ -272,8 +273,11 @@ func (s *Store) CreateBefund(ctx context.Context, b Befund) (int64, error) {
 	if b.Data == "" {
 		b.Data = "{}"
 	}
-	res, err := s.db.ExecContext(ctx, `INSERT INTO befunde (patient_id, date, title, data) VALUES (?, ?, ?, ?)`,
-		b.PatientID, b.Date, b.Title, b.Data)
+	if b.FormID == "" {
+		b.FormID = "physiotherapy-icf"
+	}
+	res, err := s.db.ExecContext(ctx, `INSERT INTO befunde (patient_id, date, title, form_id, data) VALUES (?, ?, ?, ?, ?)`,
+		b.PatientID, b.Date, b.Title, b.FormID, b.Data)
 	if err != nil {
 		return 0, err
 	}

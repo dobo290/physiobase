@@ -27,14 +27,31 @@
     {{if .MoreBefunde}}<p class="muted">Nur die neuesten Befunde. <a href="{{$.AllHref}}#befunde">{{.MoreBefunde}} insgesamt anzeigen</a></p>{{end}}
     {{range .Befunde}}
       <tr><td>{{de .Date}}</td><td><a href="/befund/{{.ID}}"><strong>{{.Title}}</strong></a></td><td class="muted hide-sm">{{diag .Data}}</td>
-      <td class="nowrap"><a href="/befund/{{.ID}}/druck" target="_blank">Druck</a></td></tr>
+      <td class="nowrap"><a href="/befund/{{.ID}}/druck" target="_blank">Druck</a>
+        <form method="post" action="/patient/{{$p.ID}}/befund" class="inline"><input type="hidden" name="kopie" value="{{.ID}}"><button type="submit" class="link" title="Neuer Befund mit denselben Angaben – nur Veränderungen erfassen">Re-Befund</button></form></td></tr>
     {{end}}
     </tbody>
   </table>
   </div>
   {{else}}<p class="muted">Noch kein Befund.</p>{{end}}
   <div class="actions">
-    <form method="post" action="/patient/{{$p.ID}}/befund" class="inline"><button type="submit">+ Erstbefund (leer)</button></form>
+    <form method="post" action="/patient/{{$p.ID}}/befund" class="inline"><button type="submit" title="Standardbogen: {{.DefaultFormName}}">+ Erstbefund</button></form>
+    <details class="form-picker">
+      <summary role="button" class="secondary">+ Anderer Bogen</summary>
+      <div class="form-picker-body">
+        <label>Bogen suchen <input type="search" data-form-search placeholder="Name, Sprache oder Kennung" aria-label="Bogen suchen"></label>
+        <ul class="form-list">
+        {{range .Forms}}
+          <li data-form-name="{{.Name}} {{.ID}} {{.Language}}">
+            <form method="post" action="/patient/{{$p.ID}}/befund" class="inline">
+              <input type="hidden" name="form" value="{{.ID}}">
+              <button type="submit" class="link">{{.Name}} <small class="muted">{{.Language}}{{if .Default}} · Standard{{end}}</small></button>
+            </form>
+          </li>
+        {{end}}
+        </ul>
+      </div>
+    </details>
     {{with .Befunde}}{{$last := index . 0}}
     <form method="post" action="/patient/{{$p.ID}}/befund" class="inline">
       <input type="hidden" name="kopie" value="{{$last.ID}}">

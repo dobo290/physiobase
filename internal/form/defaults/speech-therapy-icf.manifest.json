@@ -1,0 +1,20 @@
+{
+  "id": "speech-therapy-icf",
+  "name": "Speech and Language Therapy Assessment (ICF-oriented)",
+  "version": "0.1.0",
+  "profession": "speech-therapy",
+  "language": "en",
+  "licence": "CC-BY-SA-4.0",
+  "author": "PhysioBase",
+  "description": "ICF-oriented speech and language therapy assessment: referral and context, history, red and yellow flags, communication and participation, language system, speech, voice, orofacial function, swallowing, outcome measures, plan and prognosis, with optional paediatric, neurogenic and fluency sections.",
+  "homepage": "https://github.com/dobo290/therapy-docs",
+  "minimum_app_version": "0.27.0",
+  "review_status": "draft",
+  "tags": [
+    "icf",
+    "speech-therapy",
+    "language",
+    "voice",
+    "swallowing"
+  ]
+}

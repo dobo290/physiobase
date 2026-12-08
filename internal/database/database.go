@@ -618,6 +618,24 @@ FROM users;
 DROP TABLE users;
 ALTER TABLE users_new RENAME TO users;
 `},
+	{22, `
+-- Modulare Befundbögen: die Formulare liegen in der Datenbank, nicht mehr fest
+-- einkompiliert. schema.json und manifest.json kommen aus dem Repository
+-- therapy-docs oder aus einem Upload in der Verwaltung.
+CREATE TABLE forms (
+    id           TEXT PRIMARY KEY,
+    name         TEXT NOT NULL,
+    language     TEXT NOT NULL DEFAULT '',
+    profession   TEXT NOT NULL DEFAULT '',
+    version      TEXT NOT NULL DEFAULT '',
+    manifest     TEXT NOT NULL DEFAULT '{}',
+    schema       TEXT NOT NULL DEFAULT '{}',
+    builtin      INTEGER NOT NULL DEFAULT 0,
+    installed_at INTEGER NOT NULL DEFAULT (unixepoch())
+);
+ALTER TABLE befunde ADD COLUMN form_id TEXT NOT NULL DEFAULT 'physiotherapy-icf';
+CREATE INDEX idx_befunde_form ON befunde(form_id);
+`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.

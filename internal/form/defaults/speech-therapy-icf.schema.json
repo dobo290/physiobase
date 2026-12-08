@@ -1,0 +1,928 @@
+{
+  "format": "physiobase-form/1",
+  "sections": [
+    {
+      "ID": "patient",
+      "Title": "Patient data and referral",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "diag",
+              "Label": "Referral diagnosis"
+            },
+            {
+              "Key": "onset",
+              "Label": "Onset of the problem"
+            },
+            {
+              "Key": "referrer",
+              "Label": "Referring party",
+              "Placeholder": "e.g. general practitioner, ENT, hospital, school"
+            },
+            {
+              "Key": "order",
+              "Label": "Referral question",
+              "Placeholder": "e.g. assess intelligibility, vocal load at work, swallowing safety",
+              "Type": "area",
+              "Rows": 3,
+              "Wide": true
+            },
+            {
+              "Key": "prescription",
+              "Label": "Prescribed units and frequency",
+              "Placeholder": "e.g. 10 × 45 min"
+            },
+            {
+              "Key": "funding",
+              "Label": "Payer"
+            },
+            {
+              "Key": "languages",
+              "Label": "Main language and multilingualism",
+              "Placeholder": "e.g. English as a second language, first language Turkish"
+            },
+            {
+              "Key": "caregivers",
+              "Label": "Contact persons",
+              "Placeholder": "name, role, availability"
+            },
+            {
+              "Key": "contra",
+              "Label": "Contraindications",
+              "Type": "area"
+            },
+            {
+              "Key": "meds",
+              "Label": "Medication and dosage",
+              "Type": "area"
+            },
+            {
+              "Key": "consent",
+              "Label": "Information given and consent obtained",
+              "Type": "check"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "anamnese",
+      "Title": "History",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "concern",
+              "Label": "Client's concern",
+              "Type": "area",
+              "Rows": 3,
+              "Wide": true
+            },
+            {
+              "Key": "course",
+              "Label": "Onset, course and trigger",
+              "Type": "area"
+            },
+            {
+              "Key": "history",
+              "Label": "Previous diagnostics and therapy",
+              "Type": "area"
+            },
+            {
+              "Key": "hearing",
+              "Label": "Hearing status",
+              "Placeholder": "e.g. hearing test normal, hearing aid on the left, cochlear implant",
+              "Type": "area"
+            },
+            {
+              "Key": "dailyCommunication",
+              "Label": "Communication in daily life",
+              "Placeholder": "Who speaks with whom, in which situations, what works, what does not?",
+              "Type": "area",
+              "Rows": 3,
+              "Wide": true
+            },
+            {
+              "Key": "impact",
+              "Label": "Impact on work, school and social life",
+              "Type": "area"
+            },
+            {
+              "Key": "observer",
+              "Label": "Observations of contact persons",
+              "Type": "area"
+            },
+            {
+              "Key": "expectations",
+              "Label": "Expectations of therapy",
+              "Type": "area",
+              "Wide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "screening",
+      "Title": "Screening: red and yellow flags",
+      "Parts": [
+        {
+          "Title": "Red flags (signs of serious problems)",
+          "Fields": [
+            {
+              "Key": "rf_hoarse",
+              "Label": "Hoarseness for more than three weeks without examination",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_aspiration",
+              "Label": "Swallowing problem with coughing or suspected aspiration",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_airway",
+              "Label": "Acute shortness of breath or stridor",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_weight",
+              "Label": "Unintended weight loss",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_neuro",
+              "Label": "Progressive neurological deficits",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_hearing",
+              "Label": "Sudden hearing loss",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_suicide",
+              "Label": "Suicidality or self-harm",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_safety",
+              "Label": "Signs of neglect or violence",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_action",
+              "Label": "Assessment and action",
+              "Placeholder": "e.g. no red flags · ENT referral on … · discussed with …",
+              "Type": "area",
+              "Wide": true
+            }
+          ]
+        },
+        {
+          "Title": "Yellow / blue flags (risk of chronification and loss of participation)",
+          "Fields": [
+            {
+              "Key": "yf_insight",
+              "Label": "Limited insight or motivation",
+              "Type": "check"
+            },
+            {
+              "Key": "yf_shame",
+              "Label": "Fear of speaking, shame",
+              "Type": "check"
+            },
+            {
+              "Key": "yf_social",
+              "Label": "Social isolation or withdrawal",
+              "Type": "check"
+            },
+            {
+              "Key": "yf_distress",
+              "Label": "High level of distress",
+              "Type": "check"
+            },
+            {
+              "Key": "yf_access",
+              "Label": "Access problems (travel, time, care)",
+              "Type": "check"
+            },
+            {
+              "Key": "yf_support",
+              "Label": "Lack of support in the environment",
+              "Type": "check"
+            },
+            {
+              "Key": "yf_action",
+              "Label": "Assessment and action",
+              "Placeholder": "e.g. education, referral to …, interpreter",
+              "Type": "area",
+              "Wide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "icf",
+      "Title": "ICF – problem analysis and goals",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "icfBody",
+              "Label": "Body functions and structures",
+              "Type": "area"
+            },
+            {
+              "Key": "icfActivity",
+              "Label": "Activities",
+              "Type": "area"
+            },
+            {
+              "Key": "icfPart",
+              "Label": "Participation",
+              "Type": "area"
+            },
+            {
+              "Key": "envPos",
+              "Label": "Facilitating environmental factors",
+              "Type": "area"
+            },
+            {
+              "Key": "envNeg",
+              "Label": "Hindering environmental factors",
+              "Type": "area"
+            },
+            {
+              "Key": "personal",
+              "Label": "Personal factors",
+              "Type": "area"
+            },
+            {
+              "Key": "goalClient",
+              "Label": "Client's main goal",
+              "Type": "area",
+              "Wide": true
+            },
+            {
+              "Key": "goalSmart",
+              "Label": "SMART goal",
+              "Type": "area",
+              "Wide": true
+            },
+            {
+              "Key": "goalAgreement",
+              "Label": "Goal agreement",
+              "Type": "area",
+              "Wide": true
+            }
+          ]
+        },
+        {
+          "Title": "Goals and course",
+          "Table": {
+            "Key": "goals",
+            "Cols": [
+              {
+                "Key": "goal",
+                "Label": "Goal",
+                "Placeholder": "e.g. stay intelligible in conversation"
+              },
+              {
+                "Key": "code",
+                "Label": "ICF code",
+                "Placeholder": "e.g. d350"
+              },
+              {
+                "Key": "measure",
+                "Label": "Method of measurement",
+                "Placeholder": "e.g. observation, rating scale, speech sample"
+              },
+              {
+                "Key": "baseline",
+                "Label": "Baseline",
+                "Placeholder": "e.g. 4 of 10"
+              },
+              {
+                "Key": "current",
+                "Label": "Current",
+                "Placeholder": "e.g. 6 of 10"
+              },
+              {
+                "Key": "target",
+                "Label": "Target",
+                "Placeholder": "e.g. 8 of 10"
+              },
+              {
+                "Key": "reached",
+                "Label": "Reached on",
+                "Type": "date"
+              }
+            ],
+            "Match": [
+              "goal"
+            ],
+            "Diff": [
+              "current"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "ID": "kommunikation",
+      "Title": "Communication and language in daily life",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "spontaneous",
+              "Label": "Spontaneous speech",
+              "Placeholder": "fluency, length, vocabulary, sentence structure, abnormalities",
+              "Type": "area",
+              "Rows": 3,
+              "Wide": true
+            },
+            {
+              "Key": "pragmatics",
+              "Label": "Communication behaviour and pragmatics",
+              "Placeholder": "eye contact, turn taking, initiating topics",
+              "Type": "area"
+            },
+            {
+              "Key": "intelligibility",
+              "Label": "Intelligibility in daily life",
+              "Type": "area"
+            },
+            {
+              "Key": "partners",
+              "Label": "Communication partners and strategies",
+              "Type": "area"
+            },
+            {
+              "Key": "aac",
+              "Label": "Augmentative and alternative communication",
+              "Placeholder": "e.g. speech-generating device, communication board, signs",
+              "Type": "area"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "sprache",
+      "Title": "Language system",
+      "Parts": [
+        {
+          "Title": "Comprehension and production",
+          "Fields": [
+            {
+              "Key": "wordComprehension",
+              "Label": "Word comprehension",
+              "Type": "area"
+            },
+            {
+              "Key": "sentenceComprehension",
+              "Label": "Sentence comprehension",
+              "Type": "area"
+            },
+            {
+              "Key": "wordFinding",
+              "Label": "Word finding and lexicon",
+              "Type": "area"
+            },
+            {
+              "Key": "semantics",
+              "Label": "Semantics",
+              "Type": "area"
+            },
+            {
+              "Key": "grammar",
+              "Label": "Morphology and syntax",
+              "Type": "area"
+            },
+            {
+              "Key": "phonology",
+              "Label": "Phonology and phonemics",
+              "Type": "area"
+            },
+            {
+              "Key": "reading",
+              "Label": "Reading",
+              "Type": "area"
+            },
+            {
+              "Key": "writing",
+              "Label": "Writing",
+              "Type": "area"
+            },
+            {
+              "Key": "languageExamples",
+              "Label": "Notable examples",
+              "Placeholder": "write utterances verbatim",
+              "Type": "area",
+              "Wide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "sprechen",
+      "Title": "Speech",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "articulation",
+              "Label": "Articulation and phonetics",
+              "Type": "area"
+            },
+            {
+              "Key": "fluency",
+              "Label": "Fluency (stuttering, cluttering)",
+              "Type": "area"
+            },
+            {
+              "Key": "apraxia",
+              "Label": "Speech apraxia",
+              "Type": "area"
+            },
+            {
+              "Key": "dysarthria",
+              "Label": "Dysarthria and speech motor control",
+              "Type": "area"
+            },
+            {
+              "Key": "prosody",
+              "Label": "Speech rate and prosody",
+              "Type": "area"
+            },
+            {
+              "Key": "speechIntelligibility",
+              "Label": "Intelligibility in spontaneous speech",
+              "Type": "area"
+            },
+            {
+              "Key": "effort",
+              "Label": "Vocal effort and speaking effort",
+              "Type": "area"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "stimme",
+      "Title": "Voice",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "voiceQuality",
+              "Label": "Voice quality",
+              "Placeholder": "e.g. rough, breathy, pressed, unstable",
+              "Type": "area"
+            },
+            {
+              "Key": "pitch",
+              "Label": "Speaking pitch",
+              "Placeholder": "e.g. low, normal, too high"
+            },
+            {
+              "Key": "voiceRange",
+              "Label": "Voice range and stamina",
+              "Type": "area"
+            },
+            {
+              "Key": "breathing",
+              "Label": "Breathing and breath support",
+              "Type": "area"
+            },
+            {
+              "Key": "loudness",
+              "Label": "Audibility and loudness",
+              "Type": "area"
+            },
+            {
+              "Key": "voiceHygiene",
+              "Label": "Vocal hygiene and occupational load",
+              "Type": "area"
+            },
+            {
+              "Key": "entFindings",
+              "Label": "ENT or phoniatric findings",
+              "Placeholder": "e.g. stroboscopy: …",
+              "Type": "area"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "orofazial",
+      "Title": "Orofacial area",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "lips",
+              "Label": "Lips",
+              "Type": "area"
+            },
+            {
+              "Key": "tongue",
+              "Label": "Tongue",
+              "Type": "area"
+            },
+            {
+              "Key": "palate",
+              "Label": "Palate and pharynx",
+              "Type": "area"
+            },
+            {
+              "Key": "teeth",
+              "Label": "Teeth and dentures"
+            },
+            {
+              "Key": "orofacialTone",
+              "Label": "Tone and voluntary movements",
+              "Type": "area"
+            },
+            {
+              "Key": "saliva",
+              "Label": "Saliva"
+            },
+            {
+              "Key": "mouthClosure",
+              "Label": "Lip closure and breathing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "schlucken",
+      "Title": "Swallowing",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "swallowExam",
+              "Label": "Clinical swallowing examination",
+              "Type": "area",
+              "Rows": 3,
+              "Wide": true
+            },
+            {
+              "Key": "swallowDiet",
+              "Label": "Diet and consistency",
+              "Placeholder": "e.g. solid, soft, puréed, thickened fluids"
+            },
+            {
+              "Key": "aspirationRisk",
+              "Label": "Aspiration risk",
+              "Type": "select",
+              "Options": [
+                "",
+                "low",
+                "moderate",
+                "high"
+              ]
+            },
+            {
+              "Key": "aspirationAction",
+              "Label": "Measures for high risk",
+              "Placeholder": "e.g. adapt consistency, positioning, suction, medical advice",
+              "Type": "area",
+              "Wide": true,
+              "DependsOn": "aspirationRisk",
+              "DependsValue": "high"
+            },
+            {
+              "Key": "tube",
+              "Label": "Tube feeding or PEG"
+            },
+            {
+              "Key": "swallowPlan",
+              "Label": "Recommendations",
+              "Type": "area",
+              "Wide": true
+            }
+          ]
+        },
+        {
+          "Title": "Warning signs during meals",
+          "Fields": [
+            {
+              "Key": "sw_cough",
+              "Label": "Coughing or choking while eating",
+              "Type": "check"
+            },
+            {
+              "Key": "sw_voice",
+              "Label": "Change of voice after swallowing",
+              "Type": "check"
+            },
+            {
+              "Key": "sw_nasal",
+              "Label": "Nasal speech after swallowing",
+              "Type": "check"
+            },
+            {
+              "Key": "sw_throat",
+              "Label": "Frequent throat clearing or globus sensation",
+              "Type": "check"
+            },
+            {
+              "Key": "sw_endurance",
+              "Label": "Prolonged mealtimes or fatigue",
+              "Type": "check"
+            },
+            {
+              "Key": "sw_weight",
+              "Label": "Unintended weight loss",
+              "Type": "check"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "measures",
+      "Title": "Outcome measures",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "measuresNote",
+              "Label": "Baseline and course",
+              "Placeholder": "Values go into the table; observations and conditions here",
+              "Type": "area",
+              "Wide": true
+            }
+          ]
+        },
+        {
+          "Title": "Outcome measures (PROMs and speech samples)",
+          "Table": {
+            "Key": "measures",
+            "Cols": [
+              {
+                "Key": "tool",
+                "Label": "Instrument or procedure",
+                "Placeholder": "e.g. speech sample, intelligibility rating"
+              },
+              {
+                "Key": "value",
+                "Label": "Value",
+                "Placeholder": "e.g. 4"
+              },
+              {
+                "Key": "unit",
+                "Label": "Scale or unit",
+                "Placeholder": "e.g. 0–10, points, seconds"
+              },
+              {
+                "Key": "date",
+                "Label": "Date",
+                "Type": "date"
+              },
+              {
+                "Key": "note",
+                "Label": "Note"
+              }
+            ],
+            "Match": [
+              "tool"
+            ],
+            "Diff": [
+              "value"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "ID": "plan",
+      "Title": "Treatment plan",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "planFocus",
+              "Label": "Focus and goals",
+              "Type": "area",
+              "Wide": true
+            },
+            {
+              "Key": "planMethods",
+              "Label": "Methods and approach",
+              "Type": "area",
+              "Wide": true
+            },
+            {
+              "Key": "planHome",
+              "Label": "Exercises and home programme",
+              "Type": "area"
+            },
+            {
+              "Key": "planEducation",
+              "Label": "Education, counselling and work with relatives",
+              "Type": "area"
+            },
+            {
+              "Key": "planAac",
+              "Label": "Augmentative communication and equipment",
+              "Type": "area"
+            },
+            {
+              "Key": "planSetting",
+              "Label": "Frequency, setting and duration",
+              "Placeholder": "e.g. 1 ×/week, 45 min, home visit"
+            },
+            {
+              "Key": "planNetwork",
+              "Label": "Collaboration and interfaces",
+              "Placeholder": "e.g. ENT, neurology, paediatrics, occupational therapy, school, day care",
+              "Type": "area"
+            },
+            {
+              "Key": "planReassess",
+              "Label": "Re-assessment planned",
+              "Placeholder": "e.g. after 8 sessions: speech sample and intelligibility"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "prognosis",
+      "Title": "Prognosis",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "prognosis",
+              "Label": "Prognosis with reasons",
+              "Type": "area",
+              "Rows": 4,
+              "Wide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "kindersprache",
+      "Title": "Specialty: child language",
+      "Specialty": true,
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "childLanguage",
+              "Label": "Language development status",
+              "Type": "area"
+            },
+            {
+              "Key": "childMilestones",
+              "Label": "Milestones",
+              "Type": "area"
+            },
+            {
+              "Key": "childVocabulary",
+              "Label": "Vocabulary",
+              "Type": "area"
+            },
+            {
+              "Key": "childGrammar",
+              "Label": "Grammar",
+              "Type": "area"
+            },
+            {
+              "Key": "childSpeech",
+              "Label": "Pronunciation",
+              "Type": "area"
+            },
+            {
+              "Key": "childHearing",
+              "Label": "Hearing and hearing tests",
+              "Type": "area"
+            },
+            {
+              "Key": "childPlay",
+              "Label": "Play and interaction behaviour",
+              "Type": "area"
+            },
+            {
+              "Key": "childParents",
+              "Label": "Work with parents and counselling",
+              "Type": "area"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "neuro",
+      "Title": "Specialty: neurogenic communication disorders",
+      "Specialty": true,
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "aphasiaSpontaneous",
+              "Label": "Spontaneous speech and communication",
+              "Type": "area"
+            },
+            {
+              "Key": "aphasiaRepetition",
+              "Label": "Repetition",
+              "Type": "area"
+            },
+            {
+              "Key": "aphasiaNaming",
+              "Label": "Naming",
+              "Type": "area"
+            },
+            {
+              "Key": "aphasiaComprehension",
+              "Label": "Comprehension",
+              "Type": "area"
+            },
+            {
+              "Key": "aphasiaWritten",
+              "Label": "Reading and writing",
+              "Type": "area"
+            },
+            {
+              "Key": "aphasiaStrategies",
+              "Label": "Communication strategies",
+              "Type": "area"
+            },
+            {
+              "Key": "neuroFacial",
+              "Label": "Facial palsy",
+              "Type": "area"
+            },
+            {
+              "Key": "neuroAac",
+              "Label": "Augmentative communication and equipment",
+              "Type": "area"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "fluency",
+      "Title": "Specialty: fluency",
+      "Specialty": true,
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "stutterCore",
+              "Label": "Core and accompanying symptoms",
+              "Type": "area"
+            },
+            {
+              "Key": "stutterFear",
+              "Label": "Speech anxiety and avoidance",
+              "Type": "area"
+            },
+            {
+              "Key": "stutterSituations",
+              "Label": "Situations and triggers",
+              "Type": "area"
+            },
+            {
+              "Key": "stutterDaily",
+              "Label": "Communication in daily life",
+              "Type": "area"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "notes",
+      "Title": "Additional notes",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "notes",
+              "Label": "Notes",
+              "Type": "area",
+              "Rows": 4,
+              "Wide": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

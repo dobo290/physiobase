@@ -1,0 +1,920 @@
+{
+  "format": "physiobase-form/1",
+  "sections": [
+    {
+      "ID": "patient",
+      "Title": "Patientendaten und Auftrag",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "diag",
+              "Label": "Zuweisungsdiagnose"
+            },
+            {
+              "Key": "onset",
+              "Label": "Datum der Schädigung/Erkrankung/OP"
+            },
+            {
+              "Key": "referrer",
+              "Label": "Zuweisende Stelle",
+              "Placeholder": "z. B. Hausarzt, Klinik, Kostenträger"
+            },
+            {
+              "Key": "order",
+              "Label": "Auftrag und Fragestellung",
+              "Placeholder": "z. B. Abklärung der Selbstständigkeit im Alltag, Hilfsmittelberatung, Arbeitsfähigkeit",
+              "Type": "area",
+              "Rows": 3,
+              "Wide": true
+            },
+            {
+              "Key": "prescription",
+              "Label": "Verordnete Menge und Frequenz",
+              "Placeholder": "z. B. 10 × 45 min"
+            },
+            {
+              "Key": "funding",
+              "Label": "Kostenträger"
+            },
+            {
+              "Key": "contra",
+              "Label": "Kontraindikationen",
+              "Type": "area"
+            },
+            {
+              "Key": "meds",
+              "Label": "Medikamente und Dosierung",
+              "Type": "area"
+            },
+            {
+              "Key": "aidsCurrent",
+              "Label": "Aktuelle Hilfsmittel",
+              "Type": "area"
+            },
+            {
+              "Key": "consent",
+              "Label": "Aufklärung und Einwilligung erfolgt",
+              "Type": "check"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "screening",
+      "Title": "Screening: Red & Yellow Flags",
+      "Parts": [
+        {
+          "Title": "Red Flags (Hinweise auf ernste Probleme)",
+          "Fields": [
+            {
+              "Key": "rf_weight",
+              "Label": "Ungewollter Gewichtsverlust",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_fever",
+              "Label": "Fieber, Infektzeichen, Immunsuppression",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_night",
+              "Label": "Nächtlicher Ruheschmerz ohne Belastungsbezug",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_neuro",
+              "Label": "Progrediente neurologische Ausfälle",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_fall",
+              "Label": "Sturzereignis oder deutliches Sturzrisiko",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_safety",
+              "Label": "Hinweise auf Vernachlässigung, Gewalt oder Selbstgefährdung",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_cardio",
+              "Label": "Kardiopulmonale Warnzeichen",
+              "Type": "check"
+            },
+            {
+              "Key": "rf_action",
+              "Label": "Bewertung und Vorgehen",
+              "Placeholder": "z. B. keine Red Flags · Rücksprache mit … am …",
+              "Type": "area",
+              "Wide": true
+            }
+          ]
+        },
+        {
+          "Title": "Yellow / Blue Flags (Risiko für Chronifizierung und Teilhabeverlust)",
+          "Fields": [
+            {
+              "Key": "yf_mood",
+              "Label": "Depressive Symptomatik, Antriebslosigkeit",
+              "Type": "check"
+            },
+            {
+              "Key": "yf_fear",
+              "Label": "Angst vor Betätigung, Vermeidungsverhalten",
+              "Type": "check"
+            },
+            {
+              "Key": "yf_cata",
+              "Label": "Katastrophisieren, geringe Selbstwirksamkeit",
+              "Type": "check"
+            },
+            {
+              "Key": "yf_social",
+              "Label": "Soziale Isolation",
+              "Type": "check"
+            },
+            {
+              "Key": "yf_care",
+              "Label": "Überforderung von Angehörigen",
+              "Type": "check"
+            },
+            {
+              "Key": "yf_finance",
+              "Label": "Finanzielle oder rechtliche Not",
+              "Type": "check"
+            },
+            {
+              "Key": "screen_tool",
+              "Label": "Screening-Instrument und Ergebnis",
+              "Placeholder": "z. B. PHQ-9 (Summe 12), Örebro-Kurzform 48",
+              "Wide": true
+            },
+            {
+              "Key": "yf_action",
+              "Label": "Bewertung und Vorgehen",
+              "Placeholder": "z. B. Aufklärung, Aktivitätsaufbau, Anbindung an …",
+              "Type": "area",
+              "Wide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "bet-anamnese",
+      "Title": "Betätigungsanamnese",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "dayRoutine",
+              "Label": "Aktueller Tagesablauf",
+              "Placeholder": "Von morgens bis abends, mit Pausen, Unterstützung und Belastungsspitzen",
+              "Type": "area",
+              "Rows": 4,
+              "Wide": true
+            },
+            {
+              "Key": "roles",
+              "Label": "Rollen und Verpflichtungen",
+              "Placeholder": "z. B. Mutter, Angestellte, pflegende Angehörige, Ehrenamt",
+              "Type": "area"
+            },
+            {
+              "Key": "meaningful",
+              "Label": "Bedeutsame Betätigungen",
+              "Placeholder": "Was ist der Person wichtig? Was soll wieder möglich sein?",
+              "Type": "area"
+            },
+            {
+              "Key": "priorities",
+              "Label": "Prioritäten der Patientin/des Patienten",
+              "Type": "area",
+              "Wide": true
+            },
+            {
+              "Key": "before",
+              "Label": "Alltag vor der Erkrankung",
+              "Type": "area"
+            },
+            {
+              "Key": "therapyHistory",
+              "Label": "Bisherige Therapien und Erfahrungen",
+              "Type": "area"
+            },
+            {
+              "Key": "support",
+              "Label": "Unterstützung durch Angehörige",
+              "Type": "area"
+            },
+            {
+              "Key": "nrsNow",
+              "Label": "Belastung durch die Beschwerden (NRS 0–10)",
+              "Type": "nrs"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "icf",
+      "Title": "ICF – Problemanalyse und Ziele",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "icfBody",
+              "Label": "Körperfunktionen und -strukturen",
+              "Type": "area"
+            },
+            {
+              "Key": "icfActivity",
+              "Label": "Aktivitäten",
+              "Type": "area"
+            },
+            {
+              "Key": "icfPart",
+              "Label": "Partizipation",
+              "Type": "area"
+            },
+            {
+              "Key": "envPos",
+              "Label": "Förderliche Umweltfaktoren",
+              "Type": "area"
+            },
+            {
+              "Key": "envNeg",
+              "Label": "Hemmende Umweltfaktoren",
+              "Type": "area"
+            },
+            {
+              "Key": "personal",
+              "Label": "Personbezogene Faktoren",
+              "Type": "area"
+            },
+            {
+              "Key": "goalClient",
+              "Label": "Hauptziel der Patientin/des Patienten",
+              "Type": "area",
+              "Wide": true
+            },
+            {
+              "Key": "goalSmart",
+              "Label": "SMART-Ziel",
+              "Type": "area",
+              "Wide": true
+            },
+            {
+              "Key": "goalAgreement",
+              "Label": "Zielvereinbarung",
+              "Type": "area",
+              "Wide": true
+            }
+          ]
+        },
+        {
+          "Title": "Ziele und Verlauf",
+          "Table": {
+            "Key": "goals",
+            "Cols": [
+              {
+                "Key": "goal",
+                "Label": "Betätigung oder Ziel",
+                "Placeholder": "z. B. Anziehen Oberkörper selbstständig"
+              },
+              {
+                "Key": "code",
+                "Label": "ICF-Code",
+                "Placeholder": "z. B. d540"
+              },
+              {
+                "Key": "measure",
+                "Label": "Messmethode",
+                "Placeholder": "z. B. Beobachtung, Zielerreichungsskala"
+              },
+              {
+                "Key": "baseline",
+                "Label": "Ausgangswert",
+                "Placeholder": "z. B. 3 von 10"
+              },
+              {
+                "Key": "current",
+                "Label": "Aktuell",
+                "Placeholder": "z. B. 6 von 10"
+              },
+              {
+                "Key": "target",
+                "Label": "Zielwert",
+                "Placeholder": "z. B. 8 von 10"
+              },
+              {
+                "Key": "reached",
+                "Label": "Erreicht am",
+                "Type": "date"
+              }
+            ],
+            "Match": [
+              "goal"
+            ],
+            "Diff": [
+              "current"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "ID": "activities",
+      "Title": "Betätigungsanalyse",
+      "Parts": [
+        {
+          "Title": "Aktivitäten des täglichen Lebens",
+          "Table": {
+            "Key": "activities",
+            "Cols": [
+              {
+                "Key": "activity",
+                "Label": "Aktivität",
+                "Placeholder": "z. B. Anziehen Oberkörper"
+              },
+              {
+                "Key": "area",
+                "Label": "Bereich",
+                "Type": "select",
+                "Options": [
+                  "",
+                  "Selbstversorgung",
+                  "Haushalt",
+                  "Mobilität",
+                  "Arbeit/Ausbildung",
+                  "Freizeit/Spiel",
+                  "Soziales"
+                ]
+              },
+              {
+                "Key": "independence",
+                "Label": "Selbstständigkeit",
+                "Type": "select",
+                "Options": [
+                  "",
+                  "selbstständig",
+                  "teilweise selbstständig",
+                  "Übernahme erforderlich",
+                  "nicht möglich"
+                ]
+              },
+              {
+                "Key": "aids",
+                "Label": "Hilfsmittel oder Anpassung",
+                "Placeholder": "z. B. Duschhocker, verlängerter Griff"
+              },
+              {
+                "Key": "note",
+                "Label": "Bemerkung",
+                "Placeholder": "z. B. benötigt Pause nach 5 Minuten"
+              }
+            ],
+            "Match": [
+              "activity"
+            ],
+            "Diff": [
+              "independence"
+            ]
+          }
+        },
+        {
+          "Fields": [
+            {
+              "Key": "performance",
+              "Label": "Beobachtete Handlungsausführung",
+              "Placeholder": "Motorisch, planerisch, sensorisch – was gelingt, was bricht ab?",
+              "Type": "area",
+              "Rows": 3,
+              "Wide": true
+            },
+            {
+              "Key": "endurance",
+              "Label": "Ausdauer, Belastung und Pausenmanagement",
+              "Type": "area"
+            },
+            {
+              "Key": "safety",
+              "Label": "Sicherheit im Alltag",
+              "Placeholder": "z. B. Sturzrisiko, Herd, Medikamente, Wege außer Haus",
+              "Type": "area"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "body",
+      "Title": "Körperliche und sensomotorische Befunderhebung",
+      "Parts": [
+        {
+          "Title": "Inspektion",
+          "Collapsible": true,
+          "Fields": [
+            {
+              "Key": "inspection",
+              "Label": "Inspektionsbefund",
+              "Placeholder": "Haltung, Haut, Ödeme, Narben, Atmung, Auffälligkeiten",
+              "Type": "area",
+              "Wide": true
+            }
+          ]
+        },
+        {
+          "Title": "Bewegungsausmaß",
+          "Collapsible": true,
+          "Table": {
+            "Key": "rom",
+            "Cols": [
+              {
+                "Key": "joint",
+                "Label": "Gelenk",
+                "Placeholder": "z. B. Schulter rechts"
+              },
+              {
+                "Key": "move",
+                "Label": "Bewegung",
+                "Placeholder": "Flex/Abduktion"
+              },
+              {
+                "Key": "act",
+                "Label": "Aktiv",
+                "Placeholder": "z. B. 0-0-120"
+              },
+              {
+                "Key": "pass",
+                "Label": "Passiv"
+              },
+              {
+                "Key": "end",
+                "Label": "Endgefühl",
+                "Placeholder": "z. B. elastisch"
+              },
+              {
+                "Key": "pain",
+                "Label": "Schmerz",
+                "Type": "select",
+                "Options": [
+                  "",
+                  "nein",
+                  "bei Endstellung",
+                  "während der Bewegung"
+                ]
+              }
+            ],
+            "Match": [
+              "joint",
+              "move"
+            ],
+            "Diff": [
+              "act",
+              "pass"
+            ]
+          }
+        },
+        {
+          "Title": "Muskelkraft",
+          "Collapsible": true,
+          "Table": {
+            "Key": "strength",
+            "Cols": [
+              {
+                "Key": "muscle",
+                "Label": "Muskelgruppe",
+                "Placeholder": "z. B. Quadrizeps"
+              },
+              {
+                "Key": "right",
+                "Label": "Rechts (0–5)",
+                "Placeholder": "z. B. 4+"
+              },
+              {
+                "Key": "left",
+                "Label": "Links (0–5)",
+                "Placeholder": "z. B. 4"
+              }
+            ],
+            "Match": [
+              "muscle"
+            ],
+            "Diff": [
+              "right",
+              "left"
+            ]
+          }
+        },
+        {
+          "Title": "Tonus, Koordination und Gleichgewicht",
+          "Collapsible": true,
+          "Fields": [
+            {
+              "Key": "tone",
+              "Label": "Muskeltonus",
+              "Placeholder": "z. B. normal, erhöht, erniedrigt, wechselnd",
+              "Type": "area"
+            },
+            {
+              "Key": "coordination",
+              "Label": "Koordination",
+              "Type": "area"
+            },
+            {
+              "Key": "balance",
+              "Label": "Gleichgewicht und Transfer",
+              "Placeholder": "z. B. Stand, Transfer Bett–Rollstuhl, Treppe",
+              "Type": "area"
+            },
+            {
+              "Key": "grossMotor",
+              "Label": "Grobmotorik",
+              "Type": "area"
+            }
+          ]
+        },
+        {
+          "Title": "Feinmotorik, Handfunktion und Sensibilität",
+          "Collapsible": true,
+          "Fields": [
+            {
+              "Key": "fineMotor",
+              "Label": "Feinmotorik",
+              "Placeholder": "z. B. Pinzettengriff, Kraftdosierung, Geschwindigkeit",
+              "Type": "area"
+            },
+            {
+              "Key": "handFunction",
+              "Label": "Handfunktion",
+              "Type": "area"
+            },
+            {
+              "Key": "sensation",
+              "Label": "Sensibilität und Wahrnehmung",
+              "Type": "area"
+            },
+            {
+              "Key": "painQuality",
+              "Label": "Schmerz und Missempfindung",
+              "Type": "area"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "cognition",
+      "Title": "Kognition, Wahrnehmung und Handlungsplanung",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "attention",
+              "Label": "Aufmerksamkeit und Konzentration"
+            },
+            {
+              "Key": "memory",
+              "Label": "Gedächtnis und Orientierung"
+            },
+            {
+              "Key": "executive",
+              "Label": "Exekutive Funktionen und Handlungsplanung"
+            },
+            {
+              "Key": "spatial",
+              "Label": "Räumlich-konstruktive Leistungen"
+            },
+            {
+              "Key": "bodyImage",
+              "Label": "Körperwahrnehmung und Körperschema"
+            },
+            {
+              "Key": "neglect",
+              "Label": "Halbseitenvernachlässigung (Neglect)"
+            },
+            {
+              "Key": "apraxia",
+              "Label": "Apraxie"
+            },
+            {
+              "Key": "perception",
+              "Label": "Wahrnehmung (Sehen, Hören, Tasten)"
+            },
+            {
+              "Key": "communication",
+              "Label": "Kommunikation und Interaktion",
+              "Placeholder": "Sprache, Hilfsmittel, Unterstützte Kommunikation – bei Bedarf Zusammenarbeit mit Logopädie"
+            },
+            {
+              "Key": "cognitionDaily",
+              "Label": "Auffälligkeiten im Alltag",
+              "Type": "area",
+              "Wide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "environment",
+      "Title": "Umwelt, Hilfsmittel und Anpassung",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "homeAccess",
+              "Label": "Wohnung und Zugänglichkeit",
+              "Placeholder": "Treppen, Türbreiten, Bad, Küche, Schwellen",
+              "Type": "area",
+              "Wide": true
+            },
+            {
+              "Key": "workplace",
+              "Label": "Arbeitsplatz und Arbeitsabläufe",
+              "Type": "area"
+            },
+            {
+              "Key": "aidsNeed",
+              "Label": "Hilfsmittelbedarf",
+              "Type": "area"
+            },
+            {
+              "Key": "adaptation",
+              "Label": "Wohnraumanpassung",
+              "Type": "area"
+            },
+            {
+              "Key": "careSupport",
+              "Label": "Unterstützung und Pflege",
+              "Type": "area"
+            },
+            {
+              "Key": "fundingAids",
+              "Label": "Kostenträger und Finanzierung"
+            },
+            {
+              "Key": "mobilityOutside",
+              "Label": "Mobilität außer Haus und Verkehrssicherheit",
+              "Type": "area"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "measures",
+      "Title": "Verlaufsmessungen",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "measuresNote",
+              "Label": "Ausgangswert und Verlauf",
+              "Placeholder": "Werte in die Tabelle; hier Beobachtungen und Rahmenbedingungen",
+              "Type": "area",
+              "Wide": true
+            }
+          ]
+        },
+        {
+          "Title": "Verlaufsmessungen (PROMs und Beobachtung)",
+          "Table": {
+            "Key": "measures",
+            "Cols": [
+              {
+                "Key": "tool",
+                "Label": "Instrument oder Verfahren",
+                "Placeholder": "z. B. Zielerreichungsskala, Tagesprotokoll"
+              },
+              {
+                "Key": "value",
+                "Label": "Wert",
+                "Placeholder": "z. B. 4"
+              },
+              {
+                "Key": "unit",
+                "Label": "Skala oder Einheit",
+                "Placeholder": "z. B. 0–10, Minuten, Punkte"
+              },
+              {
+                "Key": "date",
+                "Label": "Datum",
+                "Type": "date"
+              },
+              {
+                "Key": "note",
+                "Label": "Bemerkung"
+              }
+            ],
+            "Match": [
+              "tool"
+            ],
+            "Diff": [
+              "value"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "ID": "plan",
+      "Title": "Therapieplan",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "planFocus",
+              "Label": "Schwerpunkte und Ziele",
+              "Type": "area",
+              "Wide": true
+            },
+            {
+              "Key": "planInterventions",
+              "Label": "Betätigungsorientierte Interventionen",
+              "Type": "area",
+              "Wide": true
+            },
+            {
+              "Key": "planAdaptation",
+              "Label": "Adaption von Tätigkeit und Umfeld",
+              "Type": "area"
+            },
+            {
+              "Key": "planAids",
+              "Label": "Hilfsmittel und Anpassungen",
+              "Type": "area"
+            },
+            {
+              "Key": "planEducation",
+              "Label": "Edukation, Beratung und Angehörigenarbeit",
+              "Type": "area"
+            },
+            {
+              "Key": "planHome",
+              "Label": "Heimprogramm und Selbstmanagement",
+              "Type": "area"
+            },
+            {
+              "Key": "planSetting",
+              "Label": "Frequenz, Setting und Dauer",
+              "Placeholder": "z. B. 1 ×/Woche, 45 min, Hausbesuch"
+            },
+            {
+              "Key": "planNetwork",
+              "Label": "Zusammenarbeit und Schnittstellen",
+              "Placeholder": "z. B. Arzt, Pflege, Arbeitgeber, Logopädie, Psychiatrie",
+              "Type": "area"
+            },
+            {
+              "Key": "planReassess",
+              "Label": "Re-Assessment geplant",
+              "Placeholder": "z. B. nach 6 Einheiten: Zielerreichung und Tagesprotokoll"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "prognosis",
+      "Title": "Prognose",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "prognosis",
+              "Label": "Prognose mit Begründung",
+              "Type": "area",
+              "Rows": 4,
+              "Wide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "hand",
+      "Title": "Fachbereich: Handtherapie",
+      "Specialty": true,
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "handSplint",
+              "Label": "Schienenversorgung",
+              "Type": "area"
+            },
+            {
+              "Key": "handScar",
+              "Label": "Narben und Ödem",
+              "Type": "area"
+            },
+            {
+              "Key": "handSens",
+              "Label": "Sensibilität und Handfunktion",
+              "Type": "area"
+            },
+            {
+              "Key": "handLoad",
+              "Label": "Gelenkschutz und Belastungsaufbau",
+              "Type": "area"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "paed",
+      "Title": "Fachbereich: Pädiatrie",
+      "Specialty": true,
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "paedDevelopment",
+              "Label": "Entwicklung und Meilensteine",
+              "Type": "area"
+            },
+            {
+              "Key": "paedPlay",
+              "Label": "Spiel und Interaktion",
+              "Type": "area"
+            },
+            {
+              "Key": "paedFine",
+              "Label": "Feinmotorik und Graphomotorik",
+              "Type": "area"
+            },
+            {
+              "Key": "paedSchool",
+              "Label": "Schule und Alltag",
+              "Type": "area"
+            },
+            {
+              "Key": "paedParents",
+              "Label": "Elternarbeit und Beratung",
+              "Type": "area"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "psy",
+      "Title": "Fachbereich: Psychiatrie und Arbeit",
+      "Specialty": true,
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "psyState",
+              "Label": "Psychischer Befund im Alltag",
+              "Placeholder": "Antrieb, Affekt, Spannung, Belastbarkeit",
+              "Type": "area"
+            },
+            {
+              "Key": "psyRoutine",
+              "Label": "Tagesstruktur und Rhythmisierung",
+              "Type": "area"
+            },
+            {
+              "Key": "psyPerception",
+              "Label": "Selbst- und Fremdwahrnehmung",
+              "Type": "area"
+            },
+            {
+              "Key": "psyWork",
+              "Label": "Arbeitsfähigkeit und Belastungserprobung",
+              "Type": "area"
+            },
+            {
+              "Key": "psySocial",
+              "Label": "Teilhabe und soziale Kontakte",
+              "Type": "area"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "notes",
+      "Title": "Zusätzliche Notizen",
+      "Parts": [
+        {
+          "Fields": [
+            {
+              "Key": "notes",
+              "Label": "Notizen",
+              "Type": "area",
+              "Rows": 4,
+              "Wide": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

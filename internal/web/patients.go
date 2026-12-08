@@ -299,6 +299,17 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 	if !all && len(sessions) > recentLimit {
 		sessionsShown, moreSessions = sessions[:recentLimit], len(sessions)
 	}
+	choices, err := s.formChoices(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	defaultFormName := ""
+	for _, c := range choices {
+		if c.Default {
+			defaultFormName = c.Name
+		}
+	}
 	s.render(w, r, "patient", http.StatusOK, map[string]any{
 		"P": p, "Befunde": befundeShown, "Sessions": sessionsShown, "Prescriptions": prescriptions,
 		"MoreBefunde": moreBefunde, "MoreSessions": moreSessions, "AllHref": "/patient/" + strconv.FormatInt(id, 10) + "?alle=1",
@@ -309,6 +320,7 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 		"TH":        seriesByEntry(histories),
 		"Retention": s.retentionInfo(r, id),
 		"Error":     r.URL.Query().Get("fehler"),
+		"Forms":     choices, "DefaultFormName": defaultFormName,
 	})
 }
 
@@ -527,7 +539,24 @@ func (s *Server) newBefund(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Vorlage nicht gefunden", http.StatusBadRequest)
 			return
 		}
-		b.Data, b.Title = old.Data, "Wiederbefund"
+		b.Data, b.Title, b.FormID = old.Data, "Wiederbefund", old.FormID
+	} else {
+		wanted := formText(r, "form")
+		if wanted == "" {
+			def, err := s.st.FormDefaultID(ctx)
+			if err != nil {
+				s.fail(w, r, err)
+				return
+			}
+			wanted = def
+		}
+		rec, err := s.st.Form(ctx, wanted)
+		if err != nil {
+			redirect(w, r, "/patient/%d?fehler=%s", pid, url.QueryEscape("Diesen Befundbogen gibt es nicht."))
+			return
+		}
+		b.FormID = rec.ID
+		b.Title = "Erstbefund"
 	}
 	if t := formText(r, "title"); t != "" {
 		b.Title = t
@@ -590,7 +619,12 @@ func (s *Server) showBefund(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	syms, err := s.effectiveSymbols(r.Context())
+	lf, err := s.loadForm(r.Context(), b.FormID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	syms, err := s.symbolsFor(r.Context(), lf)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -601,7 +635,7 @@ func (s *Server) showBefund(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, r, "befund", http.StatusOK, map[string]any{
-		"B": b, "P": p, "D": d, "Sections": befund.Sections, "Symbols": syms, "Views": befund.Views,
+		"B": b, "P": p, "D": d, "F": lf.F, "Form": lf.Rec, "Sections": lf.F.Sections, "Symbols": syms, "Views": lf.F.Views,
 		"Tests": tests, "Measures": befund.Measures, "Saved": r.URL.Query().Get("gespeichert") == "1",
 		"Q": qes, "PrevScores": prev, "Revisions": revisions,
 	})
@@ -658,7 +692,12 @@ func (s *Server) saveBefund(w http.ResponseWriter, r *http.Request) {
 	if b.Title == "" {
 		b.Title = "Befund"
 	}
-	b.Data = befund.FromForm(r.PostForm).JSON()
+	lf, err := s.loadForm(r.Context(), b.FormID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	b.Data = lf.F.FromForm(r.PostForm).JSON()
 	author := store.User{}
 	if u, ok := currentUser(r); ok {
 		author = u
@@ -716,14 +755,19 @@ func (s *Server) printBefund(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	used, err := s.usedSymbolsFor(r.Context(), d)
+	lf, err := s.loadForm(r.Context(), b.FormID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	syms, err := s.symbolsFor(r.Context(), lf)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
 	s.render(w, r, "befund_print", http.StatusOK, map[string]any{
-		"B": b, "P": p, "D": d, "Sections": befund.Sections, "Views": befund.Views, "Sessions": sessions, "Today": time.Now(),
-		"Q": qes, "UsedSymbols": used,
+		"B": b, "P": p, "D": d, "F": lf.F, "Form": lf.Rec, "Sections": lf.F.Sections, "Views": lf.F.Views,
+		"Sessions": sessions, "Today": time.Now(), "Q": qes, "UsedSymbols": usedSymbols(d, syms),
 	})
 }
 
@@ -733,6 +777,7 @@ type exportFile struct {
 	Patient exportPatient   `json:"patient"`
 	Date    string          `json:"date"`
 	Title   string          `json:"title"`
+	Form    string          `json:"form,omitempty"` // Befundbogen; fehlt in älteren Exporten
 	Data    json.RawMessage `json:"data"`
 }
 type exportPatient struct {
@@ -757,7 +802,7 @@ func (s *Server) exportBefund(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="Befund_%s_%s.json"`, name, b.Date))
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
-	if err := enc.Encode(exportFile{Format: exportFormat, Patient: exportPatient{p.Name, p.Dob}, Date: b.Date, Title: b.Title, Data: json.RawMessage(b.Data)}); err != nil {
+	if err := enc.Encode(exportFile{Format: exportFormat, Patient: exportPatient{p.Name, p.Dob}, Date: b.Date, Title: b.Title, Form: b.FormID, Data: json.RawMessage(b.Data)}); err != nil {
 		s.log.Error("export", "befund", b.ID, "err", err)
 	}
 }
@@ -803,7 +848,15 @@ func (s *Server) compareBefunde(w http.ResponseWriter, r *http.Request) {
 		if A != nil && B != nil {
 			da, _ := befund.Parse(A.Data)
 			db, _ := befund.Parse(B.Data)
-			fields, tables := befund.Compare(da, db)
+			lf, err := s.loadForm(ctx, A.FormID)
+			if err != nil {
+				s.fail(w, r, err)
+				return
+			}
+			if B.FormID != A.FormID {
+				data["FormMismatch"] = true
+			}
+			fields, tables := lf.F.Compare(da, db)
 			// Punkt-Fragebögen: Summen der beiden Befunde gegenüberstellen
 			qes, err := s.questionnaireEntries(ctx)
 			if err != nil {
@@ -885,7 +938,7 @@ func (s *Server) importOne(r *http.Request, raw []byte) error {
 	}
 	_ = json.Unmarshal(raw, &probe) // kein eigenes Format → alte Befundseite
 
-	var name, dobText, date, title string
+	var name, dobText, date, title, formID string
 	var data befund.Data
 	var sessions []befund.Row
 	if probe.Format == exportFormat {
@@ -898,7 +951,7 @@ func (s *Server) importOne(r *http.Request, raw []byte) error {
 			return err
 		}
 		d.Stamps = befund.CleanStamps(d.Stamps)
-		name, dobText, date, title, data = ef.Patient.Name, ef.Patient.Dob, ef.Date, ef.Title, d
+		name, dobText, date, title, data, formID = ef.Patient.Name, ef.Patient.Dob, ef.Date, ef.Title, d, ef.Form
 	} else {
 		l, err := befund.ParseLegacy(raw)
 		if err != nil {
@@ -919,7 +972,13 @@ func (s *Server) importOne(r *http.Request, raw []byte) error {
 			return err
 		}
 	}
-	if _, err := s.st.CreateBefund(ctx, store.Befund{PatientID: pid, Date: validDate(date), Title: title, Data: data.JSON()}); err != nil {
+	if formID == "" {
+		formID = builtinFormID
+	}
+	if _, err := s.st.Form(ctx, formID); err != nil {
+		formID = builtinFormID // unbekannter Bogen im Export → eingebauter
+	}
+	if _, err := s.st.CreateBefund(ctx, store.Befund{PatientID: pid, Date: validDate(date), Title: title, FormID: formID, Data: data.JSON()}); err != nil {
 		return err
 	}
 	for _, x := range sessions {
@@ -955,7 +1014,17 @@ func (s *Server) showBefundRevision(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	syms, err := s.effectiveSymbols(r.Context())
+	orig, err := s.st.Befund(r.Context(), rev.BefundID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	lf, err := s.loadForm(r.Context(), orig.FormID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	syms, err := s.symbolsFor(r.Context(), lf)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -963,6 +1032,6 @@ func (s *Server) showBefundRevision(w http.ResponseWriter, r *http.Request) {
 	s.audit(r, "read", "befund_revision", rev.ID, rev.PatientID,
 		auditDetail("Frühere Befundfassung angesehen: %s, Revision %d", rev.Title, rev.RevisionNo))
 	s.render(w, r, "befund_revision", http.StatusOK, map[string]any{
-		"R": rev, "P": p, "D": d, "Sections": befund.Sections, "Symbols": syms, "Views": befund.Views,
+		"R": rev, "P": p, "D": d, "F": lf.F, "Form": lf.Rec, "Sections": lf.F.Sections, "Symbols": syms, "Views": lf.F.Views,
 	})
 }

@@ -97,13 +97,16 @@ func (d Data) HasPart(p Part) bool {
 
 var colorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
+// FromForm liest das Befundformular des eingebauten Bogens.
+func FromForm(form url.Values) Data { return DefaultForm().FromForm(form) }
+
 // FromForm liest das Befundformular. Tabellenzeilen heißen t.<tabelle>.<i>.<spalte>,
 // komplett leere Zeilen werden verworfen.
-func FromForm(form url.Values) Data {
+func (f *Form) FromForm(form url.Values) Data {
 	d := New()
-	for k, f := range fieldIndex {
+	for k, field := range f.fields {
 		v := strings.TrimSpace(strings.ReplaceAll(form.Get("f."+k), "\r\n", "\n"))
-		if f.Type == "check" {
+		if field.Type == "check" {
 			if v != "" {
 				d.Fields[k] = "1"
 			}
@@ -113,7 +116,7 @@ func FromForm(form url.Values) Data {
 			d.Fields[k] = v
 		}
 	}
-	for _, t := range Tables {
+	for _, t := range f.tables {
 		n, _ := strconv.Atoi(form.Get("t." + t.Key + ".n"))
 		n = min(n, 200)
 		for i := range n {
@@ -160,9 +163,12 @@ func FromForm(form url.Values) Data {
 	return d
 }
 
-func CleanStamps(in []Stamp) []Stamp {
+// CleanStamps filtert ungültige Stempel des eingebauten Bogens.
+func CleanStamps(in []Stamp) []Stamp { return DefaultForm().CleanStamps(in) }
+
+func (f *Form) CleanStamps(in []Stamp) []Stamp {
 	known := map[string]bool{}
-	for _, s := range Symbols {
+	for _, s := range f.Symbols {
 		known[s.Key] = true
 	}
 	var out []Stamp
@@ -170,7 +176,7 @@ func CleanStamps(in []Stamp) []Stamp {
 		if !known[s.S] && s.Ch == "" {
 			continue
 		}
-		if s.V < 0 || s.V >= len(Views) || math.IsNaN(s.X) || math.IsNaN(s.Y) ||
+		if s.V < 0 || s.V >= len(f.Views) || math.IsNaN(s.X) || math.IsNaN(s.Y) ||
 			s.X < 0 || s.X > 1 || s.Y < 0 || s.Y > 1 {
 			continue
 		}
@@ -229,15 +235,6 @@ type StampView struct {
 	Char, Color, Name string
 }
 
-func symbol(key string) Symbol {
-	for _, s := range Symbols {
-		if s.Key == key {
-			return s
-		}
-	}
-	return Symbols[0]
-}
-
 // StampFrac liefert die Symbolgröße relativ zur Höhe der Ansicht, damit die
 // Symbole unabhängig von der Bildauflösung gleich groß erscheinen.
 func StampFrac(z int) float64 { return []float64{0, 0.055, 0.08, 0.11}[max(1, min(3, z))] }
@@ -245,14 +242,17 @@ func StampFrac(z int) float64 { return []float64{0, 0.055, 0.08, 0.11}[max(1, mi
 // StampSize in viewBox-Einheiten der Ansicht.
 func StampSize(v View, z int) float64 { return StampFrac(z) * float64(v.H) }
 
-func (d Data) StampsFor(view int) []StampView {
-	v := Views[view]
+func (d Data) StampsFor(f *Form, view int) []StampView {
+	if view < 0 || view >= len(f.Views) {
+		return nil
+	}
+	v := f.Views[view]
 	var out []StampView
 	for _, s := range d.Stamps {
 		if s.V != view {
 			continue
 		}
-		sym := symbol(s.S)
+		sym := f.Symbol(s.S)
 		ch := sym.Char
 		if s.S == "pain" { // Schmerzquelle: Symbol + Nummer (⚡P1, ⚡P2, …)
 			ch = sym.Char + "P" + strconv.Itoa(s.N)
@@ -265,13 +265,13 @@ func (d Data) StampsFor(view int) []StampView {
 }
 
 // UsedSymbols für die Legende im Druck.
-func (d Data) UsedSymbols() []Symbol {
+func (d Data) UsedSymbols(f *Form) []Symbol {
 	used := map[string]bool{}
 	for _, s := range d.Stamps {
 		used[s.S] = true
 	}
 	var out []Symbol
-	for _, s := range Symbols {
+	for _, s := range f.Symbols {
 		if used[s.Key] {
 			out = append(out, s)
 		}
@@ -288,8 +288,11 @@ type Legacy struct {
 	Sessions        []Row // date, goal, note
 }
 
+// ParseLegacy erkennt alte Exporte am eingebauten Bogen.
+func ParseLegacy(b []byte) (Legacy, error) { return DefaultForm().ParseLegacy(b) }
+
 // ParseLegacy erkennt alte Exporte an den flachen data-bind-Schlüsseln.
-func ParseLegacy(b []byte) (Legacy, error) {
+func (f *Form) ParseLegacy(b []byte) (Legacy, error) {
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(b, &raw); err != nil {
 		return Legacy{}, fmt.Errorf("kein gültiges JSON: %w", err)
@@ -311,7 +314,7 @@ func ParseLegacy(b []byte) (Legacy, error) {
 		return ""
 	}
 	l := Legacy{Name: str("name"), Date: str("date"), Dob: str("dob"), Data: New()}
-	for k := range fieldIndex {
+	for k := range f.fields {
 		if v := str(k); v != "" {
 			l.Data.Fields[k] = v
 		}
@@ -352,7 +355,7 @@ func ParseLegacy(b []byte) (Legacy, error) {
 		}
 		return out
 	}
-	for _, t := range Tables {
+	for _, t := range f.tables {
 		if rs := rowsOf(t.Key); len(rs) > 0 {
 			l.Data.Tables[t.Key] = rs
 		}
@@ -377,9 +380,12 @@ type TableDiff struct {
 	Rows  []RowDiff
 }
 
-func Compare(a, b Data) ([]FieldDiff, []TableDiff) {
+// Compare vergleicht zwei Befunde des eingebauten Bogens.
+func Compare(a, b Data) ([]FieldDiff, []TableDiff) { return DefaultForm().Compare(a, b) }
+
+func (f *Form) Compare(a, b Data) ([]FieldDiff, []TableDiff) {
 	var fields []FieldDiff
-	for _, s := range Sections {
+	for _, s := range f.Sections {
 		for _, p := range s.Parts {
 			for _, f := range p.Fields {
 				va, vb := a.Fields[f.Key], b.Fields[f.Key]
@@ -405,7 +411,7 @@ func Compare(a, b Data) ([]FieldDiff, []TableDiff) {
 		"measures": "Assessments & PROMs", "psfs": "PSFS",
 	}
 	var tables []TableDiff
-	for _, t := range Tables {
+	for _, t := range f.tables {
 		if len(t.Match) == 0 {
 			continue
 		}

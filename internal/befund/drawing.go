@@ -80,12 +80,15 @@ func (d Data) DrawingsJSON() string {
 	return string(b)
 }
 
+// CleanDrawings filtert ungültige Striche des eingebauten Bogens.
+func CleanDrawings(in []Drawing) []Drawing { return DefaultForm().CleanDrawings(in) }
+
 // CleanDrawings filtert ungültige Striche (falsche Ansicht, zu wenige Punkte,
 // Koordinaten außerhalb 0..1).
-func CleanDrawings(in []Drawing) []Drawing {
+func (f *Form) CleanDrawings(in []Drawing) []Drawing {
 	var out []Drawing
 	for _, dr := range in {
-		if dr.V < 0 || dr.V >= len(Views) || len(dr.Pts) < 2 {
+		if dr.V < 0 || dr.V >= len(f.Views) || len(dr.Pts) < 2 {
 			continue
 		}
 		if !colorOK(dr.Color) {

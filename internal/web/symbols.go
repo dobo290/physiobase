@@ -90,13 +90,9 @@ func (s *Server) effectiveSymbols(ctx context.Context) ([]befund.Symbol, error) 
 	return out, nil
 }
 
-// usedSymbolsFor: effektive Symbole, die im Befund tatsächlich verwendet werden
-// (Vergleich über Schlüssel oder gespeichertes Zeichen).
-func (s *Server) usedSymbolsFor(ctx context.Context, d befund.Data) ([]befund.Symbol, error) {
-	eff, err := s.effectiveSymbols(ctx)
-	if err != nil {
-		return nil, err
-	}
+// usedSymbols: die Symbole aus syms, die der Befund verwendet (Vergleich über
+// Schlüssel oder gespeichertes Zeichen).
+func usedSymbols(d befund.Data, syms []befund.Symbol) []befund.Symbol {
 	usedKeys := map[string]bool{}
 	charsByKey := map[string]map[string]bool{}
 	legacyChars := map[string]bool{}
@@ -117,7 +113,7 @@ func (s *Server) usedSymbolsFor(ctx context.Context, d befund.Data) ([]befund.Sy
 		}
 	}
 	var out []befund.Symbol
-	for _, sym := range eff {
+	for _, sym := range syms {
 		if usedKeys[sym.Key] {
 			chars := charsByKey[sym.Key]
 			if len(chars) == 0 {
@@ -133,7 +129,7 @@ func (s *Server) usedSymbolsFor(ctx context.Context, d befund.Data) ([]befund.Sy
 			out = append(out, sym)
 		}
 	}
-	return out, nil
+	return out
 }
 
 // ---------- Admin ----------

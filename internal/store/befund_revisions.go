@@ -43,9 +43,9 @@ func (s *Store) UpdateBefundBy(ctx context.Context, b Befund, authorID int64, au
 
 	var old Befund
 	var created, updated int64
-	err = tx.QueryRowContext(ctx, `SELECT id, patient_id, date, title, data, created_at, updated_at
+	err = tx.QueryRowContext(ctx, `SELECT id, patient_id, date, title, form_id, data, created_at, updated_at
 		FROM befunde WHERE id=?`, b.ID).
-		Scan(&old.ID, &old.PatientID, &old.Date, &old.Title, &old.Data, &created, &updated)
+		Scan(&old.ID, &old.PatientID, &old.Date, &old.Title, &old.FormID, &old.Data, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}

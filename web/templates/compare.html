@@ -11,6 +11,7 @@
 </form>
 
 {{if .A}}
+{{if .FormMismatch}}<p class="error" role="alert">Die beiden Befunde nutzen unterschiedliche Bögen. Verglichen werden nur die Felder des Ausgangsbefunds.</p>{{end}}
 {{range .Tables}}
 <article>
   <h3>{{.Title}}</h3>

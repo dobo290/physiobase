@@ -1,0 +1,59 @@
+{{define "title"}}Befundbögen{{end}}
+{{define "content"}}
+<nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li>Befundbögen</li></ul></nav>
+<h2>Befundbögen</h2>
+{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+<p class="muted">Der Standardbogen wird mit „+ Erstbefund“ angelegt. Auf der Patientenseite wählt „+ Anderer Bogen“ einen anderen Bogen; der eingebaute Bogen bleibt immer installiert.</p>
+
+<div class="tablewrap"><table class="list">
+  <thead><tr><th>Bogen</th><th>Sprache</th><th class="hide-sm">Fachbereich</th><th class="hide-sm">Version</th><th>Standard</th><th></th></tr></thead>
+  <tbody>{{range .Forms}}
+    <tr id="{{.ID}}">
+      <td><strong>{{.Name}}</strong><br><small class="muted">{{.ID}}{{if .Builtin}} · eingebaut{{end}}</small></td>
+      <td>{{.Language}}</td>
+      <td class="hide-sm">{{.Profession}}</td>
+      <td class="hide-sm">{{.Version}}</td>
+      <td>{{if eq .ID $.Default}}<strong>Standard</strong>{{else}}
+        <form method="post" action="/admin/formulare" class="inline">
+          <input type="hidden" name="action" value="default"><input type="hidden" name="id" value="{{.ID}}">
+          <button type="submit" class="link">Als Standard</button>
+        </form>{{end}}</td>
+      <td class="nowrap">{{if not .Builtin}}
+        <form method="post" action="/admin/formulare" class="inline">
+          <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{.ID}}">
+          <button type="submit" class="link" title="Nur möglich, wenn kein Befund den Bogen nutzt">Entfernen</button>
+        </form>{{end}}</td>
+    </tr>{{end}}
+  </tbody>
+</table></div>
+
+<article>
+  <h3>Bogen installieren</h3>
+  <p class="muted">Ein Bogen besteht aus <code>manifest.json</code> und <code>schema.json</code>, so wie sie im Repository therapy-docs erzeugt werden. Aus einem Ordner lassen sich beide Dateien hochladen oder gemeinsam von einer https-Adresse holen.</p>
+  <form method="post" action="/admin/formulare/upload" enctype="multipart/form-data">
+    <div class="grid">
+      <label>manifest.json <input type="file" name="manifest" accept="application/json,.json" required></label>
+      <label>schema.json <input type="file" name="schema" accept="application/json,.json" required></label>
+    </div>
+    <button type="submit">Hochladen und installieren</button>
+  </form>
+  <form method="post" action="/admin/formulare/url">
+    <label>oder Ordner-Adresse (https)
+      <input type="url" name="url" required pattern="https://.+" placeholder="https://raw.githubusercontent.com/…/assessments/ergo-icf">
+    </label>
+    <button type="submit" class="secondary">Von Adresse installieren</button>
+    <small class="muted">Erwartet am Ende der Adresse <code>manifest.json</code> und <code>schema.json</code>. Ein bereits installierter Bogen wird aktualisiert.</small>
+  </form>
+</article>
+
+<article>
+  <h3>Sprache der Praxis</h3>
+  <form method="post" action="/admin/formulare" class="row">
+    <input type="hidden" name="action" value="language">
+    <label>Bevorzugte Sprache <input name="language" value="{{.Language}}" pattern="[A-Za-z]{2}" maxlength="2" required placeholder="de"></label>
+    <button type="submit" class="secondary">Speichern</button>
+  </form>
+  <small class="muted">Bögen dieser Sprache stehen im Auswahlmenü oben. Die Sprache der Anwendung selbst ist davon unabhängig.</small>
+</article>
+{{end}}
