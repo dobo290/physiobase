@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/yuin/goldmark v1.8.7
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 	modernc.org/sqlite v1.64.0
 	rsc.io/qr v0.2.0
 )
