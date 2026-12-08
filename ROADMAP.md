@@ -19,11 +19,6 @@ Guiding principles for every decision:
 
 ## 🚧 In progress — Clinical Data Integrity & Compliance
 
-- [ ] 🚧 **Blankoverordnung End-to-End Tests** - create, edit, appointments,
-      completion and database roundtrip for blanko prescriptions, covering both
-      treatment and diagnostic measures. Also include validation (missing fields,
-      switching kind, closing with open appointments). Tests should have caught
-      the 0.25.0 CREATE/UPDATE inconsistencies before they reached master.
 - [x] ~~**Aufbewahrung und Löschschutz** – deletion before the ten-year period
       (§ 630f Abs. 3 BGB) is blocked with a clear message; an admin can override
       with a mandatory, logged reason (Art. 17 Abs. 3 DSGVO). The date is the last
@@ -53,8 +48,11 @@ Guiding principles for every decision:
       - *Why this took three releases:* 0.26.6 added the check but left the deadline
         derived from four sources only, so it had nothing to compare against for the
         other four; an external review found that and 0.26.8 fixed it.
-- [ ] **Differenzierte Benutzerrechte** *(P1)* – roles beyond admin/user:
-      read-only, editor, therapist per patient. Zugriff nach dem Minimalprinzip.
+- [ ] **Differenzierte Benutzerrechte** *(P1)* – three roles exist since 0.27.0:
+      `admin`, therapist (`user`) and `reception`, enforced server-side with a route
+      guard. Still open: a read-only role, a knowledge-base editor role, and access
+      **per patient** (for example locum or shared front desk). Least privilege by
+      default, as today.
 - [x] ~~**Vollständiger Patientenexport** – `GET/POST /admin/patient/{id}/export`,
       reachable from the admin patient list. A dialog selects the parts to include;
       the ZIP carries master data, assessments and their revisions, treatment log,
@@ -102,9 +100,10 @@ Guiding principles for every decision:
         version; see also *Contract documents and annexes, always current* for the
         surrounding documents.
       - **Further professions:** a prescription picks its catalogue by profession.
-        Physiotherapy, occupational therapy and speech therapy ship catalogues since
-        0.27.3; the admin import for new versions covers them all, and further
-        professions can follow with their own lists.
+        Physiotherapy (01.01.2026), occupational therapy and speech therapy
+        (01.07.2026) ship built-in catalogues with positions, prices, copay, source
+        and validity; an admin import for new versions is still open, as are further
+        professions with their own lists.
       - Copayment rules are versioned **separately** from the price list. For the
         fixed GKV copayment per prescription, use the date of the **first delivered
         treatment**: the EUR 15 fee from 1 January 2027 also applies to a December
@@ -114,10 +113,10 @@ Guiding principles for every decision:
       private rates are maintained by hand in the admin area described under *GKV
       tariff updates in the admin area*.
       Per-measure quantities must be settled before billing. Automatic invoice
-      generation remains a later feature. **Blankoverordnungen** are partially
-      implemented (data model, UI, diagnostic measures); their billing rules and
-      contract conformity are still open. BG prescriptions remain out of scope
-      for now.
+      generation remains a later feature. **Blankoverordnungen** are implemented as
+      data model, UI and tested workflow (appointments, completion, closure); their
+      billing rules and contract conformity are still open. BG prescriptions remain
+      out of scope for now.
 - [ ] **Invoices and billing** - invoice number, amount, date and payer per
       prescription, plus an overview of open and billed prescriptions. Still open
       whether invoices are written in PhysioBase (own numbering, PDF) or handed to
@@ -322,16 +321,17 @@ Guiding principles for every decision:
         Massage, Wärme-/Kältetherapie, Elektrotherapie and Inhalation. Private
         extras (osteopathy, craniosacral, sports physiotherapy) are added by the
         practice itself.
-- [ ] **Recall list** - patients whose next appointment or follow-up assessment is
-      due, with a reminder function *(next)*
+- [ ] **Recall list** - due follow-up assessments already appear on the dashboard;
+      a dedicated list with a reminder function is still open *(next)*
 - [ ] **Consents and signatures** - capture forms digitally and store them in the
       prescription *(mid term)*
 - [ ] **Appointment reminders** - e-mail reminder before the appointment, only
       with documented consent *(mid term)*
 - [ ] **Patient self-booking** - public calendar link for appointment requests,
       confirmed by the practice *(mid term)*
-- [ ] **Dashboard** - case numbers, utilisation, open prescriptions, due
-      follow-ups, no-show rate *(mid term)*
+- [ ] **Dashboard** - the day plan, due follow-ups and recently seen patients are
+      there; open are case numbers, utilisation, open prescriptions and the no-show
+      rate *(mid term)*
 
 ## Interoperability
 
@@ -405,11 +405,6 @@ disaster recovery, the PostgreSQL option, upgrade guards, backup integrity, host
 and sizing) are tracked in [docs/hosting.md](docs/hosting.md). What stays here are the
 product and code-quality items.
 
-- [ ] **Paginate the patient page** *(next)*
-      - Assessments and sessions are loaded without a limit; ten years of weekly
-        treatment is hundreds of rows per page load, plus documents and tests.
-      - Page or lazy-load both lists (for example 20 at a time) and keep the print
-        view complete.
 - [x] ~~**Browser end-to-end tests** – Playwright suite in `tests/e2e` against a
       throw-away instance: login/navigation, the JavaScript test search in an
       assessment, and Ctrl+S saving. Runner `tests/run-e2e.sh`.~~
@@ -490,10 +485,10 @@ product and code-quality items.
       default, English and Dutch next - the KNGF guidelines are published in
       Dutch), per-patient output language for questionnaires, and a documented
       translation workflow so the community can contribute languages *(long term)*
-- [ ] **Other therapy professions** - besides physiotherapy also occupational
-      therapy, speech therapy, podiatry, nursing and medical practices. Solved through
-      the modular assessment templates (see "Clinical documentation"): own form,
-      test collection and handouts per profession, chosen per template. *(long term)*
+- [ ] **Other therapy professions** - occupational therapy and speech therapy are
+      usable since 0.27.x through modular assessment forms and their own GKV
+      catalogues; the demo installs both. Still open: podiatry, nursing and medical
+      practices (own form, test collection and handouts per profession). *(long term)*
 - [ ] **Multi-tenancy** - several practitioners with separate data sets in one
       instance *(long term)*
 - [ ] **Offline-capable UI (PWA)** - record assessments in the treatment room
@@ -502,6 +497,11 @@ product and code-quality items.
       entries and the conflict handling on top. This is also the first mobile client:
       installable, no app store, and the groundwork the native app builds on (see
       "Mobile client for therapists"). *(long term)*
+- [ ] **Browser notifications** - optional per user and browser, with explicit
+      permission, delivered through the service worker without a push provider and
+      never containing patient data. The in-app notification centre and RSS feeds
+      work without it; this is the part of the original notification concept that is
+      still open *(long term)*
 - [ ] **Analytics** - anonymised statistics over your own caseload *(long term)*
 - [ ] **Import from other systems** - CSV/Excel for patient master data and
       digitisation of paper files *(long term)*
@@ -511,13 +511,25 @@ product and code-quality items.
 
 ## Done
 
+- [x] ~~**Blankoverordnung end-to-end** – the data model, the UI, diagnostic
+      measures, create/edit round trips and the HTTP flow are covered by tests;
+      appointments can be linked and completed, the prescription kind is locked
+      once appointments exist, and closing with open appointments requires
+      confirmation. A test with a linked appointment first exposed that blanko
+      prescriptions (0 prescribed units) were refused as "units exhausted"; fixed
+      in 0.27.4.~~
+- [x] ~~**Paginate the patient page** – assessments and sessions show the newest
+      20 rows, `?alle=1` reveals the rest, and the print view stays complete
+      (`patientspage_test.go`).~~
 - [x] ~~**Notification centre for every user** – a bell in the top bar with an unread
       counter and a dropdown, for every signed-in user including reception. Notices
       are practice announcements or collected RSS/Atom items; selecting one opens the
       linked page and never performs an action, and the read state is per user.
       Admins publish notices and subscribe feeds (public https only) under
       `/admin/hinweise`; a background job refreshes the feeds every six hours and
-      fills the same list. The demo ships a welcome notice. Released in 0.27.3.~~
+      fills the same list. A sidebar tab "Neuigkeiten" lists the notices grouped by
+      date with a source filter and an unread badge. The demo ships a welcome
+      notice. Released in 0.27.3 and 0.27.4.~~
 - [x] ~~**Prescriptions for several professions, plus a free prescription** – one
       button per profession in the patient page (Physio, Ergo, Logo …), the
       professions are chosen in the admin area and only the enabled ones appear.

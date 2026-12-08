@@ -119,11 +119,12 @@
   prices, prescription fee or GKV deadlines; its units may stay open through the
   blanko checkbox. Invoicing is not implemented.
 - **Notification centre**: a bell in the top bar with an unread counter and a
-  dropdown, for every signed-in user (including reception). Notices are practice
-  announcements or collected RSS/Atom items; selecting one opens the linked page
-  and never performs an action. The read state is per user. Admins publish notices
-  and subscribe feeds under `/admin/hinweise`; a background job refreshes them
-  every six hours. Feeds are public https addresses only.
+  dropdown, plus a sidebar tab **Neuigkeiten** that lists the notices grouped by
+  date with a filter by source, for every signed-in user (including reception).
+  Notices are practice announcements or collected RSS/Atom items; selecting one
+  opens the linked page and never performs an action. The read state is per user.
+  Admins publish notices and subscribe feeds under `/admin/hinweise`; a background
+  job refreshes them every six hours. Feeds are public https addresses only.
 - **Browser end-to-end tests** (`tests/e2e`, Playwright): login and navigation,
   the JavaScript test search inside an assessment, and Ctrl+S saving. Run against
   a throw-away instance, never against live: `tests/run-e2e.sh`.
