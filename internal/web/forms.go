@@ -216,7 +216,7 @@ func (s *Server) formsPage(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.URL.Query()
 	s.render(w, r, "admin_forms", http.StatusOK, map[string]any{
-		"Forms": forms, "Default": def, "Language": lang,
+		"Forms": forms, "Default": def, "Language": lang, "Hosts": s.cfg.FormHosts,
 		"Saved": q.Get("gespeichert") == "1", "Error": q.Get("fehler"),
 	})
 }
@@ -313,8 +313,8 @@ func (s *Server) formFromURL(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	base, err := url.Parse(strings.TrimSpace(r.FormValue("url")))
-	if err != nil || base.Scheme != "https" || base.Host == "" {
-		redirect(w, r, "/admin/formulare?fehler=%s", url.QueryEscape("Bitte eine https-Adresse eines Ordners mit manifest.json und schema.json angeben."))
+	if err != nil || !s.formSourceAllowed(base) {
+		redirect(w, r, "/admin/formulare?fehler=%s", url.QueryEscape("Bitte eine https-Adresse eines erlaubten Hosts angeben ("+strings.Join(s.cfg.FormHosts, ", ")+")."))
 		return
 	}
 	base.Path = strings.TrimRight(base.Path, "/")
@@ -355,6 +355,26 @@ func (s *Server) formFromURL(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	redirect(w, r, "/admin/formulare?gespeichert=1#%s", url.PathEscape(rec.ID))
+}
+
+// formSourceAllowed prüft eine Download-Adresse: nur https, keine
+// Zugangsdaten in der URL, nur Port 443 und nur Hosts aus der Freigabeliste.
+// Das verhindert, dass ein Admin (oder eine gestohlene Admin-Sitzung) den Server
+// auf interne Adressen wie den Metadata-Endpunkt zeigen lässt.
+func (s *Server) formSourceAllowed(u *url.URL) bool {
+	if u == nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
+		return false
+	}
+	if port := u.Port(); port != "" && port != "443" {
+		return false
+	}
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	for _, allowed := range s.cfg.FormHosts {
+		if host == strings.ToLower(strings.TrimSpace(allowed)) {
+			return true
+		}
+	}
+	return false
 }
 
 func readUploaded(r *http.Request, field string, limit int64) ([]byte, error) {

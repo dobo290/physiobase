@@ -3,6 +3,8 @@ package web
 import (
 	"strings"
 	"testing"
+
+	"forge.gpl-nas.de/physiobase/internal/logsafe"
 )
 
 func TestLogValue(t *testing.T) {
@@ -23,7 +25,7 @@ func TestLogValue(t *testing.T) {
 
 	// Längenbegrenzung
 	long := strings.Repeat("x", 500)
-	if got := logValue(long); len([]rune(got)) != maxLogValue+1 {
+	if got := logValue(long); len([]rune(got)) != logsafe.MaxValue+1 {
 		t.Errorf("Längenbegrenzung: %d Zeichen", len([]rune(got)))
 	}
 

@@ -23,6 +23,7 @@ import (
 
 	"forge.gpl-nas.de/physiobase/internal/config"
 	"forge.gpl-nas.de/physiobase/internal/database"
+	"forge.gpl-nas.de/physiobase/internal/logsafe"
 	"forge.gpl-nas.de/physiobase/internal/store"
 	"forge.gpl-nas.de/physiobase/internal/web"
 )
@@ -37,12 +38,14 @@ func main() {
 		case "seed-assessments":
 			os.Exit(seedAssessments())
 		default:
-			fmt.Fprintf(os.Stderr, "unbekannter Befehl %q (hash-password, healthcheck, seed-assessments)\n", os.Args[1])
+			fmt.Fprintf(os.Stderr, "unbekannter Befehl %q (hash-password, healthcheck, seed-assessments)\n", logsafe.Value(os.Args[1]))
 			os.Exit(2)
 		}
 	}
 	if err := run(); err != nil {
-		slog.Error("beendet mit fehler", "err", err)
+		// Konfigurationsfehler enthalten Umgebungsvariablen; Steuerzeichen würden
+		// sonst die Log-Zeile sprengen (log injection).
+		slog.Error("beendet mit fehler", "err", logsafe.Value(err.Error()))
 		os.Exit(1)
 	}
 }

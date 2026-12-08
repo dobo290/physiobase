@@ -43,7 +43,7 @@
       <input type="url" name="url" required pattern="https://.+" placeholder="https://raw.githubusercontent.com/…/assessments/ergo-icf">
     </label>
     <button type="submit" class="secondary">Von Adresse installieren</button>
-    <small class="muted">Erwartet am Ende der Adresse <code>manifest.json</code> und <code>schema.json</code>. Ein bereits installierter Bogen wird aktualisiert.</small>
+    <small class="muted">Erwartet am Ende der Adresse <code>manifest.json</code> und <code>schema.json</code>. Ein bereits installierter Bogen wird aktualisiert. Nur https-Adressen dieser Hosts: {{range $i, $h := .Hosts}}{{if $i}}, {{end}}<code>{{$h}}</code>{{end}} (weitere über <code>PHYSIOBASE_FORM_HOSTS</code>).</small>
   </form>
 </article>
 

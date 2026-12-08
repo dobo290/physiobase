@@ -34,6 +34,9 @@ type Config struct {
 	Seed            bool
 	LogLevel        slog.Level
 	LogJSON         bool
+	// FormHosts sind die Hosts, von denen die Verwaltung Befundbögen per URL
+	// laden darf (Schutz vor SSRF; https ist zusätzlich Pflicht).
+	FormHosts []string
 }
 
 // SMTP für den Versand von Zusammenfassungen. Leerer Host = Versand aus.
@@ -56,6 +59,16 @@ func get(k, def string) string {
 
 // Load liest die Konfiguration. Ohne Benutzername und Passwort-Hash startet die
 // App nicht – es gibt keinen Modus ohne Anmeldung.
+// DefaultFormHosts: Quellen für Befundbögen. Weitere Hosts lassen sich mit
+// PHYSIOBASE_FORM_HOSTS ergänzen (kommagetrennt).
+var DefaultFormHosts = []string{
+	"raw.githubusercontent.com",
+	"github.com",
+	"gitlab.com",
+	"codeberg.org",
+	"forge.gpl-nas.de",
+}
+
 func Load() (*Config, error) {
 	c := &Config{
 		DataDir:      get("DATA_DIR", "./data"),
@@ -65,6 +78,12 @@ func Load() (*Config, error) {
 		BaseURL:      strings.TrimRight(get("BASE_URL", ""), "/"),
 	}
 	c.PublicURL = strings.TrimRight(get("PUBLIC_URL", c.BaseURL), "/")
+	c.FormHosts = append([]string{}, DefaultFormHosts...)
+	for _, host := range strings.Split(get("FORM_HOSTS", ""), ",") {
+		if h := strings.ToLower(strings.TrimSpace(host)); h != "" {
+			c.FormHosts = append(c.FormHosts, h)
+		}
+	}
 	c.Address = get("PRACTICE_ADDRESS", "")
 	c.DBPath = get("DB_PATH", filepath.Join(c.DataDir, "physiobase.db"))
 	c.MediaDir = get("MEDIA_DIR", filepath.Join(c.DataDir, "medien"))
