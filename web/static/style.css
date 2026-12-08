@@ -744,3 +744,6 @@ form .grid.checkgrid {
 .notice-list li.unread { background: color-mix(in srgb, var(--pico-primary-background, #1f3b57) 6%, transparent); }
 .notice-list small { display: block; color: var(--pico-muted-color, #6b7280); }
 .notice-list p { margin: 0.35rem 0 0; }
+.news-day { margin: 1.2rem 0 0.3rem; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--pico-muted-color, #6b7280); }
+.news-tools { justify-content: space-between; align-items: flex-end; flex-wrap: wrap; }
+.nav-badge { position: static; margin-inline-start: 0.4rem; }

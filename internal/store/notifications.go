@@ -31,14 +31,17 @@ type NotificationFeed struct {
 const notificationCols = `n.id, n.kind, n.title, n.body, n.url, n.source, n.external_id, COALESCE(n.feed_id,0),
 	COALESCE(n.published_at,0), n.created_at, r.read_at IS NOT NULL`
 
-// Notifications liefert die neuesten Hinweise mit Lesezustand des Benutzers.
-func (s *Store) Notifications(ctx context.Context, userID int64, limit int) ([]Notification, error) {
+// Notifications liefert die neuesten Hinweise mit Lesezustand des Benutzers,
+// optional nur die einer Quelle.
+func (s *Store) Notifications(ctx context.Context, userID int64, source string, limit int) ([]Notification, error) {
 	if limit < 1 || limit > 200 {
 		limit = 50
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT `+notificationCols+`
 		FROM notifications n LEFT JOIN notification_reads r ON r.notification_id = n.id AND r.user_id = ?
-		ORDER BY COALESCE(n.published_at, n.created_at) DESC, n.id DESC LIMIT ?`, userID, limit)
+		WHERE (? = '' OR n.source = ?)
+		ORDER BY COALESCE(n.published_at, n.created_at) DESC, n.id DESC LIMIT ?`,
+		userID, source, source, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -66,6 +69,24 @@ func scanNotification(sc scanner) (Notification, error) {
 	}
 	n.Created = time.Unix(created, 0)
 	return n, nil
+}
+
+// NotificationSources liefert die vorkommenden Quellen alphabetisch.
+func (s *Store) NotificationSources(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT source FROM notifications WHERE source <> '' ORDER BY source COLLATE NOCASE`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var src string
+		if err := rows.Scan(&src); err != nil {
+			return nil, err
+		}
+		out = append(out, src)
+	}
+	return out, rows.Err()
 }
 
 // UnreadNotifications zählt ungelesene Hinweise eines Benutzers.

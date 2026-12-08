@@ -37,7 +37,7 @@
       {{if .UnreadNotifications}}<span class="notify-badge">{{.UnreadNotifications}}</span>{{end}}
     </summary>
     <div class="notify-menu">
-      <p class="notify-head"><strong>Hinweise</strong><a href="/hinweise">Alle anzeigen</a></p>
+      <p class="notify-head"><strong>Neuigkeiten</strong><a href="/hinweise">Alle anzeigen</a></p>
       {{if .Notifications}}
       <ul class="notify-list">{{range .Notifications}}
         <li{{if not .Read}} class="unread"{{end}}>
@@ -101,7 +101,10 @@
 {{if not .Me.IsReception}}        <li><a href="/handouts"{{if eq .Area "handouts"}} aria-current="page"{{end}}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>
           <span class="label">Handouts</span></a></li>
-{{end}}        <li><a href="/konto"{{if eq .Area "konto"}} aria-current="page"{{end}}>
+{{end}}        <li><a href="/hinweise"{{if eq .Area "neuigkeiten"}} aria-current="page"{{end}}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 10-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.3 20a2 2 0 003.4 0"/></svg>
+          <span class="label">Neuigkeiten</span>{{if .UnreadNotifications}} <span class="notify-badge nav-badge">{{.UnreadNotifications}}</span>{{end}}</a></li>
+        <li><a href="/konto"{{if eq .Area "konto"}} aria-current="page"{{end}}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
           <span class="label">Konto</span></a></li>
       </ul>

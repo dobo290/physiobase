@@ -304,3 +304,56 @@ func TestPrescriptionProfessionsAndFreePrescription(t *testing.T) {
 		t.Fatalf("unbekannte Berufsgruppe akzeptiert: %s", r.Header.Get("Location"))
 	}
 }
+
+// TestBlankoAppointmentAndClose ergänzt den Blanko-Rundlauf um Termine: die
+// Verordnungsart ist nach der Terminzuordnung gesperrt, und ein Abschluss mit
+// offenen Terminen braucht eine Bestätigung.
+func TestBlankoAppointmentAndClose(t *testing.T) {
+	t.Parallel()
+	ts, client := newServer(t)
+	login(t, client, ts.URL)
+	post(client, ts.URL+"/patienten", url.Values{"name": {"Blanko Termine"}})
+
+	date := time.Now().Format("2006-01-02")
+	if r, _ := post(client, ts.URL+"/patient/1/rezept", url.Values{
+		"kind": {"gkv"}, "prescription_date": {date}, "blanko": {"1"},
+		"measure_name": {"Krankengymnastik"}, "measure_code": {"20501"},
+		"measure_units": {"3"}, "measure_price": {"29,63"}, "measure_copay": {"2,96"},
+		"measure_id": {"0"},
+	}); r.StatusCode != http.StatusSeeOther || r.Header.Get("Location") != "/rezept/1" {
+		t.Fatalf("Blanko anlegen: %d %q", r.StatusCode, r.Header.Get("Location"))
+	}
+
+	// Termin mit der Verordnung verknüpfen.
+	if r, _ := post(client, ts.URL+"/termine", url.Values{
+		"patient": {"1"}, "date": {date}, "time": {"09:00"}, "duration": {"30"},
+		"title": {"KG"}, "prescription": {"1"}, "treatment_units": {"2"},
+	}); r.StatusCode != http.StatusSeeOther || strings.Contains(r.Header.Get("Location"), "fehler=") {
+		t.Fatalf("Termin anlegen: %d %q", r.StatusCode, r.Header.Get("Location"))
+	}
+	if _, page := body(t, client, ts.URL+"/rezept/1"); !strings.Contains(page, "Termine noch nicht durchgeführt:</strong> 2 Einheiten") {
+		t.Fatalf("Termin ist nicht mit der Verordnung verknüpft")
+	}
+
+	// Verordnungsart ist jetzt gesperrt.
+	if r, _ := post(client, ts.URL+"/rezept/1", url.Values{
+		"kind": {"private"}, "prescription_date": {date}, "prescribed_units": {"0"},
+		"measure_name": {"Krankengymnastik"}, "measure_units": {"3"},
+		"measure_price": {"29,63"}, "measure_id": {"0"},
+	}); !strings.Contains(r.Header.Get("Location"), "fehler=") {
+		t.Fatalf("Verordnungsart ließ sich trotz Termin ändern: %s", r.Header.Get("Location"))
+	}
+
+	// Abschluss mit offenem Termin: erst mit Bestätigung.
+	if r, _ := post(client, ts.URL+"/rezept/1/abschliessen", url.Values{"closure_reason": {"Ende"}}); !strings.Contains(r.Header.Get("Location"), "fehler=") {
+		t.Fatalf("Abschluss ohne Bestätigung akzeptiert: %s", r.Header.Get("Location"))
+	}
+	if r, _ := post(client, ts.URL+"/rezept/1/abschliessen", url.Values{
+		"closure_reason": {"Ende"}, "confirm_planned": {"1"},
+	}); r.StatusCode != http.StatusSeeOther || strings.Contains(r.Header.Get("Location"), "fehler=") {
+		t.Fatalf("Abschluss mit Bestätigung: %d %q", r.StatusCode, r.Header.Get("Location"))
+	}
+	if _, page := body(t, client, ts.URL+"/rezept/1"); !strings.Contains(page, "abgeschlossen am") {
+		t.Error("Verordnung ist nach dem Abschluss nicht als abgeschlossen markiert")
+	}
+}

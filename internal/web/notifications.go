@@ -30,14 +30,44 @@ func (s *Server) notificationsPage(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	list, err := s.st.Notifications(r.Context(), u.ID, 100)
+	source := strings.TrimSpace(r.URL.Query().Get("quelle"))
+	list, err := s.st.Notifications(r.Context(), u.ID, source, 100)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	sources, err := s.st.NotificationSources(r.Context())
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
 	s.render(w, r, "notifications", http.StatusOK, map[string]any{
-		"Notifications": list, "Unread": countUnread(list),
+		"Groups": groupNews(list), "Unread": countUnread(list),
+		"Sources": sources, "SelectedSource": source,
 	})
+}
+
+// newsDay bündelt Hinweise eines Tages (neueste zuerst).
+type newsDay struct {
+	Label string
+	Items []store.Notification
+}
+
+// groupNews gruppiert die bereits sortierten Hinweise nach Tag.
+func groupNews(list []store.Notification) []newsDay {
+	var out []newsDay
+	for _, n := range list {
+		at := n.Created
+		if !n.Published.IsZero() {
+			at = n.Published
+		}
+		label := at.Local().Format("02.01.2006")
+		if len(out) == 0 || out[len(out)-1].Label != label {
+			out = append(out, newsDay{Label: label})
+		}
+		out[len(out)-1].Items = append(out[len(out)-1].Items, n)
+	}
+	return out
 }
 
 func countUnread(list []store.Notification) int {
@@ -90,7 +120,7 @@ func (s *Server) notificationsReadAll(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) adminNotificationsPage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	list, err := s.st.Notifications(ctx, 0, 100)
+	list, err := s.st.Notifications(ctx, 0, "", 100)
 	if err != nil {
 		s.fail(w, r, err)
 		return

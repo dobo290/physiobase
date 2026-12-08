@@ -65,7 +65,7 @@ func (s *Server) seedForms(ctx context.Context) error {
 			}
 		}
 		// Eine Begrüßung im Benachrichtigungszentrum, damit die Glocke nicht leer ist.
-		if list, err := s.st.Notifications(ctx, 0, 1); err == nil && len(list) == 0 {
+		if list, err := s.st.Notifications(ctx, 0, "", 1); err == nil && len(list) == 0 {
 			if _, err := s.st.CreateNotification(ctx, store.Notification{
 				Kind: "info", Title: "Willkommen in der Demo",
 				Body:   "Dies ist das Benachrichtigungszentrum. Hinweise öffnen die zugehörige Seite und lassen sich als gelesen markieren.",

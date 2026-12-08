@@ -455,7 +455,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, sta
 	data["Practice"] = s.practice()
 	if u, ok := currentUser(r); ok {
 		data["Me"] = u
-		if list, err := s.st.Notifications(r.Context(), u.ID, 8); err == nil {
+		if list, err := s.st.Notifications(r.Context(), u.ID, "", 8); err == nil {
 			data["Notifications"] = list
 		}
 		if n, err := s.st.UnreadNotifications(r.Context(), u.ID); err == nil {

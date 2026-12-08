@@ -179,6 +179,8 @@ func areaFor(r *http.Request) string {
 		return "termine"
 	case path == "/handouts" || strings.HasPrefix(path, "/handout/"):
 		return "handouts"
+	case path == "/hinweise" || strings.HasPrefix(path, "/hinweis"):
+		return "neuigkeiten"
 	case path == "/konto":
 		return "konto"
 	case path == "/admin" || strings.HasPrefix(path, "/admin/"):

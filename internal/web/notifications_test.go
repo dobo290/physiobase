@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestNotificationCentre: Glocke, Veröffentlichen, Lesezustand je Benutzer,
@@ -26,8 +27,25 @@ func TestNotificationCentre(t *testing.T) {
 	if code != http.StatusOK || !strings.Contains(page, "Nächste Wartung") || !strings.Contains(page, `notify-badge">1<`) {
 		t.Fatalf("Hinweis oder Zähler fehlt: %d", code)
 	}
-	if code, list := body(t, admin, ts.URL+"/hinweise"); code != http.StatusOK || !strings.Contains(list, "Nächste Wartung") {
+	if _, page := body(t, admin, ts.URL+"/"); !strings.Contains(page, `href="/hinweise"`) || !strings.Contains(page, "Neuigkeiten") {
+		t.Error("Sidebar-Tab Neuigkeiten fehlt")
+	}
+	code, list := body(t, admin, ts.URL+"/hinweise")
+	if code != http.StatusOK || !strings.Contains(list, "Nächste Wartung") {
 		t.Fatalf("/hinweise: %d", code)
+	}
+	if !strings.Contains(list, `class="news-day"`) || !strings.Contains(list, time.Now().Format("02.01.2006")) {
+		t.Error("Neuigkeiten sind nicht nach Datum gruppiert")
+	}
+	// Quellenfilter: die Quelle der Praxis zeigt den Hinweis, eine andere nicht.
+	if _, filtered := body(t, admin, ts.URL+"/hinweise?quelle=Test"); !strings.Contains(filtered, "Nächste Wartung") {
+		t.Error("Quellenfilter zeigt den Hinweis nicht")
+	}
+	if _, filtered := body(t, admin, ts.URL+"/hinweise?quelle=Andere"); !strings.Contains(filtered, "Keine Neuigkeiten aus dieser Quelle") {
+		t.Error("Quellenfilter filtert nicht")
+	}
+	if _, page := body(t, admin, ts.URL+"/hinweise"); !strings.Contains(page, "Alle Quellen") || !strings.Contains(page, ">Test<") {
+		t.Error("Quellenauswahl fehlt")
 	}
 	if r, _ := post(admin, ts.URL+"/hinweise/1/gelesen", url.Values{}); r.StatusCode != http.StatusSeeOther {
 		t.Fatalf("als gelesen: %d", r.StatusCode)

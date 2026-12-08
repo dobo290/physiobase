@@ -20,7 +20,7 @@ func TestNotificationsAndFeeds(t *testing.T) {
 	if n, err := s.UnreadNotifications(ctx, uid); err != nil || n != 1 {
 		t.Fatalf("ungelesen: %d, %v", n, err)
 	}
-	list, err := s.Notifications(ctx, uid, 10)
+	list, err := s.Notifications(ctx, uid, "", 10)
 	if err != nil || len(list) != 1 || list[0].Read {
 		t.Fatalf("Liste: %+v, %v", list, err)
 	}
@@ -82,7 +82,7 @@ func TestNotificationsAndFeeds(t *testing.T) {
 	if err := s.DeleteFeed(ctx, feedID); err != nil {
 		t.Fatal(err)
 	}
-	if n, _ := s.Notifications(ctx, uid, 10); len(n) != 2 { // zwei Praxis-Hinweise; der Feed-Hinweis fällt mit der Quelle weg
+	if n, _ := s.Notifications(ctx, uid, "", 10); len(n) != 2 { // zwei Praxis-Hinweise; der Feed-Hinweis fällt mit der Quelle weg
 		t.Errorf("nach dem Löschen der Quelle: %d Hinweise", len(n))
 	}
 }

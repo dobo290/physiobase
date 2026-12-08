@@ -279,7 +279,9 @@ func (s *Store) checkPrescriptionCapacity(ctx context.Context, q rowQueryer, pat
 	var owner, total int64
 	var status string
 	var prescribed int
-	if err := q.QueryRowContext(ctx, `SELECT patient_id,status,prescribed_units FROM prescriptions WHERE id=?`, prescriptionID).Scan(&owner, &status, &prescribed); err != nil {
+	var blanko bool
+	if err := q.QueryRowContext(ctx, `SELECT patient_id,status,prescribed_units,blanko FROM prescriptions WHERE id=?`, prescriptionID).
+		Scan(&owner, &status, &prescribed, &blanko); err != nil {
 		return notFound(err)
 	}
 	if owner != patientID {
@@ -287,6 +289,11 @@ func (s *Store) checkPrescriptionCapacity(ctx context.Context, q rowQueryer, pat
 	}
 	if status != "open" {
 		return ErrPrescriptionClosed
+	}
+	// Bei einer Blankoverordnung bestimmt die Therapeutin die Einheiten nach
+	// Befund; die verordnete Zahl ist 0 und darf nicht als Grenze gelten.
+	if blanko {
+		return nil
 	}
 	if err := q.QueryRowContext(ctx, `SELECT COALESCE(sum(treatment_units),0) FROM appointments WHERE prescription_id=? AND cancelled=0 AND id<>?`, prescriptionID, excludeAppointmentID).Scan(&total); err != nil {
 		return err
@@ -471,18 +478,22 @@ func (s *Store) CompleteAppointment(ctx context.Context, id int64, complete bool
 		if prescriptionID > 0 {
 			var status string
 			var prescribed int
-			if err := tx.QueryRowContext(ctx, `SELECT status,prescribed_units FROM prescriptions WHERE id=? AND patient_id=?`, prescriptionID, patientID).Scan(&status, &prescribed); err != nil {
+			var blanko bool
+			if err := tx.QueryRowContext(ctx, `SELECT status,prescribed_units,blanko FROM prescriptions WHERE id=? AND patient_id=?`, prescriptionID, patientID).
+				Scan(&status, &prescribed, &blanko); err != nil {
 				return notFound(err)
 			}
 			if status != "open" {
 				return ErrPrescriptionClosed
 			}
-			var already int
-			if err := tx.QueryRowContext(ctx, `SELECT COALESCE(sum(treatment_units),0) FROM appointments WHERE prescription_id=? AND completed_at IS NOT NULL AND cancelled=0`, prescriptionID).Scan(&already); err != nil {
-				return err
-			}
-			if already+units > prescribed {
-				return ErrPrescriptionUnits
+			if !blanko {
+				var already int
+				if err := tx.QueryRowContext(ctx, `SELECT COALESCE(sum(treatment_units),0) FROM appointments WHERE prescription_id=? AND completed_at IS NOT NULL AND cancelled=0`, prescriptionID).Scan(&already); err != nil {
+					return err
+				}
+				if already+units > prescribed {
+					return ErrPrescriptionUnits
+				}
 			}
 		}
 		charge := price * int64(units)
