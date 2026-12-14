@@ -7,7 +7,10 @@ are embedded in the binary.
 |---|---|---|
 | `PHYSIOBASE_USERNAME` | — | First admin, created on first start when no users exist |
 | `PHYSIOBASE_PASSWORD_HASH` | — | bcrypt hash of that admin's password (first start only) |
-| `PHYSIOBASE_PORT` | `8080` | Listen port |
+| `PHYSIOBASE_PORT` | `8080` | Listen port (application, keep LAN-only) |
+| `PHYSIOBASE_SITE_PORT` | — | Optional public website port; empty = website listener off; must differ from the application port |
+| `PHYSIOBASE_SITE_URL` | — | Public website address used for canonical URLs and `sitemap.xml` (for example `https://physio.example.com`) |
+| `PHYSIOBASE_SITE_STATS` | `off` | `on` enables consent-based visitor statistics on the public website; `off` sets no cookies |
 | `PHYSIOBASE_DATA_DIR` | `./data` | Root for everything below |
 | `PHYSIOBASE_DB_PATH` | `<data>/physiobase.db` | SQLite database |
 | `PHYSIOBASE_MEDIA_DIR` | `<data>/medien` | Uploads of the knowledge base |

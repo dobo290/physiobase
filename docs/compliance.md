@@ -169,7 +169,7 @@ Lesson for future migrations: any table rebuild must be registered in
       breach procedure (Art. 33/34). **Today:** neither exists. The patient-facing
       privacy notice belongs on the public website as well (see the roadmap item
       "Public website for patients").
-- [ ] **Public website duties** *(mid term, part of the website item)* – Impressum
+- [x] ~~**Public website duties** *(implemented in 0.29.0–0.29.1)* – Impressum
       (§ 5 DDG, § 18(2) MStV), a privacy page for the website itself, no external
       fonts/CDNs, and a processing agreement with the provider that publishes the
       site. Visitor statistics are allowed only with **prior consent** (§ 25 TDDDG,
@@ -178,7 +178,7 @@ Lesson for future migrations: any table rebuild must be registered in
       30-day retention. The privacy page is generated from the same settings so the
       text cannot diverge from what the software actually does. The contact form
       carries a note that medical details do not belong there; messages are sent by
-      e-mail and not stored in the database.
+      e-mail and not stored in the database.~~
 - [ ] **Consent management** *(mid term)* – consents with purpose, date, scope and
       withdrawal (e-mail, photos, messengers, recordings). **Today:** only the
       e-mail consent flag in the patient record. Art. 6, 7, 9.

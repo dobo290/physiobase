@@ -112,7 +112,8 @@ hosting setup normally sets:
 
 `PHYSIOBASE_BASE_URL`, `PHYSIOBASE_PUBLIC_URL`, `PHYSIOBASE_DATA_DIR`,
 `PHYSIOBASE_BACKUP_KEEP`, `PHYSIOBASE_PRACTICE_NAME`, `PHYSIOBASE_PRACTICE_ADDRESS`,
-`PHYSIOBASE_SMTP_*`, `PHYSIOBASE_LOG_FORMAT=json`, and the first admin via
+`PHYSIOBASE_SMTP_*`, `PHYSIOBASE_SITE_PORT`, `PHYSIOBASE_SITE_URL`,
+`PHYSIOBASE_SITE_STATS` (off by default), `PHYSIOBASE_LOG_FORMAT=json`, and the first admin via
 `PHYSIOBASE_USERNAME` + `PHYSIOBASE_PASSWORD_HASH` (or the setup wizard, once
 available). `PHYSIOBASE_ADMIN_STRONG_AUTH=1` is an optional Admin-account gate; it
 requires TOTP/recovery-code or passkey confirmation and remains off by default.
@@ -131,7 +132,16 @@ requires TOTP/recovery-code or passkey confirmation and remains off by default.
   the reverse proxy; they are protected by a secret token in the URL.
 - **The public website** runs on its own port (`PHYSIOBASE_SITE_PORT`, for example
   8081) and is the only thing published under the practice's own domain. Keep the
-  application port (8080) out of the public proxy configuration.
+  application port (8080) out of the public proxy configuration. Set
+  `PHYSIOBASE_SITE_URL` to the public address (for example
+  `https://physio.example.com`) so canonical links and `sitemap.xml` use that
+  domain. Pages, images, design and the contact recipient are maintained under
+  **Verwaltung → Praxiswebsite**; the contact form uses the configured
+  `PHYSIOBASE_SMTP_*` server and a recipient stored in the admin area, without
+  storing messages in the database. Visitor statistics stay off by default
+  (`PHYSIOBASE_SITE_STATS=off`); with `on` they use a consent banner and the
+  first-party cookies documented on the generated privacy page, with 30-day
+  retention.
 - **Firewall:** only the proxy ports from the LAN, nothing else. No database port,
   no SSH from outside without VPN.
 - **One central host per practice.** Access from another location is solved with a

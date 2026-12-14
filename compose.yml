@@ -29,6 +29,9 @@ services:
       - PHYSIOBASE_BACKUP_KEEP=14
       # Uncomment when running behind an HTTPS proxy:
       # - PHYSIOBASE_BASE_URL=https://physio.example.com
+      # Optional public website (see compose ports comment):
+      # - PHYSIOBASE_SITE_URL=https://physio.example.com
+      # - PHYSIOBASE_SITE_STATS=off
     healthcheck:
       test: ["CMD", "physiobase", "healthcheck"]
       interval: 30s

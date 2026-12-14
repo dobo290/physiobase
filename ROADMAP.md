@@ -1,6 +1,6 @@
 # Roadmap
 
-**Last updated:** 05.12.2026
+**Last updated:** 14.12.2026
 
 **Legend:** `[x]` done · `[ ]` planned · 🚧 currently in progress ·
 *(next)* = coming in the next releases · *(mid term)* · *(long term)*
@@ -226,7 +226,8 @@ Guiding principles for every decision:
         navigation only shows what the role may open.
       - Useful for practices that let students, guests or a colleague maintain the
         knowledge base without exposing health data.
-- [ ] **Public website for patients** *(mid term)*
+- [ ] **Public website for patients** *(mid term; core delivered in 0.29.0–0.29.1, remaining items below)*
+      - **Delivered in 0.29.0–0.29.1:** separate public listener with its own router/templates and no application middleware; nine pages with draft/preview/publish/withdraw; 16 Markdown content modules; Imprint and Privacy templates with placeholder and review guards; website image library with per-page hero images and banner layout; design editor with colour, typography, layout controls and safe custom CSS; SMTP contact form with honeypot and rate limit; opt-in statistics with admin SVG page, 30-day purge and demo seed; per-page descriptions, canonical/OG tags, `robots.txt` and `sitemap.xml`; generated privacy text.
       - One extra listener in the same binary and container
         (`PHYSIOBASE_SITE_PORT`, empty = off) serving a small, read-only site.
         In the compose file it is its own port, published through the reverse proxy
@@ -283,9 +284,7 @@ Guiding principles for every decision:
         reaches public handlers.
       - 404 for unpublished pages, soft-delete for pages, "preview" in the admin
         while a page is still a draft.
-      - Later hooks into the roadmap: the appointment request ("Patient
-        self-booking") and the questionnaire link are linked from the site instead
-        of being built into it.
+      - **Still open:** custom page slugs and menu ordering, soft-delete/trash for pages, and the later links to the appointment request ("Patient self-booking") and the questionnaire instead of building them into the site.
 - [ ] **Therapists, treatment types and licences** *(next)*
       - Own admin page listing every therapist with the treatment types they are
         licensed for (matrix of therapists × treatment types).
