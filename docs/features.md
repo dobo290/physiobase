@@ -118,6 +118,7 @@
   prescription** is always available and records measures as text without fixed
   prices, prescription fee or GKV deadlines; its units may stay open through the
   blanko checkbox. Invoicing is not implemented.
+- **Public practice website**: optional separate listener (`PHYSIOBASE_SITE_PORT`, off by default) with its own router and templates. Admins edit nine pages (Start, Team, Leistungen, Praxis, Aktuelles, FAQ, Kontakt, Impressum, Datenschutz) with Markdown drafts, private preview, explicit publish and withdraw, 16 content modules and legal templates that block publication while placeholders remain or review is unconfirmed. Per-page hero images including full-bleed banner mode, a website image library, design controls (colours, typography, layout, safe custom CSS) and saved draft/published themes allow an individual look without external fonts, CDNs or analytics. Optional SMTP contact form (honeypot, rate limit, no database storage); optional consent-based statistics with SVG admin page, daily visitor hash, 30-day retention and demo seed; per-page descriptions, canonical/Open Graph tags, `robots.txt` and `sitemap.xml`. See [hosting](hosting.md) and [compliance](compliance.md).
 - **Notification centre**: a bell in the top bar with an unread counter and a
   dropdown, plus a sidebar tab **Neuigkeiten** that lists the notices grouped by
   date with a filter by source, for every signed-in user (including reception).
