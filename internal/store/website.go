@@ -8,10 +8,11 @@ import (
 
 type WebsitePage struct {
 	Title, Body, Description string
+	HeroImage                int64
 }
 
 func (s *Store) WebsiteDraft(ctx context.Context, slug string) (p WebsitePage, published bool, err error) {
-	err = s.db.QueryRowContext(ctx, `SELECT title,body,description,live_title IS NOT NULL FROM website_pages WHERE slug=?`, slug).Scan(&p.Title, &p.Body, &p.Description, &published)
+	err = s.db.QueryRowContext(ctx, `SELECT title,body,description,hero_image,live_title IS NOT NULL FROM website_pages WHERE slug=?`, slug).Scan(&p.Title, &p.Body, &p.Description, &p.HeroImage, &published)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, false, ErrNotFound
 	}
@@ -37,7 +38,7 @@ func (s *Store) LiveSlugs(ctx context.Context) (map[string]bool, error) {
 
 // PublishedPage never falls back to the draft.
 func (s *Store) PublishedPage(ctx context.Context, slug string) (p WebsitePage, err error) {
-	err = s.db.QueryRowContext(ctx, `SELECT live_title,live_body,coalesce(live_description,'') FROM website_pages WHERE slug=? AND live_title IS NOT NULL`, slug).Scan(&p.Title, &p.Body, &p.Description)
+	err = s.db.QueryRowContext(ctx, `SELECT live_title,live_body,coalesce(live_description,''),coalesce(live_hero_image,0) FROM website_pages WHERE slug=? AND live_title IS NOT NULL`, slug).Scan(&p.Title, &p.Body, &p.Description, &p.HeroImage)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrNotFound
 	}
@@ -45,16 +46,16 @@ func (s *Store) PublishedPage(ctx context.Context, slug string) (p WebsitePage, 
 }
 
 func (s *Store) SaveWebsitePage(ctx context.Context, slug string, p WebsitePage, publish bool) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO website_pages(slug,title,body,description,live_title,live_body,live_description)
- VALUES(?5,?1,?2,?3,CASE WHEN ?4 THEN ?1 END,CASE WHEN ?4 THEN ?2 END,CASE WHEN ?4 THEN ?3 END)
- ON CONFLICT(slug) DO UPDATE SET title=excluded.title,body=excluded.body,description=excluded.description,
+	_, err := s.db.ExecContext(ctx, `INSERT INTO website_pages(slug,title,body,description,hero_image,live_title,live_body,live_description,live_hero_image)
+ VALUES(?5,?1,?2,?3,?4,CASE WHEN ?6 THEN ?1 END,CASE WHEN ?6 THEN ?2 END,CASE WHEN ?6 THEN ?3 END,CASE WHEN ?6 THEN ?4 END)
+ ON CONFLICT(slug) DO UPDATE SET title=excluded.title,body=excluded.body,description=excluded.description,hero_image=excluded.hero_image,
  live_title=coalesce(excluded.live_title,live_title),live_body=coalesce(excluded.live_body,live_body),
- live_description=coalesce(excluded.live_description,live_description)`, p.Title, p.Body, p.Description, publish, slug)
+ live_description=coalesce(excluded.live_description,live_description),live_hero_image=coalesce(excluded.live_hero_image,live_hero_image)`, p.Title, p.Body, p.Description, p.HeroImage, slug, publish)
 	return err
 }
 
 func (s *Store) UnpublishPage(ctx context.Context, slug string) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE website_pages SET live_title=NULL,live_body=NULL,live_description=NULL WHERE slug=?`, slug)
+	_, err := s.db.ExecContext(ctx, `UPDATE website_pages SET live_title=NULL,live_body=NULL,live_description=NULL,live_hero_image=NULL WHERE slug=?`, slug)
 	return err
 }
 

@@ -10,11 +10,23 @@
 {{if .Description}}<meta property="og:description" content="{{.Description}}">{{end}}
 {{if .View.Canonical}}<meta property="og:url" content="{{.View.Canonical}}">{{end}}
 <link rel="stylesheet" href="/static/website.css"><link rel="stylesheet" href="{{if .View.Preview}}/admin/website/design.css{{else}}/design.css{{end}}"></head>
-<body><a class="skip" href="#inhalt">Zum Inhalt</a>
-{{if .Menu}}<nav aria-label="Hauptnavigation">{{range .Menu}}<a href="{{.Path}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
-<main id="inhalt"><h1>{{.Title}}</h1>{{.Body}}
+<body class="hero-{{.View.Theme.Hero}} hero-align-{{.View.Theme.HeroAlign}} nav-{{.View.Theme.NavStyle}} heading-{{.View.Theme.HeadingStyle}}">
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+<header class="site-header">
+  <a class="site-brand" href="{{if .View.Preview}}/admin/website/vorschau{{else}}/{{end}}">{{if .View.SiteName}}{{.View.SiteName}}{{else}}Start{{end}}</a>
+  {{if .Menu}}<nav aria-label="Hauptnavigation">{{range .Menu}}<a href="{{.Path}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
+</header>
+<main id="inhalt">
+<header class="page-head{{if .View.HeroImageURL}} has-hero{{end}}">
+{{if .View.HeroImageURL}}<img class="page-hero" src="{{.View.HeroImageURL}}" alt="">{{end}}
+<div class="page-head-inner">
+<h1>{{.Title}}</h1>
+{{if .Description}}<p class="lead">{{.Description}}</p>{{end}}
+</div>
+</header>
+{{.Body}}
 {{if eq .Section.Slug "kontakt"}}
-<section id="kontaktformular">
+<section id="kontaktformular" class="site-panel">
 <h2>Kontaktformular</h2>
 <p>Bitte senden Sie keine Gesundheits- oder Behandlungsdaten über dieses Formular. Bei medizinischen Fragen und Terminänderungen nutzen Sie bitte die oben genannten Kontaktdaten.</p>
 {{if .View.Preview}}<p class="muted">Vorschau des Kontaktformulars – auf der veröffentlichten Website aktiv.</p>
@@ -34,7 +46,7 @@
 {{else}}<p class="muted">Das Kontaktformular ist derzeit nicht verfügbar. Bitte nutzen Sie die oben genannten Kontaktdaten.</p>{{end}}
 </section>
 {{end}}
-{{if eq .Section.Slug "datenschutz"}}<section>
+{{if eq .Section.Slug "datenschutz"}}<section class="site-panel">
 <h2>Technik dieser Praxiswebsite</h2>
 <p>Schriftarten, Darstellung und Skripte werden ohne externe Dienste geladen. Es gibt keine externen CDNs, Schriftarten oder Analysewerkzeuge.</p>
 {{if .View.StatsEnabled}}
@@ -53,7 +65,10 @@
 {{if .View.ContactEnabled}}<p>Wenn Sie das Kontaktformular auf der Kontaktseite nutzen, werden Ihr Name, Ihre E-Mail-Adresse und Ihre Nachricht per E-Mail an die Praxis übermittelt. Die Angaben werden nicht in der Website-Datenbank gespeichert; es gelten die Löschfristen der E-Mail-Kommunikation.</p>{{end}}
 </section>{{end}}
 </main>
-{{if .Footer}}<footer><nav aria-label="Rechtliche Informationen">{{range .Footer}}<a href="{{.Path}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav></footer>{{end}}
+<footer class="site-footer">
+{{if .View.SiteName}}<p class="site-footer-brand">{{.View.SiteName}}</p>{{end}}
+{{if .Footer}}<nav aria-label="Rechtliche Informationen">{{range .Footer}}<a href="{{.Path}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
+</footer>
 {{if and .View.StatsEnabled (not .View.StatsConsent) (not .View.Preview)}}
 <aside class="consent" role="region" aria-label="Besucherstatistik">
 <p>Mit Ihrer Einwilligung möchten wir die Nutzung dieser Website anonym messen (Seitenaufrufe, Herkunftsdomain, 404-Adressen). Dabei werden keine Profile gebildet und keine Daten an Dritte weitergegeben. <a href="/datenschutz">Mehr in der Datenschutzerklärung</a>.</p>

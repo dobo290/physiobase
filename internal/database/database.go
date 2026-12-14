@@ -757,6 +757,10 @@ CREATE TABLE website_consents (
  PRIMARY KEY (day, visitor)
 ) WITHOUT ROWID;
 `},
+	{28, `
+ALTER TABLE website_pages ADD COLUMN hero_image INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE website_pages ADD COLUMN live_hero_image INTEGER;
+`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.

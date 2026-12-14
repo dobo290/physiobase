@@ -28,13 +28,19 @@ func (s *Server) saveWebsiteTheme(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 24<<10)
+	r.Body = http.MaxBytesReader(w, r.Body, 32<<10)
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "Ungültiges Design", http.StatusBadRequest)
 		return
 	}
 	get := r.PostForm.Get
-	t := store.WebsiteTheme{Accent: get("akzent"), Background: get("grund"), Text: get("text"), Font: get("schrift"), Width: get("breite"), Nav: get("navigation"), CSS: get("css")}
+	t := store.NormalizeWebsiteTheme(store.WebsiteTheme{
+		Accent: get("akzent"), Secondary: get("sekundaer"), Background: get("grund"),
+		Surface: get("flaeche"), Text: get("text"), Muted: get("gedaempft"),
+		Font: get("schrift"), HeadingFont: get("ueberschrift_schrift"), Width: get("breite"),
+		Nav: get("navigation"), NavStyle: get("navigation_stil"), Hero: get("hero"),
+		HeadingStyle: get("ueberschrift_stil"), Radius: get("radius"), Spacing: get("abstand"), HeroAlign: get("hero_ausrichtung"), CSS: get("css"),
+	})
 	action := get("aktion")
 	if !site.ValidTheme(t) || (action != "entwurf" && action != "veroeffentlichen") {
 		http.Error(w, "Ungültige Farben, Designauswahl oder CSS-Regeln. Bitte die unterstützten Angaben prüfen.", http.StatusBadRequest)

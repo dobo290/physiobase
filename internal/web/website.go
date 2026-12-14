@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"forge.gpl-nas.de/physiobase/internal/mailer"
@@ -124,9 +125,18 @@ func (s *Server) previewWebsite(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	theme, err := s.st.DraftTheme(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	heroURL := ""
+	if p.HeroImage > 0 {
+		heroURL = fmt.Sprintf("/admin/website/bilder/%d", p.HeroImage)
+	}
 	if err := site.Render(w, p, sec, live, site.View{
 		Preview: true, StatsEnabled: s.cfg.SiteStats, ContactEnabled: contactReady,
-		Description: p.Description, SiteName: s.practice(),
+		Description: p.Description, SiteName: s.practice(), Theme: theme, HeroImageURL: heroURL,
 	}); err != nil {
 		s.fail(w, r, err)
 	}
@@ -147,10 +157,31 @@ func (s *Server) saveWebsite(w http.ResponseWriter, r *http.Request) {
 	case "zurueckziehen":
 		err = s.st.UnpublishPage(r.Context(), sec.Slug)
 	case "entwurf", "veroeffentlichen", "modul":
+		hero := int64(0)
+		if raw := r.PostForm.Get("titelbild"); raw != "" {
+			parsed, convErr := strconv.ParseInt(raw, 10, 64)
+			if convErr != nil || parsed < 0 {
+				http.Error(w, "Ungültiges Titelbild.", http.StatusBadRequest)
+				return
+			}
+			hero = parsed
+		}
+		if hero > 0 {
+			exists, err := s.st.HasWebsiteImage(r.Context(), hero)
+			if err != nil {
+				s.fail(w, r, err)
+				return
+			}
+			if !exists {
+				http.Error(w, "Das gewählte Titelbild existiert nicht mehr.", http.StatusBadRequest)
+				return
+			}
+		}
 		p := store.WebsitePage{
 			Title:       strings.TrimSpace(r.PostForm.Get("titel")),
 			Body:        r.PostForm.Get("inhalt"),
 			Description: strings.TrimSpace(strings.ReplaceAll(r.PostForm.Get("beschreibung"), "\r\n", " ")),
+			HeroImage:   hero,
 		}
 		if action == "modul" {
 			var added bool

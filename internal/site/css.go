@@ -5,25 +5,42 @@ import (
 	"strings"
 )
 
-// A deliberately small CSS grammar, shared by draft, publish and serving.
-// No URLs, imports, escapes, nested rules or selectors targeting the app.
-var (
-	selector = regexp.MustCompile(`^(body|main|nav|nav a|footer|h[1-3]|p|a|main img|ul|li|blockquote|section)$`)
-	lengths  = regexp.MustCompile(`^(auto|0|[0-9]{1,4}(\.[0-9]{1,3})?(px|rem|em|%))( (auto|0|[0-9]{1,4}(\.[0-9]{1,3})?(px|rem|em|%))){0,3}$`)
-)
+// Admin-authored CSS is served as its own stylesheet. It may style the public
+// website freely, but cannot load remote resources, at-rules or escapes.
+var property = regexp.MustCompile(`^-{0,2}[a-zA-Z][a-zA-Z0-9-]*$`)
 
 func validCSS(css string) bool {
-	if len(css) > 4000 {
+	if len(css) > 6000 {
 		return false
+	}
+	lower := strings.ToLower(css)
+	for _, forbidden := range []string{"@", "url(", "expression(", "javascript:", "behavior:", "-moz-binding", "\\", "<", "http:", "https:", "data:"} {
+		if strings.Contains(lower, forbidden) {
+			return false
+		}
+	}
+	for _, r := range css {
+		if r < 0x20 && r != '\n' && r != '\r' && r != '\t' {
+			return false
+		}
 	}
 	css = strings.TrimSpace(css)
 	for css != "" {
-		sel, rest, ok := strings.Cut(css, "{")
-		if !ok || !selector.MatchString(strings.TrimSpace(sel)) {
+		open := strings.IndexByte(css, '{')
+		if open < 0 {
 			return false
 		}
-		decl, rest, ok := strings.Cut(rest, "}")
-		if !ok || strings.TrimSpace(decl) == "" {
+		selector := strings.TrimSpace(css[:open])
+		if selector == "" || strings.ContainsAny(selector, "{}") {
+			return false
+		}
+		rest := css[open+1:]
+		close := strings.IndexByte(rest, '}')
+		if close < 0 {
+			return false
+		}
+		decl := strings.TrimSpace(rest[:close])
+		if decl == "" || strings.ContainsAny(decl, "{}") {
 			return false
 		}
 		for _, d := range strings.Split(decl, ";") {
@@ -32,32 +49,12 @@ func validCSS(css string) bool {
 				continue
 			}
 			key, value, ok := strings.Cut(d, ":")
-			if !ok {
-				return false
-			}
-			value = strings.TrimSpace(value)
-			switch strings.TrimSpace(key) {
-			case "color", "background-color", "border-color":
-				if !hexColor.MatchString(value) {
-					return false
-				}
-			case "font-size", "max-width", "width", "padding", "margin", "border-radius", "gap", "letter-spacing":
-				if !lengths.MatchString(value) {
-					return false
-				}
-			case "text-align":
-				if value != "left" && value != "center" && value != "right" && value != "start" {
-					return false
-				}
-			case "font-weight":
-				if value != "normal" && value != "bold" && value != "600" && value != "700" {
-					return false
-				}
-			default:
+			key, value = strings.TrimSpace(key), strings.TrimSpace(value)
+			if !ok || value == "" || !property.MatchString(key) {
 				return false
 			}
 		}
-		css = strings.TrimSpace(rest)
+		css = strings.TrimSpace(rest[close+1:])
 	}
 	return true
 }

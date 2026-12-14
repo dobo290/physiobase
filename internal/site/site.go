@@ -6,6 +6,7 @@ import (
 	"context"
 	_ "embed"
 	"errors"
+	"fmt"
 	"html/template"
 	"net/http"
 	"strings"
@@ -42,10 +43,13 @@ type View struct {
 	Canonical      string
 	CurrentPath    string
 	SiteName       string
+	HeroImageURL   string
+	Theme          store.WebsiteTheme
 }
 
 func Render(w http.ResponseWriter, p store.WebsitePage, section Section, live map[string]bool, view View) error {
 	// Goldmark's safe defaults omit raw HTML and dangerous link destinations.
+	view.Theme = store.NormalizeWebsiteTheme(view.Theme)
 	var body, out bytes.Buffer
 	bodyText := p.Body
 	if view.Preview {
@@ -166,6 +170,15 @@ func renderSection(w http.ResponseWriter, r *http.Request, reader Reader, opts O
 		http.Error(w, "Kontakt nicht verfügbar", http.StatusInternalServerError)
 		return
 	}
+	theme, err := reader.LiveTheme(ctx)
+	if err != nil {
+		http.Error(w, "Design nicht verfügbar", http.StatusInternalServerError)
+		return
+	}
+	heroURL := ""
+	if p.HeroImage > 0 {
+		heroURL = fmt.Sprintf("/praxisbilder/%d", p.HeroImage)
+	}
 	contactEnabled := opts.SMTP.Enabled() && !opts.Demo && validEmail(contactTo)
 	view := View{
 		StatsEnabled:   opts.StatsEnabled,
@@ -176,6 +189,8 @@ func renderSection(w http.ResponseWriter, r *http.Request, reader Reader, opts O
 		Canonical:      canonicalURL(r, opts.SiteURL, section.Path),
 		CurrentPath:    section.Path,
 		SiteName:       opts.SiteName,
+		HeroImageURL:   heroURL,
+		Theme:          theme,
 	}
 	if opts.StatsEnabled && consent == "accepted" {
 		ensureStatsCookie(w, r, opts)

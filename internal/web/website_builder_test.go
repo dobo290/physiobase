@@ -69,9 +69,16 @@ func TestWebsiteBuilder(t *testing.T) {
 	if strings.Contains(check(pub.URL+"/design.css", 200, "#075b50"), "#123456") {
 		t.Fatal("draft theme leak")
 	}
+	d.Set("css", "main img { border-radius: 50%; box-shadow: 0 4px 12px #17373233; }")
+	d.Set("hero", "banner")
+	d.Set("hero_ausrichtung", "mitte")
+	d.Set("ueberschrift_stil", "italic")
 	d.Set("aktion", "veroeffentlichen")
 	send("/design", d, 303)
 	check(pub.URL+"/design.css", 200, "#123456")
+	check(pub.URL+"/design.css", 200, "--surface:#eef6f4")
+	check(pub.URL+"/design.css", 200, "main img { border-radius: 50%;")
+	check(pub.URL+"/impressum", 200, `class="hero-banner hero-align-mitte nav-underline heading-italic"`)
 	d.Set("akzent", "url(https://example.org)")
 	send("/design", d, 400)
 	upload := func(blob []byte, status int) {
@@ -114,13 +121,16 @@ func TestWebsiteBuilder(t *testing.T) {
 	check(ts.URL+"/admin/website?seite=team", 200, "Behandlungsraum")
 	check(pub.URL+"/praxisbilder/1", 404, "")
 	v.Set("inhalt", "![Raum](/praxisbilder/1#mitte)")
+	v.Set("titelbild", "1")
 	v.Set("aktion", "entwurf")
 	send("?seite=team", v, 303)
 	check(ts.URL+"/admin/website/vorschau?seite=team", 200, `src="/admin/website/bilder/1#mitte"`)
+	check(ts.URL+"/admin/website/vorschau?seite=team", 200, `class="page-hero" src="/admin/website/bilder/1"`)
 	send("/bilder/1/loeschen", nil, 409)
 	v.Set("aktion", "veroeffentlichen")
 	send("?seite=team", v, 303)
 	check(pub.URL+"/team", 200, `src="/praxisbilder/1#mitte"`)
+	check(pub.URL+"/team", 200, `class="page-hero" src="/praxisbilder/1"`)
 	if strings.Contains(check(pub.URL+"/praxisbilder/1", 200, "PNG"), "private metadata") {
 		t.Fatal("metadata survived re-encoding")
 	}
@@ -130,6 +140,7 @@ func TestWebsiteBuilder(t *testing.T) {
 	check(pub.URL+"/admin/website/bilder/1", 404, "")
 	v.Set("aktion", "entwurf")
 	v.Set("inhalt", "Ohne Bild")
+	v.Set("titelbild", "0")
 	send("?seite=team", v, 303)
 	send("/bilder/1/loeschen", nil, 303)
 }

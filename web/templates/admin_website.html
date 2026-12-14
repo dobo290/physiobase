@@ -9,6 +9,7 @@
 <form method="post" action="/admin/website?seite={{.Section.Slug}}">
 <label>Titel <input name="titel" required maxlength="160" value="{{.Page.Title}}"></label>
 <label>Beschreibung für Suchmaschinen und Vorschau (optional, höchstens 300 Zeichen) <input name="beschreibung" maxlength="300" value="{{.Page.Description}}"></label>
+<label>Titelbild (Hero, optional) <select name="titelbild"><option value="0">Kein Titelbild</option>{{range .Pictures}}<option value="{{.ID}}" {{if eq .ID $.Page.HeroImage}}selected{{end}}>{{.Label}} (Bild {{.ID}})</option>{{end}}</select></label>
 <label>Inhalt (Markdown) <textarea id="website-inhalt" name="inhalt" rows="16" maxlength="20000">{{.Page.Body}}</textarea></label>
 {{if .Section.Legal}}<label><input type="checkbox" name="geprueft" value="ja"> Angaben für die Veröffentlichung geprüft</label>{{end}}
 <button name="aktion" value="entwurf">Entwurf speichern</button>
@@ -32,13 +33,34 @@
 {{else}}<p>Noch keine Website-Bilder vorhanden.</p>{{end}}</details>
 <details><summary>Design für die gesamte Website</summary>
 <form method="post" action="/admin/website/design?seite={{.Section.Slug}}">
-<div class="grid"><label>Akzentfarbe <input type="color" name="akzent" value="{{.Design.Accent}}"></label>
-<label>Hintergrundfarbe <input type="color" name="grund" value="{{.Design.Background}}"></label>
-<label>Textfarbe <input type="color" name="text" value="{{.Design.Text}}"></label></div>
-<label>Schrift <select name="schrift"><option value="system">Systemschrift</option><option value="serif" {{if eq .Design.Font "serif"}}selected{{end}}>Serifenschrift</option><option value="humanist" {{if eq .Design.Font "humanist"}}selected{{end}}>Verdana</option></select></label>
-<label>Seitenbreite <select name="breite"><option value="normal">Normal</option><option value="schmal" {{if eq .Design.Width "schmal"}}selected{{end}}>Schmal</option><option value="breit" {{if eq .Design.Width "breit"}}selected{{end}}>Breit</option></select></label>
-<label>Navigation <select name="navigation"><option value="links">Linksbündig</option><option value="mitte" {{if eq .Design.Nav "mitte"}}selected{{end}}>Zentriert</option><option value="rechts" {{if eq .Design.Nav "rechts"}}selected{{end}}>Rechtsbündig</option></select></label>
-<label>Eigenes CSS (optional) <textarea name="css" rows="5" maxlength="4000" placeholder="h1 { font-size: 3rem; }">{{.Design.CSS}}</textarea></label><small>Für body, main, nav, nav a, footer, h1 bis h3, p, a, main img, ul, li, blockquote und section. Farben als Hexwerte; Abstände, Schriftgrößen, Bildgrößen und Rundungen in px, rem, em oder %. Beispiel: <code>main img { max-width: 70%; border-radius: 1rem; }</code>. Keine externen Ressourcen.</small>
+<p class="muted">Farben, Schriften, Formen und Abstände bilden ein eigenes Erscheinungsbild. Alle Werte bleiben unabhängig von der App und lassen sich als Entwurf privat prüfen.</p>
+<fieldset><legend>Farben</legend>
+<div class="grid">
+<label>Akzent <input type="color" name="akzent" value="{{.Design.Accent}}"></label>
+<label>Zweitfarbe (Links, Akzente) <input type="color" name="sekundaer" value="{{.Design.Secondary}}"></label>
+<label>Hintergrund <input type="color" name="grund" value="{{.Design.Background}}"></label>
+<label>Flächen / Panels <input type="color" name="flaeche" value="{{.Design.Surface}}"></label>
+<label>Text <input type="color" name="text" value="{{.Design.Text}}"></label>
+<label>Gedämpfter Text <input type="color" name="gedaempft" value="{{.Design.Muted}}"></label>
+</div></fieldset>
+<fieldset><legend>Typografie</legend>
+<div class="grid">
+<label>Grundschrift <select name="schrift"><option value="system" {{if eq .Design.Font "system"}}selected{{end}}>System / modern</option><option value="serif" {{if eq .Design.Font "serif"}}selected{{end}}>Georgia / redaktionell</option><option value="classic" {{if eq .Design.Font "classic"}}selected{{end}}>Palatino / klassisch</option><option value="humanist" {{if eq .Design.Font "humanist"}}selected{{end}}>Verdana / humanistisch</option><option value="mono" {{if eq .Design.Font "mono"}}selected{{end}}>Monospace / technisch</option></select></label>
+<label>Überschriftenschrift <select name="ueberschrift_schrift"><option value="system" {{if eq .Design.HeadingFont "system"}}selected{{end}}>System / modern</option><option value="serif" {{if eq .Design.HeadingFont "serif"}}selected{{end}}>Georgia / redaktionell</option><option value="classic" {{if eq .Design.HeadingFont "classic"}}selected{{end}}>Palatino / klassisch</option><option value="humanist" {{if eq .Design.HeadingFont "humanist"}}selected{{end}}>Verdana / humanistisch</option><option value="mono" {{if eq .Design.HeadingFont "mono"}}selected{{end}}>Monospace / technisch</option></select></label>
+<label>Überschriftenstil <select name="ueberschrift_stil"><option value="clean" {{if eq .Design.HeadingStyle "clean"}}selected{{end}}>Klar und direkt</option><option value="editorial" {{if eq .Design.HeadingStyle "editorial"}}selected{{end}}>Redaktionell, eng</option><option value="display" {{if eq .Design.HeadingStyle "display"}}selected{{end}}>Display, Großbuchstaben</option><option value="calm" {{if eq .Design.HeadingStyle "calm"}}selected{{end}}>Ruhig, leicht</option><option value="italic" {{if eq .Design.HeadingStyle "italic"}}selected{{end}}>Serif kursiv, redaktionell</option></select></label>
+</div></fieldset>
+<fieldset><legend>Layout und Form</legend>
+<div class="grid">
+<label>Seitenbreite <select name="breite"><option value="schmal" {{if eq .Design.Width "schmal"}}selected{{end}}>Schmal</option><option value="normal" {{if eq .Design.Width "normal"}}selected{{end}}>Normal</option><option value="breit" {{if eq .Design.Width "breit"}}selected{{end}}>Breit</option></select></label>
+<label>Navigation Ausrichtung <select name="navigation"><option value="links" {{if eq .Design.Nav "links"}}selected{{end}}>Linksbündig</option><option value="mitte" {{if eq .Design.Nav "mitte"}}selected{{end}}>Zentriert</option><option value="rechts" {{if eq .Design.Nav "rechts"}}selected{{end}}>Rechtsbündig</option></select></label>
+<label>Navigation Stil <select name="navigation_stil"><option value="underline" {{if eq .Design.NavStyle "underline"}}selected{{end}}>Unterstrich</option><option value="pills" {{if eq .Design.NavStyle "pills"}}selected{{end}}>Runde Schaltflächen</option><option value="plain" {{if eq .Design.NavStyle "plain"}}selected{{end}}>Schlicht</option></select></label>
+<label>Titelbereich (Hero) <select name="hero"><option value="plain" {{if eq .Design.Hero "plain"}}selected{{end}}>Offen</option><option value="soft" {{if eq .Design.Hero "soft"}}selected{{end}}>Fläche hinter dem Titel</option><option value="accent" {{if eq .Design.Hero "accent"}}selected{{end}}>Akzentfläche</option><option value="banner" {{if eq .Design.Hero "banner"}}selected{{end}}>Großes Titelbild (Banner)</option></select></label>
+<label>Titelausrichtung <select name="hero_ausrichtung"><option value="links" {{if eq .Design.HeroAlign "links"}}selected{{end}}>Links</option><option value="mitte" {{if eq .Design.HeroAlign "mitte"}}selected{{end}}>Zentriert</option><option value="rechts" {{if eq .Design.HeroAlign "rechts"}}selected{{end}}>Rechts</option></select></label>
+<label>Ecken / Rundung <select name="radius"><option value="none" {{if eq .Design.Radius "none"}}selected{{end}}>Eckig</option><option value="small" {{if eq .Design.Radius "small"}}selected{{end}}>Klein</option><option value="medium" {{if eq .Design.Radius "medium"}}selected{{end}}>Mittel</option><option value="large" {{if eq .Design.Radius "large"}}selected{{end}}>Groß</option></select></label>
+<label>Abstände <select name="abstand"><option value="compact" {{if eq .Design.Spacing "compact"}}selected{{end}}>Kompakt</option><option value="normal" {{if eq .Design.Spacing "normal"}}selected{{end}}>Normal</option><option value="airy" {{if eq .Design.Spacing "airy"}}selected{{end}}>Luftig</option></select></label>
+</div></fieldset>
+<label>Eigenes CSS (optional) <textarea name="css" rows="7" maxlength="6000" placeholder=".page-head h1 { font-size: 4rem; }">{{.Design.CSS}}</textarea></label>
+<small>Freie Regeln für alle Elemente der öffentlichen Seite: beliebige Selektoren, Farben, Verläufe, Schatten, Abstände, Typografie. Keine externen Ressourcen: <code>url()</code>, <code>@import</code>, <code>@font-face</code>, HTTP-Adressen und Escapes werden abgelehnt. Beispiel: <code>main img { border-radius: 50%; max-width: 18rem; }</code></small>
 <p>Ein Designentwurf gilt für die private Seitenvorschau. Erst das Veröffentlichen ändert die öffentliche Website.</p>
 <button name="aktion" value="entwurf">Designentwurf speichern</button><button name="aktion" value="veroeffentlichen">Design veröffentlichen</button></form></details>
 <details><summary>Kontaktformular</summary>
