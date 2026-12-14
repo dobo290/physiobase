@@ -31,7 +31,7 @@ func (s *Server) previewWebsite(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveWebsite(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 256<<10)
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Ungültiges oder zu großes Formular", 400)
+		http.Error(w, "Ungültiges oder zu großes Formular", http.StatusBadRequest)
 		return
 	}
 	var err error
@@ -41,12 +41,12 @@ func (s *Server) saveWebsite(w http.ResponseWriter, r *http.Request) {
 	case "entwurf", "veroeffentlichen":
 		p := store.WebsitePage{Title: strings.TrimSpace(r.PostForm.Get("titel")), Body: r.PostForm.Get("inhalt")}
 		if p.Title == "" || len([]rune(p.Title)) > 160 || len([]rune(p.Body)) > 20000 {
-			http.Error(w, "Titel (1–160 Zeichen) und Inhalt (höchstens 20.000 Zeichen) prüfen.", 400)
+			http.Error(w, "Titel (1–160 Zeichen) und Inhalt (höchstens 20.000 Zeichen) prüfen.", http.StatusBadRequest)
 			return
 		}
 		err = s.st.SaveWebsiteHome(r.Context(), p, action == "veroeffentlichen")
 	default:
-		http.Error(w, "Unbekannte Aktion", 400)
+		http.Error(w, "Unbekannte Aktion", http.StatusBadRequest)
 		return
 	}
 	if err != nil {

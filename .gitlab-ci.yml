@@ -10,7 +10,7 @@ stages:
   - security
 
 default:
-  image: mirror.gcr.io/library/golang:1.27.4
+  image: mirror.gcr.io/library/golang:1.27.5
   interruptible: true
 
 include:

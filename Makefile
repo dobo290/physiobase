@@ -8,7 +8,7 @@
 #   make coverage  Coverage-Bericht in coverage.html
 #   make image     Container-Image bauen
 
-GO_IMAGE  ?= golang:1.27.4
+GO_IMAGE  ?= golang:1.27.5
 CPUS      ?= $(shell nproc 2>/dev/null || echo 4)
 # Mehr als 16 parallele Tests bringen nichts (Streit um Ports und SQLite-Dateien).
 PARALLEL  ?= $(shell n=$$(nproc 2>/dev/null || echo 4); [ $$n -gt 16 ] && echo 16 || echo $$n)

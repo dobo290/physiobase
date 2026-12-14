@@ -52,7 +52,7 @@ func Handler(reader HomeReader) http.Handler {
 			return
 		}
 		if err != nil {
-			http.Error(w, "Startseite nicht verfügbar", 500)
+			http.Error(w, "Startseite nicht verfügbar", http.StatusInternalServerError)
 			return
 		}
 		if err := Render(w, p); err != nil {
