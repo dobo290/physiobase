@@ -13,6 +13,7 @@ import (
 
 type Config struct {
 	Port            int
+	SitePort        int // 0: öffentliche Website aus
 	DataDir         string
 	DBPath          string
 	MediaDir        string
@@ -93,6 +94,12 @@ func Load() (*Config, error) {
 	var err error
 	if c.Port, err = strconv.Atoi(get("PORT", "8080")); err != nil || c.Port < 1 || c.Port > 65535 {
 		return nil, fmt.Errorf("PHYSIOBASE_PORT ungültig: %q", get("PORT", ""))
+	}
+	if port := get("SITE_PORT", ""); port != "" {
+		c.SitePort, err = strconv.Atoi(port)
+		if err != nil || c.SitePort < 1 || c.SitePort > 65535 || c.SitePort == c.Port {
+			return nil, errors.New("PHYSIOBASE_SITE_PORT muss ein gültiger, vom App-Port verschiedener Port sein")
+		}
 	}
 	if c.BackupKeep, err = strconv.Atoi(get("BACKUP_KEEP", "14")); err != nil {
 		return nil, fmt.Errorf("PHYSIOBASE_BACKUP_KEEP ungültig: %w", err)

@@ -81,7 +81,7 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 	for _, p := range []string{
 		"index", "entry", "edit", "handouts", "handout", "login", "login_2fa", "patients", "patient", "befund", "compare", "summary", "appointments", "appointment", "settings",
 		"admin", "admin_users", "admin_user", "admin_symbols", "admin_auth", "admin_patients", "admin_audit", "admin_forms", "admin_notifications", "notifications", "retention_block", "befund_revision", "patient_export", "account", "setup", "patient_test", "test_history", "assessment_search",
-		"calendar", "dashboard", "block", "note", "prescription",
+		"admin_website", "calendar", "dashboard", "block", "note", "prescription",
 	} {
 		t, err := template.New("").Funcs(funcs).ParseFS(physiobase.TemplatesFS, "web/templates/layout.html", "web/templates/partials.html", "web/templates/"+p+".html")
 		if err != nil {
@@ -226,6 +226,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /hinweise", s.notificationsPage)
 	mux.HandleFunc("POST /hinweise/gelesen", s.notificationsReadAll)
 	mux.HandleFunc("POST /hinweise/{id}/gelesen", s.notificationRead)
+	mux.HandleFunc("GET /admin/website", s.adminOnly(s.websiteEditor))
+	mux.HandleFunc("POST /admin/website", s.adminOnly(s.saveWebsite))
+	mux.HandleFunc("GET /admin/website/vorschau", s.adminOnly(s.previewWebsite))
 	mux.HandleFunc("GET /admin/hinweise", s.adminOnly(s.adminNotificationsPage))
 	mux.HandleFunc("POST /admin/hinweise", s.adminOnly(s.adminNotificationCreate))
 	mux.HandleFunc("POST /admin/hinweise/{id}/loeschen", s.adminOnly(s.adminNotificationDelete))

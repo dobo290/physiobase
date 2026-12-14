@@ -725,6 +725,11 @@ CREATE TABLE notification_reads (
     PRIMARY KEY (notification_id, user_id)
 );
 `},
+	{25, `CREATE TABLE website_pages (
+    slug TEXT PRIMARY KEY,
+    title TEXT NOT NULL, body TEXT NOT NULL,
+    live_title TEXT, live_body TEXT
+) WITHOUT ROWID;`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.

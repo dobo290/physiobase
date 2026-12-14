@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -25,6 +26,7 @@ import (
 	"forge.gpl-nas.de/physiobase/internal/database"
 	"forge.gpl-nas.de/physiobase/internal/feed"
 	"forge.gpl-nas.de/physiobase/internal/logsafe"
+	"forge.gpl-nas.de/physiobase/internal/site"
 	"forge.gpl-nas.de/physiobase/internal/store"
 	"forge.gpl-nas.de/physiobase/internal/web"
 )
@@ -123,24 +125,42 @@ func run() error {
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-	errCh := make(chan error, 1)
-	go func() {
-		log.Info("physiobase gestartet", "port", cfg.Port, "db", cfg.DBPath, "medien", cfg.MediaDir)
-		errCh <- httpSrv.ListenAndServe()
-	}()
-
+	servers := []*http.Server{httpSrv}
+	if cfg.SitePort != 0 {
+		servers = append(servers, &http.Server{Addr: fmt.Sprintf(":%d", cfg.SitePort), Handler: site.Handler(st), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 30 * time.Second})
+	}
+	// Bind both before serving: a misconfigured site port must not leave half a service.
+	var listeners []net.Listener
+	for _, sv := range servers {
+		ln, err := net.Listen("tcp", sv.Addr)
+		if err != nil {
+			for _, l := range listeners {
+				_ = l.Close()
+			}
+			return err
+		}
+		listeners = append(listeners, ln)
+	}
+	errCh := make(chan error, len(servers))
+	for i, sv := range servers {
+		go func() { errCh <- sv.Serve(listeners[i]) }()
+	}
+	log.Info("physiobase gestartet", "port", cfg.Port, "website_port", cfg.SitePort)
 	select {
-	case err := <-errCh:
-		if !errors.Is(err, http.ErrServerClosed) {
-			return err
-		}
+	case err = <-errCh:
 	case <-ctx.Done():
-		log.Info("fahre herunter")
-		shutCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		defer cancel()
-		if err := httpSrv.Shutdown(shutCtx); err != nil {
-			return err
+	}
+	stop()
+	shutCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	for _, sv := range servers {
+		if shutdownErr := sv.Shutdown(shutCtx); shutdownErr != nil {
+			_ = sv.Close()
+			err = errors.Join(err, shutdownErr)
 		}
+	}
+	if err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
 	}
 	return nil
 }

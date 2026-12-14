@@ -26,7 +26,7 @@ func TestRouteMatrix(t *testing.T) {
 
 	admin := []string{
 		"/", "/patienten", "/patient/1", "/befunde", "/befund/1", "/termine", "/handouts",
-		"/handout/1", "/konto", "/admin", "/admin/patienten", "/admin/benutzer", "/admin/einstellungen", "/admin/symbole", "/admin/formulare", "/admin/hinweise",
+		"/handout/1", "/konto", "/admin", "/admin/patienten", "/admin/benutzer", "/admin/einstellungen", "/admin/symbole", "/admin/formulare", "/admin/hinweise", "/admin/website", "/admin/website/vorschau",
 		"/eintrag/1", "/patient/1/vergleich", "/api/tests?q=Test", "/api/quick", "/api/patienten", "/hinweise",
 	}
 	// Seiten, die auch ein normaler Benutzer sehen darf.

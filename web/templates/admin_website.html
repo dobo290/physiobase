@@ -1,0 +1,14 @@
+{{define "title"}}Praxiswebsite{{end}}
+{{define "content"}}
+<h1>Praxiswebsite · Startseite</h1>
+{{if not .Enabled}}<p>Der öffentliche Website-Port ist ausgeschaltet. Die Vorschau funktioniert trotzdem.</p>{{end}}
+<p>{{if .Live}}Eine Fassung ist veröffentlicht. Ein neuer Entwurf ändert diese Fassung nicht.{{else}}Die Startseite ist nicht veröffentlicht.{{end}}</p>
+<form method="post" action="/admin/website">
+<label>Titel <input name="titel" required maxlength="160" value="{{.Page.Title}}"></label>
+<label>Inhalt (Markdown) <textarea name="inhalt" rows="16" maxlength="20000">{{.Page.Body}}</textarea></label>
+<button name="aktion" value="entwurf">Entwurf speichern</button>
+<button name="aktion" value="veroeffentlichen">Diese Fassung veröffentlichen</button>
+</form>
+<p><a href="/admin/website/vorschau">Gespeicherten Entwurf ansehen</a></p>
+{{if .Live}}<form method="post" action="/admin/website"><button name="aktion" value="zurueckziehen">Veröffentlichung zurückziehen</button></form>{{end}}
+{{end}}

@@ -9,7 +9,7 @@ func (s *Store) ResetDemo(ctx context.Context) error {
 	tables := []string{
 		"entry_links", "sources", "media", "handout_items", "handouts", "patient_entries",
 		"patient_docs", "appointments", "summaries", "mail_log", "sessions", "befunde",
-		"patients", "therapists", "entries",
+		"patients", "therapists", "entries", "website_pages",
 	}
 	for _, t := range tables {
 		// t stammt aus einer festen, lokalen Liste – keine Nutzereingabe.

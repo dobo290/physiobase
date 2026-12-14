@@ -32,6 +32,12 @@ var noDelayOnce sync.Once
 
 func newServerCfg(t *testing.T, mod func(*config.Config)) (*httptest.Server, *http.Client) {
 	t.Helper()
+	ts, c, _ := newServerPair(t, mod)
+	return ts, c
+}
+
+func newServerPair(t *testing.T, mod func(*config.Config)) (*httptest.Server, *http.Client, *Server) {
+	t.Helper()
 	// Künstliche Verzögerungen (Brute-Force-Bremse) raus: Sonst warten die Tests
 	// sekundenlang auf einer Sperre, die sie selbst auslösen. Über sync.Once statt
 	// t.Setenv, weil die Tests parallel laufen dürfen.
@@ -64,7 +70,7 @@ func newServerCfg(t *testing.T, mod func(*config.Config)) (*httptest.Server, *ht
 	t.Cleanup(ts.Close)
 	jar, _ := cookiejar.New(nil)
 	c := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	return ts, c
+	return ts, c, srv
 }
 
 // newClient: neuer Client mit eigenem Cookie-Speicher (zweiter Benutzer im selben Test).
