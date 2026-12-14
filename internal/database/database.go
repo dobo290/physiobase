@@ -730,6 +730,10 @@ CREATE TABLE notification_reads (
     title TEXT NOT NULL, body TEXT NOT NULL,
     live_title TEXT, live_body TEXT
 ) WITHOUT ROWID;`},
+	{26, `CREATE TABLE website_images (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, label TEXT NOT NULL, mime TEXT NOT NULL, data BLOB NOT NULL
+ );
+ CREATE TABLE website_themes (slot TEXT PRIMARY KEY, config TEXT NOT NULL) WITHOUT ROWID;`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.

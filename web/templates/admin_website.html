@@ -1,14 +1,45 @@
 {{define "title"}}Praxiswebsite{{end}}
 {{define "content"}}
-<h1>Praxiswebsite · Startseite</h1>
+<h1>Praxiswebsite</h1>
 {{if not .Enabled}}<p>Der öffentliche Website-Port ist ausgeschaltet. Die Vorschau funktioniert trotzdem.</p>{{end}}
-<p>{{if .Live}}Eine Fassung ist veröffentlicht. Ein neuer Entwurf ändert diese Fassung nicht.{{else}}Die Startseite ist nicht veröffentlicht.{{end}}</p>
-<form method="post" action="/admin/website">
+<nav aria-label="Seite bearbeiten">{{range .Sections}}<a href="/admin/website?seite={{.Slug}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{.Label}}</a> {{end}}</nav>
+<h2>{{.Section.Label}}</h2>
+<p>{{if .Live}}Eine Fassung ist veröffentlicht. Ein neuer Entwurf ändert diese Fassung nicht.{{else}}Diese Seite ist nicht veröffentlicht.{{end}}</p>
+{{if .Section.Legal}}<p>Diese Vorlage ist eine Ausfüllhilfe. Bitte an die Praxis und das tatsächliche Hosting anpassen und nicht zutreffende Felder entfernen.</p>{{end}}
+<form method="post" action="/admin/website?seite={{.Section.Slug}}">
 <label>Titel <input name="titel" required maxlength="160" value="{{.Page.Title}}"></label>
-<label>Inhalt (Markdown) <textarea name="inhalt" rows="16" maxlength="20000">{{.Page.Body}}</textarea></label>
+<label>Inhalt (Markdown) <textarea id="website-inhalt" name="inhalt" rows="16" maxlength="20000">{{.Page.Body}}</textarea></label>
+{{if .Section.Legal}}<label><input type="checkbox" name="geprueft" value="ja"> Angaben für die Veröffentlichung geprüft</label>{{end}}
 <button name="aktion" value="entwurf">Entwurf speichern</button>
 <button name="aktion" value="veroeffentlichen">Diese Fassung veröffentlichen</button>
+<fieldset><legend>Inhaltsmodul hinzufügen</legend>
+<label>Modul <select name="modul">{{range .Blocks}}<option value="{{.Key}}">{{.Label}}</option>{{end}}</select></label>
+<button name="aktion" value="modul">An den Entwurf anhängen und speichern</button></fieldset>
 </form>
-<p><a href="/admin/website/vorschau">Gespeicherten Entwurf ansehen</a></p>
-{{if .Live}}<form method="post" action="/admin/website"><button name="aktion" value="zurueckziehen">Veröffentlichung zurückziehen</button></form>{{end}}
+<p><a href="/admin/website/vorschau?seite={{.Section.Slug}}">Gespeicherten Entwurf ansehen</a></p>
+<details id="website-bilder"><summary>Website-Bilder und Platzierung</summary>
+<p>Vor dem Hochladen Änderungen am Seitentext als Entwurf speichern. Nur für die öffentliche Website bestimmte Fotos verwenden. Keine Patientenunterlagen hochladen. Der Alternativtext beschreibt das Bild für Menschen, die es nicht sehen können.</p>
+{{if not .Demo}}<form method="post" enctype="multipart/form-data" action="/admin/website/bilder?seite={{.Section.Slug}}">
+<label>Bildbeschreibung <input name="label" maxlength="120" required></label>
+<label>JPEG oder PNG (max. 5 MiB) <input name="bild" type="file" accept="image/jpeg,image/png" required></label><button>Bild hochladen</button></form>
+{{else}}<p>Uploads sind in der Demo deaktiviert.</p>{{end}}
+{{range .Pictures}}<article><img src="/admin/website/bilder/{{.ID}}" alt="{{.Label}}" width="120" loading="lazy">
+<label>Bildcode für den Seitentext <input readonly value="{{.Snippet}}"></label>
+<label class="js-only">Platzierung <select data-website-position><option value="">Im Text</option><option value="links">Links</option><option value="mitte">Zentriert</option><option value="rechts">Rechts</option><option value="breit">Volle Breite</option></select></label>
+<button type="button" class="js-only" data-website-bild="{{.Snippet}}">An der Schreibmarke einfügen</button>
+<form method="post" action="/admin/website/bilder/{{.ID}}/loeschen?seite={{$.Section.Slug}}"><button>Unbenutztes Bild löschen</button></form></article>
+{{else}}<p>Noch keine Website-Bilder vorhanden.</p>{{end}}</details>
+<details><summary>Design für die gesamte Website</summary>
+<form method="post" action="/admin/website/design?seite={{.Section.Slug}}">
+<div class="grid"><label>Akzentfarbe <input type="color" name="akzent" value="{{.Design.Accent}}"></label>
+<label>Hintergrundfarbe <input type="color" name="grund" value="{{.Design.Background}}"></label>
+<label>Textfarbe <input type="color" name="text" value="{{.Design.Text}}"></label></div>
+<label>Schrift <select name="schrift"><option value="system">Systemschrift</option><option value="serif" {{if eq .Design.Font "serif"}}selected{{end}}>Serifenschrift</option><option value="humanist" {{if eq .Design.Font "humanist"}}selected{{end}}>Verdana</option></select></label>
+<label>Seitenbreite <select name="breite"><option value="normal">Normal</option><option value="schmal" {{if eq .Design.Width "schmal"}}selected{{end}}>Schmal</option><option value="breit" {{if eq .Design.Width "breit"}}selected{{end}}>Breit</option></select></label>
+<label>Navigation <select name="navigation"><option value="links">Linksbündig</option><option value="mitte" {{if eq .Design.Nav "mitte"}}selected{{end}}>Zentriert</option><option value="rechts" {{if eq .Design.Nav "rechts"}}selected{{end}}>Rechtsbündig</option></select></label>
+<label>Eigenes CSS (optional) <textarea name="css" rows="5" maxlength="4000" placeholder="h1 { font-size: 3rem; }">{{.Design.CSS}}</textarea></label><small>Für body, main, nav, nav a, footer, h1 bis h3, p, a, main img, ul, li, blockquote und section. Farben als Hexwerte; Abstände, Schriftgrößen, Bildgrößen und Rundungen in px, rem, em oder %. Beispiel: <code>main img { max-width: 70%; border-radius: 1rem; }</code>. Keine externen Ressourcen.</small>
+<p>Ein Designentwurf gilt für die private Seitenvorschau. Erst das Veröffentlichen ändert die öffentliche Website.</p>
+<button name="aktion" value="entwurf">Designentwurf speichern</button><button name="aktion" value="veroeffentlichen">Design veröffentlichen</button></form></details>
+<script src="/static/website-editor.js?v={{.Version}}" defer></script>
+{{if .Live}}<form method="post" action="/admin/website?seite={{.Section.Slug}}"><button name="aktion" value="zurueckziehen">Veröffentlichung zurückziehen</button></form>{{end}}
 {{end}}
