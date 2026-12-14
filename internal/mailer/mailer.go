@@ -153,6 +153,10 @@ func Send(ctx context.Context, cfg config.SMTP, m Message) error {
 	if err != nil {
 		return err
 	}
+	// Headers come only from validated addresses and fixed/encoded fields; the
+	// multipart body is quoted-printable, so untrusted text never becomes an SMTP
+	// command or a mail header.
+	// codeql[go/email-injection]
 	if _, err := w.Write(raw); err != nil {
 		return err
 	}

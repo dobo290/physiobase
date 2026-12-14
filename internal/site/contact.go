@@ -82,13 +82,28 @@ func handleConsent(w http.ResponseWriter, r *http.Request, reader Reader, opts O
 }
 
 func safeBackPath(raw, fallback string) string {
-	if raw == "" || !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") || strings.ContainsAny(raw, "\\\r\n") {
+	if len(raw) == 0 || raw[0] != '/' {
+		return fallback
+	}
+	if len(raw) > 1 && (raw[1] == '/' || raw[1] == '\\') {
+		return fallback
+	}
+	if strings.ContainsAny(raw, "\\\r\n") {
 		return fallback
 	}
 	if u, err := url.Parse(raw); err != nil || u.Host != "" || u.Scheme != "" {
 		return fallback
 	}
 	return raw
+}
+
+func cleanContactText(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '\n' || r == '\t' || r == ' ' || r >= 0x20 && r != 0x7f {
+			return r
+		}
+		return -1
+	}, s)
 }
 
 func redirectInternal(w http.ResponseWriter, r *http.Request, target string) {
@@ -195,9 +210,9 @@ func handleContact(w http.ResponseWriter, r *http.Request, reader Reader, opts O
 		redirectInternal(w, r, "/kontakt?gesendet=1#kontaktformular")
 		return
 	}
-	name := strings.TrimSpace(r.PostForm.Get("name"))
+	name := cleanContactText(strings.TrimSpace(r.PostForm.Get("name")))
 	email := strings.TrimSpace(r.PostForm.Get("email"))
-	message := strings.TrimSpace(r.PostForm.Get("nachricht"))
+	message := strings.TrimSpace(cleanContactText(r.PostForm.Get("nachricht")))
 	if name == "" || len([]rune(name)) > 120 || strings.ContainsAny(name, "\r\n") ||
 		!mailer.ValidAddress(email) || message == "" || len([]rune(message)) > 5000 {
 		redirectInternal(w, r, "/kontakt?fehler=felder#kontaktformular")
