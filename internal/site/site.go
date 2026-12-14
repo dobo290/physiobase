@@ -9,8 +9,10 @@ import (
 	"html/template"
 	"net/http"
 	"strings"
+	"time"
 
 	physiobase "forge.gpl-nas.de/physiobase"
+	"forge.gpl-nas.de/physiobase/internal/config"
 	"forge.gpl-nas.de/physiobase/internal/store"
 	"github.com/yuin/goldmark"
 )
@@ -19,13 +21,37 @@ import (
 var layout string
 var page = template.Must(template.New("site").Parse(layout))
 
-func Render(w http.ResponseWriter, p store.WebsitePage, section Section, live map[string]bool, preview bool) error {
+// Options belong to the public listener, not to the application session.
+type Options struct {
+	SiteURL       string
+	SiteName      string
+	StatsEnabled  bool
+	SMTP          config.SMTP
+	Demo          bool
+	SecureCookies bool
+}
+
+// View is the render state for one public page or the admin preview.
+type View struct {
+	Preview        bool
+	StatsEnabled   bool
+	StatsConsent   string // "", "accepted", "declined"
+	ContactEnabled bool
+	ContactMessage string // "", "gesendet", "felder", "versand", "limit", "aus"
+	Description    string
+	Canonical      string
+	CurrentPath    string
+	SiteName       string
+}
+
+func Render(w http.ResponseWriter, p store.WebsitePage, section Section, live map[string]bool, view View) error {
 	// Goldmark's safe defaults omit raw HTML and dangerous link destinations.
 	var body, out bytes.Buffer
-	if preview {
-		p.Body = strings.ReplaceAll(p.Body, "](/praxisbilder/", "](/admin/website/bilder/")
+	bodyText := p.Body
+	if view.Preview {
+		bodyText = strings.ReplaceAll(bodyText, "](/praxisbilder/", "](/admin/website/bilder/")
 	}
-	if err := goldmark.Convert([]byte(p.Body), &body); err != nil {
+	if err := goldmark.Convert([]byte(bodyText), &body); err != nil {
 		return err
 	}
 	var menu, footer []Section
@@ -33,7 +59,7 @@ func Render(w http.ResponseWriter, p store.WebsitePage, section Section, live ma
 		if !live[s.Slug] {
 			continue
 		}
-		if preview {
+		if view.Preview {
 			s.Path = "/admin/website/vorschau?seite=" + s.Slug
 		}
 		if s.Legal {
@@ -45,13 +71,14 @@ func Render(w http.ResponseWriter, p store.WebsitePage, section Section, live ma
 	if err := page.Execute(&out, struct {
 		Menu, Footer []Section
 		Section      Section
-		Preview      bool
+		View         View
 		Title        string
+		Description  string
 		Body         template.HTML
-	}{menu, footer, section, preview, p.Title, template.HTML(body.String())}); err != nil { //nolint:gosec // G203: Goldmark omits raw HTML and unsafe destinations.
+	}{menu, footer, section, view, p.Title, view.Description, template.HTML(body.String())}); err != nil { //nolint:gosec // G203: Goldmark omits raw HTML and unsafe destinations.
 		return err
 	}
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-store")
@@ -65,14 +92,31 @@ type Reader interface {
 	LiveTheme(context.Context) (store.WebsiteTheme, error)
 	LiveSlugs(context.Context) (map[string]bool, error)
 	PublishedPage(context.Context, string) (store.WebsitePage, error)
+	WebsiteSetting(context.Context, string) (string, error)
+	RecordWebsiteView(context.Context, string, string, string, string, int, time.Time) error
+	RecordWebsiteConsent(context.Context, string, string, bool, time.Time) error
 }
 
-func Handler(reader Reader) http.Handler {
+func Handler(reader Reader, opts Options) http.Handler {
 	mux := http.NewServeMux()
+	limiter := newContactLimiter()
 	mux.HandleFunc("GET /praxisbilder/{id}", Image(reader.PublicImage))
 	mux.HandleFunc("GET /design.css", ThemeCSS(reader.LiveTheme))
 	mux.HandleFunc("GET /static/website.css", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFileFS(w, r, physiobase.StaticFS, "web/static/website.css")
+	})
+	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = w.Write([]byte("User-agent: *\nAllow: /\nSitemap: " + baseURL(r, opts.SiteURL) + "/sitemap.xml\n")) //nolint:gosec // G705: plain text, escaped configured URL or request host
+	})
+	mux.HandleFunc("GET /sitemap.xml", func(w http.ResponseWriter, r *http.Request) {
+		writeSitemap(w, r, reader, opts)
+	})
+	mux.HandleFunc("POST /kontakt", func(w http.ResponseWriter, r *http.Request) {
+		handleContact(w, r, reader, opts, limiter)
+	})
+	mux.HandleFunc("POST /statistik/einwilligung", func(w http.ResponseWriter, r *http.Request) {
+		handleConsent(w, r, reader, opts)
 	})
 	for _, section := range Sections {
 		path := section.Path
@@ -80,25 +124,65 @@ func Handler(reader Reader) http.Handler {
 			path = "/{$}"
 		}
 		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
-			p, err := reader.PublishedPage(r.Context(), section.Slug)
-			if errors.Is(err, store.ErrNotFound) {
-				w.Header().Set("Cache-Control", "no-store")
-				http.NotFound(w, r)
-				return
-			}
-			if err != nil {
-				http.Error(w, "Startseite nicht verfügbar", http.StatusInternalServerError)
-				return
-			}
-			live, err := reader.LiveSlugs(r.Context())
-			if err != nil {
-				http.Error(w, "Navigation nicht verfügbar", http.StatusInternalServerError)
-				return
-			}
-			if err := Render(w, p, section, live, false); err != nil {
-				http.Error(w, "Startseite nicht verfügbar", http.StatusInternalServerError)
-			}
+			renderSection(w, r, reader, opts, section)
 		})
 	}
+	// Anything not explicitly registered is a public 404; count only pages.
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			recordView(r, reader, opts, r.URL.Path, 404)
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		http.NotFound(w, r)
+	})
 	return mux
+}
+
+func renderSection(w http.ResponseWriter, r *http.Request, reader Reader, opts Options, section Section) {
+	ctx := r.Context()
+	p, err := reader.PublishedPage(ctx, section.Slug)
+	if errors.Is(err, store.ErrNotFound) {
+		recordView(r, reader, opts, section.Path, 404)
+		w.Header().Set("Cache-Control", "no-store")
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Seite nicht verfügbar", http.StatusInternalServerError)
+		return
+	}
+	live, err := reader.LiveSlugs(ctx)
+	if err != nil {
+		http.Error(w, "Navigation nicht verfügbar", http.StatusInternalServerError)
+		return
+	}
+	consent := consentValue(r)
+	msg := r.URL.Query().Get("fehler")
+	if r.URL.Query().Get("gesendet") == "1" {
+		msg = "gesendet"
+	}
+	contactTo, err := reader.WebsiteSetting(ctx, store.WebsiteContactSetting)
+	if err != nil {
+		http.Error(w, "Kontakt nicht verfügbar", http.StatusInternalServerError)
+		return
+	}
+	contactEnabled := opts.SMTP.Enabled() && !opts.Demo && validEmail(contactTo)
+	view := View{
+		StatsEnabled:   opts.StatsEnabled,
+		StatsConsent:   consent,
+		ContactEnabled: contactEnabled,
+		ContactMessage: msg,
+		Description:    p.Description,
+		Canonical:      canonicalURL(r, opts.SiteURL, section.Path),
+		CurrentPath:    section.Path,
+		SiteName:       opts.SiteName,
+	}
+	if opts.StatsEnabled && consent == "accepted" {
+		ensureStatsCookie(w, r, opts)
+	}
+	if err := Render(w, p, section, live, view); err != nil {
+		http.Error(w, "Seite nicht verfügbar", http.StatusInternalServerError)
+		return
+	}
+	recordView(r, reader, opts, section.Path, 200)
 }

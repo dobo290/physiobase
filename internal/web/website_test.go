@@ -14,7 +14,7 @@ import (
 func TestWebsitePublication(t *testing.T) {
 	t.Parallel()
 	ts, c, s := newServerPair(t, nil)
-	pub := httptest.NewServer(site.Handler(s.st))
+	pub := httptest.NewServer(site.Handler(s.st, site.Options{}))
 	defer pub.Close()
 	login(t, c, ts.URL)
 	check := func(address string, status int, contains string) string {

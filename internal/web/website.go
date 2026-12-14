@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 
+	"forge.gpl-nas.de/physiobase/internal/mailer"
 	"forge.gpl-nas.de/physiobase/internal/site"
 	"forge.gpl-nas.de/physiobase/internal/store"
 )
@@ -17,6 +18,27 @@ func selectedSection(w http.ResponseWriter, r *http.Request) (site.Section, bool
 		http.NotFound(w, r)
 	}
 	return sec, ok
+}
+
+func (s *Server) siteOptions() site.Options {
+	return site.Options{
+		SiteURL:       s.cfg.SiteURL,
+		SiteName:      s.practice(),
+		StatsEnabled:  s.cfg.SiteStats,
+		SMTP:          s.cfg.SMTP,
+		Demo:          s.cfg.Demo,
+		SecureCookies: strings.HasPrefix(s.cfg.SiteURL, "https://") || strings.HasPrefix(s.cfg.BaseURL, "https://"),
+	}
+}
+
+func (s *Server) websiteContactTo(r *http.Request) (string, bool, error) {
+	to, err := s.st.WebsiteSetting(r.Context(), store.WebsiteContactSetting)
+	if err != nil {
+		return "", false, err
+	}
+	to = strings.TrimSpace(to)
+	ready := s.cfg.SMTP.Enabled() && !s.cfg.Demo && mailer.ValidAddress(to)
+	return to, ready, nil
 }
 
 func (s *Server) websiteDraft(r *http.Request, sec site.Section) (store.WebsitePage, bool, error) {
@@ -69,7 +91,16 @@ func (s *Server) websiteEditor(w http.ResponseWriter, r *http.Request) {
 		label := strings.NewReplacer("[", "&#91;", "]", "&#93;", "\\", "&#92;").Replace(html.EscapeString(im.Label))
 		pictures = append(pictures, picture{im, fmt.Sprintf("![%s](/praxisbilder/%d)", label, im.ID)})
 	}
-	s.render(w, r, "admin_website", 200, map[string]any{"Design": theme, "Pictures": pictures, "Page": p, "Live": live, "Enabled": s.cfg.SitePort != 0, "Section": sec, "Sections": site.Sections, "Blocks": site.Blocks})
+	contactTo, contactReady, err := s.websiteContactTo(r)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, "admin_website", 200, map[string]any{
+		"Design": theme, "Pictures": pictures, "Page": p, "Live": live,
+		"Enabled": s.cfg.SitePort != 0, "Section": sec, "Sections": site.Sections, "Blocks": site.Blocks,
+		"ContactTo": contactTo, "ContactReady": contactReady, "MailConfigured": s.cfg.SMTP.Enabled(), "StatsEnabled": s.cfg.SiteStats,
+	})
 }
 
 func (s *Server) previewWebsite(w http.ResponseWriter, r *http.Request) {
@@ -88,7 +119,15 @@ func (s *Server) previewWebsite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	live[sec.Slug] = true
-	if err := site.Render(w, p, sec, live, true); err != nil {
+	_, contactReady, err := s.websiteContactTo(r)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if err := site.Render(w, p, sec, live, site.View{
+		Preview: true, StatsEnabled: s.cfg.SiteStats, ContactEnabled: contactReady,
+		Description: p.Description, SiteName: s.practice(),
+	}); err != nil {
 		s.fail(w, r, err)
 	}
 }
@@ -108,7 +147,11 @@ func (s *Server) saveWebsite(w http.ResponseWriter, r *http.Request) {
 	case "zurueckziehen":
 		err = s.st.UnpublishPage(r.Context(), sec.Slug)
 	case "entwurf", "veroeffentlichen", "modul":
-		p := store.WebsitePage{Title: strings.TrimSpace(r.PostForm.Get("titel")), Body: r.PostForm.Get("inhalt")}
+		p := store.WebsitePage{
+			Title:       strings.TrimSpace(r.PostForm.Get("titel")),
+			Body:        r.PostForm.Get("inhalt"),
+			Description: strings.TrimSpace(strings.ReplaceAll(r.PostForm.Get("beschreibung"), "\r\n", " ")),
+		}
 		if action == "modul" {
 			var added bool
 			for _, block := range site.Blocks {
@@ -123,8 +166,8 @@ func (s *Server) saveWebsite(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		if p.Title == "" || len([]rune(p.Title)) > 160 || len([]rune(p.Body)) > 20000 {
-			http.Error(w, "Titel (1–160 Zeichen) und Inhalt (höchstens 20.000 Zeichen) prüfen.", http.StatusBadRequest)
+		if p.Title == "" || len([]rune(p.Title)) > 160 || len([]rune(p.Body)) > 20000 || len([]rune(p.Description)) > 300 {
+			http.Error(w, "Titel (1–160 Zeichen), Beschreibung (höchstens 300 Zeichen) und Inhalt (höchstens 20.000 Zeichen) prüfen.", http.StatusBadRequest)
 			return
 		}
 		if action == "veroeffentlichen" && sec.Legal && (strings.TrimSpace(p.Body) == "" || strings.Contains(p.Body, "{{") || strings.Contains(p.Body, "}}") || r.PostForm.Get("geprueft") != "ja") {
@@ -137,6 +180,28 @@ func (s *Server) saveWebsite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	redirect(w, r, "/admin/website?seite=%s", sec.Slug)
+}
+
+func (s *Server) saveWebsiteContact(w http.ResponseWriter, r *http.Request) {
+	sec, ok := selectedSection(w, r)
+	if !ok {
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Ungültiges Formular", http.StatusBadRequest)
+		return
+	}
+	to := strings.TrimSpace(r.PostForm.Get("kontakt"))
+	if to != "" && !mailer.ValidAddress(to) {
+		http.Error(w, "Bitte eine gültige E-Mail-Adresse für das Kontaktformular angeben.", http.StatusBadRequest)
+		return
+	}
+	if err := s.st.SetWebsiteSetting(r.Context(), store.WebsiteContactSetting, to); err != nil {
 		s.fail(w, r, err)
 		return
 	}

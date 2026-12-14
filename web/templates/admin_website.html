@@ -2,12 +2,13 @@
 {{define "content"}}
 <h1>Praxiswebsite</h1>
 {{if not .Enabled}}<p>Der öffentliche Website-Port ist ausgeschaltet. Die Vorschau funktioniert trotzdem.</p>{{end}}
-<nav aria-label="Seite bearbeiten">{{range .Sections}}<a href="/admin/website?seite={{.Slug}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{.Label}}</a> {{end}}</nav>
+<nav aria-label="Seite bearbeiten">{{range .Sections}}<a href="/admin/website?seite={{.Slug}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{.Label}}</a> {{end}} · <a href="/admin/website/statistics">Statistik</a></nav>
 <h2>{{.Section.Label}}</h2>
 <p>{{if .Live}}Eine Fassung ist veröffentlicht. Ein neuer Entwurf ändert diese Fassung nicht.{{else}}Diese Seite ist nicht veröffentlicht.{{end}}</p>
 {{if .Section.Legal}}<p>Diese Vorlage ist eine Ausfüllhilfe. Bitte an die Praxis und das tatsächliche Hosting anpassen und nicht zutreffende Felder entfernen.</p>{{end}}
 <form method="post" action="/admin/website?seite={{.Section.Slug}}">
 <label>Titel <input name="titel" required maxlength="160" value="{{.Page.Title}}"></label>
+<label>Beschreibung für Suchmaschinen und Vorschau (optional, höchstens 300 Zeichen) <input name="beschreibung" maxlength="300" value="{{.Page.Description}}"></label>
 <label>Inhalt (Markdown) <textarea id="website-inhalt" name="inhalt" rows="16" maxlength="20000">{{.Page.Body}}</textarea></label>
 {{if .Section.Legal}}<label><input type="checkbox" name="geprueft" value="ja"> Angaben für die Veröffentlichung geprüft</label>{{end}}
 <button name="aktion" value="entwurf">Entwurf speichern</button>
@@ -40,6 +41,17 @@
 <label>Eigenes CSS (optional) <textarea name="css" rows="5" maxlength="4000" placeholder="h1 { font-size: 3rem; }">{{.Design.CSS}}</textarea></label><small>Für body, main, nav, nav a, footer, h1 bis h3, p, a, main img, ul, li, blockquote und section. Farben als Hexwerte; Abstände, Schriftgrößen, Bildgrößen und Rundungen in px, rem, em oder %. Beispiel: <code>main img { max-width: 70%; border-radius: 1rem; }</code>. Keine externen Ressourcen.</small>
 <p>Ein Designentwurf gilt für die private Seitenvorschau. Erst das Veröffentlichen ändert die öffentliche Website.</p>
 <button name="aktion" value="entwurf">Designentwurf speichern</button><button name="aktion" value="veroeffentlichen">Design veröffentlichen</button></form></details>
+<details><summary>Kontaktformular</summary>
+<p>Das Formular sendet per SMTP an die hier hinterlegte Adresse. Es speichert keine Nachrichten in der Website-Datenbank. Spam-Bremse: verstecktes Feld und Begrenzung auf drei Anfragen pro 15 Minuten. E-Mail-Versand: {{if .MailConfigured}}eingerichtet{{else}}nicht eingerichtet (PHYSIOBASE_SMTP_*){{end}}.</p>
+<form method="post" action="/admin/website/kontakt?seite={{.Section.Slug}}">
+<label>Empfängeradresse für Kontaktanfragen <input name="kontakt" type="email" maxlength="254" value="{{.ContactTo}}" placeholder="praxis@example.org"></label>
+<button>Empfänger speichern</button></form>
+<p class="muted">{{if .ContactReady}}Das Formular ist auf der öffentlichen Kontaktseite aktiv.{{else}}Das Formular ist erst aktiv, wenn SMTP eingerichtet und eine gültige Empfängeradresse gespeichert ist.{{end}}</p>
+</details>
+<details><summary>Besucherstatistik</summary>
+<p>Status: {{if .StatsEnabled}}eingeschaltet – nur nach Einwilligung, 30 Tage Aufbewahrung.{{else}}ausgeschaltet (Standard, keine Cookies).{{end}} Ein-/Ausschalten über <code>PHYSIOBASE_SITE_STATS</code>.</p>
+<p><a href="/admin/website/statistics">Statistik öffnen</a></p>
+</details>
 <script src="/static/website-editor.js?v={{.Version}}" defer></script>
 {{if .Live}}<form method="post" action="/admin/website?seite={{.Section.Slug}}"><button name="aktion" value="zurueckziehen">Veröffentlichung zurückziehen</button></form>{{end}}
 {{end}}

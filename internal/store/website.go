@@ -6,10 +6,12 @@ import (
 	"errors"
 )
 
-type WebsitePage struct{ Title, Body string }
+type WebsitePage struct {
+	Title, Body, Description string
+}
 
 func (s *Store) WebsiteDraft(ctx context.Context, slug string) (p WebsitePage, published bool, err error) {
-	err = s.db.QueryRowContext(ctx, `SELECT title,body,live_title IS NOT NULL FROM website_pages WHERE slug=?`, slug).Scan(&p.Title, &p.Body, &published)
+	err = s.db.QueryRowContext(ctx, `SELECT title,body,description,live_title IS NOT NULL FROM website_pages WHERE slug=?`, slug).Scan(&p.Title, &p.Body, &p.Description, &published)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, false, ErrNotFound
 	}
@@ -35,7 +37,7 @@ func (s *Store) LiveSlugs(ctx context.Context) (map[string]bool, error) {
 
 // PublishedPage never falls back to the draft.
 func (s *Store) PublishedPage(ctx context.Context, slug string) (p WebsitePage, err error) {
-	err = s.db.QueryRowContext(ctx, `SELECT live_title,live_body FROM website_pages WHERE slug=? AND live_title IS NOT NULL`, slug).Scan(&p.Title, &p.Body)
+	err = s.db.QueryRowContext(ctx, `SELECT live_title,live_body,coalesce(live_description,'') FROM website_pages WHERE slug=? AND live_title IS NOT NULL`, slug).Scan(&p.Title, &p.Body, &p.Description)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrNotFound
 	}
@@ -43,14 +45,34 @@ func (s *Store) PublishedPage(ctx context.Context, slug string) (p WebsitePage, 
 }
 
 func (s *Store) SaveWebsitePage(ctx context.Context, slug string, p WebsitePage, publish bool) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO website_pages(slug,title,body,live_title,live_body)
- VALUES(?4,?1,?2,CASE WHEN ?3 THEN ?1 END,CASE WHEN ?3 THEN ?2 END)
- ON CONFLICT(slug) DO UPDATE SET title=excluded.title,body=excluded.body,
- live_title=coalesce(excluded.live_title,live_title),live_body=coalesce(excluded.live_body,live_body)`, p.Title, p.Body, publish, slug)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO website_pages(slug,title,body,description,live_title,live_body,live_description)
+ VALUES(?5,?1,?2,?3,CASE WHEN ?4 THEN ?1 END,CASE WHEN ?4 THEN ?2 END,CASE WHEN ?4 THEN ?3 END)
+ ON CONFLICT(slug) DO UPDATE SET title=excluded.title,body=excluded.body,description=excluded.description,
+ live_title=coalesce(excluded.live_title,live_title),live_body=coalesce(excluded.live_body,live_body),
+ live_description=coalesce(excluded.live_description,live_description)`, p.Title, p.Body, p.Description, publish, slug)
 	return err
 }
 
 func (s *Store) UnpublishPage(ctx context.Context, slug string) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE website_pages SET live_title=NULL,live_body=NULL WHERE slug=?`, slug)
+	_, err := s.db.ExecContext(ctx, `UPDATE website_pages SET live_title=NULL,live_body=NULL,live_description=NULL WHERE slug=?`, slug)
+	return err
+}
+
+func (s *Store) WebsiteSetting(ctx context.Context, key string) (string, error) {
+	var v string
+	err := s.db.QueryRowContext(ctx, `SELECT value FROM website_settings WHERE key=?`, key).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return v, err
+}
+
+func (s *Store) SetWebsiteSetting(ctx context.Context, key, value string) error {
+	if value == "" {
+		_, err := s.db.ExecContext(ctx, `DELETE FROM website_settings WHERE key=?`, key)
+		return err
+	}
+	_, err := s.db.ExecContext(ctx, `INSERT INTO website_settings(key,value) VALUES(?,?)
+ ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value)
 	return err
 }

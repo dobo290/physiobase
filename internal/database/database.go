@@ -734,6 +734,29 @@ CREATE TABLE notification_reads (
  id INTEGER PRIMARY KEY AUTOINCREMENT, label TEXT NOT NULL, mime TEXT NOT NULL, data BLOB NOT NULL
  );
  CREATE TABLE website_themes (slot TEXT PRIMARY KEY, config TEXT NOT NULL) WITHOUT ROWID;`},
+	{27, `
+ALTER TABLE website_pages ADD COLUMN description TEXT NOT NULL DEFAULT '';
+ALTER TABLE website_pages ADD COLUMN live_description TEXT;
+CREATE TABLE website_settings (
+ key TEXT PRIMARY KEY, value TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE website_pageviews (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ day TEXT NOT NULL,
+ visitor TEXT NOT NULL,
+ path TEXT NOT NULL,
+ referrer TEXT NOT NULL DEFAULT '',
+ status INTEGER NOT NULL DEFAULT 200,
+ created_at INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX idx_website_pageviews_day ON website_pageviews(day, path);
+CREATE TABLE website_consents (
+ day TEXT NOT NULL,
+ visitor TEXT NOT NULL,
+ accepted INTEGER NOT NULL,
+ PRIMARY KEY (day, visitor)
+) WITHOUT ROWID;
+`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.

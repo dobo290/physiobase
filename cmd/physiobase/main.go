@@ -127,7 +127,16 @@ func run() error {
 	}
 	servers := []*http.Server{httpSrv}
 	if cfg.SitePort != 0 {
-		servers = append(servers, &http.Server{Addr: fmt.Sprintf(":%d", cfg.SitePort), Handler: site.Handler(st), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 30 * time.Second})
+		siteName, _ := st.Setting(ctx, "text.practice_name")
+		if strings.TrimSpace(siteName) == "" {
+			siteName = cfg.PracticeName
+		}
+		opts := site.Options{
+			SiteURL: cfg.SiteURL, SiteName: siteName, StatsEnabled: cfg.SiteStats,
+			SMTP: cfg.SMTP, Demo: cfg.Demo,
+			SecureCookies: strings.HasPrefix(cfg.SiteURL, "https://") || strings.HasPrefix(cfg.BaseURL, "https://"),
+		}
+		servers = append(servers, &http.Server{Addr: fmt.Sprintf(":%d", cfg.SitePort), Handler: site.Handler(st, opts), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 30 * time.Second})
 	}
 	// Bind both before serving: a misconfigured site port must not leave half a service.
 	var listeners []net.Listener

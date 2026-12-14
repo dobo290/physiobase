@@ -8,7 +8,9 @@ services:
     ports:
       - "8080:8080"
       # Optional public site: set PHYSIOBASE_SITE_PORT=8081 in .env and
-      # publish only this listener to the reverse proxy.
+      # publish only this listener to the reverse proxy. Set PHYSIOBASE_SITE_URL
+      # (canonical/sitemap) and keep PHYSIOBASE_SITE_STATS=off unless statistics
+      # with consent are wanted.
       # - "127.0.0.1:8081:8081"
     volumes:
       - ./data:/data

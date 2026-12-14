@@ -1,4 +1,4 @@
 package version
 
 // Version ist die Versionskennung der Anwendung.
-const Version = "0.28.0"
+const Version = "0.29.0"

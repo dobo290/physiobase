@@ -13,7 +13,9 @@ import (
 
 type Config struct {
 	Port            int
-	SitePort        int // 0: öffentliche Website aus
+	SitePort        int    // 0: öffentliche Website aus
+	SiteURL         string // öffentliche Adresse der Website (canonical/sitemap), z. B. https://physio.example.com
+	SiteStats       bool   // Besucherstatistik nur nach Einwilligung; Standard aus
 	DataDir         string
 	DBPath          string
 	MediaDir        string
@@ -100,6 +102,12 @@ func Load() (*Config, error) {
 		if err != nil || c.SitePort < 1 || c.SitePort > 65535 || c.SitePort == c.Port {
 			return nil, errors.New("PHYSIOBASE_SITE_PORT muss ein gültiger, vom App-Port verschiedener Port sein")
 		}
+	}
+	c.SiteURL = strings.TrimRight(get("SITE_URL", ""), "/")
+	if v := strings.ToLower(get("SITE_STATS", "off")); v == "on" || v == "true" || v == "1" {
+		c.SiteStats = true
+	} else if v != "off" && v != "false" && v != "0" {
+		return nil, errors.New("PHYSIOBASE_SITE_STATS muss on oder off sein")
 	}
 	if c.BackupKeep, err = strconv.Atoi(get("BACKUP_KEEP", "14")); err != nil {
 		return nil, fmt.Errorf("PHYSIOBASE_BACKUP_KEEP ungültig: %w", err)

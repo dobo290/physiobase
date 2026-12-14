@@ -154,6 +154,9 @@ func (s *Store) SeedDemo(ctx context.Context) error {
 			}
 		}
 	}
+	if err := s.seedWebsiteDemo(ctx); err != nil {
+		return err
+	}
 	return nil
 }
 

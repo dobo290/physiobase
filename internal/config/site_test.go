@@ -18,3 +18,20 @@ func TestOptionalSitePort(t *testing.T) {
 		}
 	}
 }
+
+func TestSiteStatsOption(t *testing.T) {
+	t.Setenv("PHYSIOBASE_PORT", "8888")
+	for _, tc := range []struct {
+		raw   string
+		want  bool
+		valid bool
+	}{
+		{"", false, true}, {"off", false, true}, {"on", true, true}, {"false", false, true}, {"invalid", false, false},
+	} {
+		t.Setenv("PHYSIOBASE_SITE_STATS", tc.raw)
+		c, err := Load()
+		if (err == nil) != tc.valid || (err == nil && c.SiteStats != tc.want) {
+			t.Errorf("site stats %q: config=%v err=%v", tc.raw, c, err)
+		}
+	}
+}

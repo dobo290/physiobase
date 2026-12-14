@@ -9,3 +9,11 @@ footer nav{border-top:1px solid #acc9c3;border-bottom:0}
 main img[src$="#links"],main img[src$="#mitte"],main img[src$="#rechts"]{display:block;width:min(100%,32rem);margin-block:1rem}
 main img[src$="#links"]{margin-inline:0 auto}main img[src$="#mitte"]{margin-inline:auto}main img[src$="#rechts"]{margin-inline:auto 0}
 main img[src$="#breit"]{display:block;width:100%;margin-block:1rem}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+form{display:grid;gap:.65rem;margin:1rem 0}form label{display:grid;gap:.2rem}
+input,textarea,button,select{font:inherit;max-width:100%;padding:.45rem .55rem}
+textarea{resize:vertical}button{cursor:pointer;background:transparent;color:inherit;border:1px solid currentColor;border-radius:.25rem}
+.site-ok{padding:.4rem .6rem;border:1px solid currentColor;border-radius:.25rem}
+.site-error{padding:.4rem .6rem;border:2px solid currentColor;border-radius:.25rem}
+.consent{position:sticky;bottom:0;padding:1rem;border-top:2px solid currentColor;background:inherit;margin-top:1rem}
+.consent form{display:flex;flex-wrap:wrap;gap:.5rem}

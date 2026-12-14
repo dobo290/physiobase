@@ -1,9 +1,65 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Title}}</title><link rel="stylesheet" href="/static/website.css"><link rel="stylesheet" href="{{if .Preview}}/admin/website/design.css{{else}}/design.css{{end}}"></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}{{if .View.SiteName}} · {{.View.SiteName}}{{end}}</title>
+{{if .Description}}<meta name="description" content="{{.Description}}">{{end}}
+{{if .View.Canonical}}<link rel="canonical" href="{{.View.Canonical}}">{{end}}
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+{{if .View.SiteName}}<meta property="og:site_name" content="{{.View.SiteName}}">{{end}}
+<meta property="og:title" content="{{.Title}}">
+{{if .Description}}<meta property="og:description" content="{{.Description}}">{{end}}
+{{if .View.Canonical}}<meta property="og:url" content="{{.View.Canonical}}">{{end}}
+<link rel="stylesheet" href="/static/website.css"><link rel="stylesheet" href="{{if .View.Preview}}/admin/website/design.css{{else}}/design.css{{end}}"></head>
 <body><a class="skip" href="#inhalt">Zum Inhalt</a>
 {{if .Menu}}<nav aria-label="Hauptnavigation">{{range .Menu}}<a href="{{.Path}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
 <main id="inhalt"><h1>{{.Title}}</h1>{{.Body}}
-{{if eq .Section.Slug "datenschutz"}}<section><h2>Technik dieser Praxiswebsite</h2><p>Die Website setzt keine Cookies und erstellt keine Besucherstatistik. Schriftarten und Darstellung werden ohne externe Dienste geladen.</p></section>{{end}}
+{{if eq .Section.Slug "kontakt"}}
+<section id="kontaktformular">
+<h2>Kontaktformular</h2>
+<p>Bitte senden Sie keine Gesundheits- oder Behandlungsdaten über dieses Formular. Bei medizinischen Fragen und Terminänderungen nutzen Sie bitte die oben genannten Kontaktdaten.</p>
+{{if .View.Preview}}<p class="muted">Vorschau des Kontaktformulars – auf der veröffentlichten Website aktiv.</p>
+{{else if .View.ContactEnabled}}
+{{if eq .View.ContactMessage "gesendet"}}<p class="site-ok" role="status">Ihre Nachricht wurde versendet. Vielen Dank!</p>{{end}}
+{{if eq .View.ContactMessage "felder"}}<p class="site-error" role="alert">Bitte Name, gültige E-Mail-Adresse und Nachricht angeben.</p>{{end}}
+{{if eq .View.ContactMessage "limit"}}<p class="site-error" role="alert">Zu viele Anfragen. Bitte versuchen Sie es später erneut.</p>{{end}}
+{{if eq .View.ContactMessage "versand"}}<p class="site-error" role="alert">Der Versand ist derzeit nicht möglich. Bitte nutzen Sie die Kontaktdaten auf dieser Seite.</p>{{end}}
+<form method="post" action="/kontakt">
+<input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<label>Name <input name="name" required maxlength="120" autocomplete="name"></label>
+<label>E-Mail-Adresse <input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+<label>Nachricht <textarea name="nachricht" rows="6" required maxlength="5000"></textarea></label>
+<button type="submit">Nachricht senden</button>
+</form>
+<p>Mit dem Absenden werden Ihre Angaben per E-Mail an die Praxis übermittelt. Hinweise zur Verarbeitung finden Sie in der <a href="/datenschutz">Datenschutzerklärung</a>.</p>
+{{else}}<p class="muted">Das Kontaktformular ist derzeit nicht verfügbar. Bitte nutzen Sie die oben genannten Kontaktdaten.</p>{{end}}
+</section>
+{{end}}
+{{if eq .Section.Slug "datenschutz"}}<section>
+<h2>Technik dieser Praxiswebsite</h2>
+<p>Schriftarten, Darstellung und Skripte werden ohne externe Dienste geladen. Es gibt keine externen CDNs, Schriftarten oder Analysewerkzeuge.</p>
+{{if .View.StatsEnabled}}
+<h3>Cookies und Besucherstatistik</h3>
+<p>Die Website speichert Ihre Entscheidung zur Statistik im Erstanbieter-Cookie <code>physiobase_site_consent</code> (bis zu 12 Monate). Erst wenn Sie die Statistik akzeptieren, wird zusätzlich das Erstanbieter-Cookie <code>physiobase_site_stats</code> gesetzt (bis zu 30 Tage). Erst danach werden Seitenaufrufe gezählt; vorher wird nichts gemessen.</p>
+<p>Gemessen werden Seitenaufrufe pro Tag, die meistbesuchten Seiten, die Herkunftsdomain (nicht die vollständige Adresse), 404-Adressen und der Anteil der Einwilligungen. Besucher werden über einen täglich neu gebildeten Hash erkannt, sodass sie nicht über Tage hinweg wiedererkennbar sind. Die Daten werden spätestens nach 30 Tagen gelöscht. Es gibt keine Weitergabe an Dritte, keine Cross-Site-ID und kein Profil.</p>
+{{if not .View.Preview}}
+{{if eq .View.StatsConsent "accepted"}}<p>Ihre aktuelle Wahl: Statistik akzeptiert.</p>{{else if eq .View.StatsConsent "declined"}}<p>Ihre aktuelle Wahl: Statistik abgelehnt.</p>{{else}}<p>Sie haben noch keine Wahl getroffen.</p>{{end}}
+<form method="post" action="/statistik/einwilligung"><input type="hidden" name="zurueck" value="/datenschutz">
+<button type="submit" name="aktion" value="accept">Statistik akzeptieren</button>
+<button type="submit" name="aktion" value="reject">Statistik ablehnen</button></form>
+{{end}}
+{{else}}
+<p>Die Website setzt keine Cookies und erstellt keine Besucherstatistik.</p>
+{{end}}
+{{if .View.ContactEnabled}}<p>Wenn Sie das Kontaktformular auf der Kontaktseite nutzen, werden Ihr Name, Ihre E-Mail-Adresse und Ihre Nachricht per E-Mail an die Praxis übermittelt. Die Angaben werden nicht in der Website-Datenbank gespeichert; es gelten die Löschfristen der E-Mail-Kommunikation.</p>{{end}}
+</section>{{end}}
 </main>
 {{if .Footer}}<footer><nav aria-label="Rechtliche Informationen">{{range .Footer}}<a href="{{.Path}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav></footer>{{end}}
+{{if and .View.StatsEnabled (not .View.StatsConsent) (not .View.Preview)}}
+<aside class="consent" role="region" aria-label="Besucherstatistik">
+<p>Mit Ihrer Einwilligung möchten wir die Nutzung dieser Website anonym messen (Seitenaufrufe, Herkunftsdomain, 404-Adressen). Dabei werden keine Profile gebildet und keine Daten an Dritte weitergegeben. <a href="/datenschutz">Mehr in der Datenschutzerklärung</a>.</p>
+<form method="post" action="/statistik/einwilligung"><input type="hidden" name="zurueck" value="{{.View.CurrentPath}}">
+<button type="submit" name="aktion" value="accept">Statistik akzeptieren</button>
+<button type="submit" name="aktion" value="reject">Statistik ablehnen</button></form>
+</aside>
+{{end}}
 </body></html>

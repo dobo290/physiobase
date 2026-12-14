@@ -43,6 +43,13 @@ var Blocks = []Block{
 	{"frage", "Frage und Antwort", "## Häufige Frage\n\n**Frage:** …\n\n**Antwort:** …"},
 	{"meldung", "Praxismeldung", "## Aktuelles aus der Praxis\n\n**Datum:** …\n\n…"},
 	{"kontakt", "Kontaktmöglichkeiten", "## Kontakt\n\n**Telefon:** …\n\n**E-Mail:** …"},
+	{"kosten", "Kosten und Verordnung", "## Kosten und Verordnung\n\n**Verordnung:** …\n\n**Zuzahlung:** …\n\n**Privatleistungen:** …"},
+	{"terminablauf", "Ablauf Ihrer Behandlung", "## So läuft Ihre Behandlung ab\n\n1. Anmeldung und Befunderhebung\n2. Gemeinsame Zielplanung\n3. Behandlungstermine\n4. Abschluss und Übungen für zu Hause"},
+	{"absage", "Termin absagen", "## Termin absagen\n\nBitte sagen Sie Termine mindestens 24 Stunden vorher ab. So erreichen Sie uns: …"},
+	{"notfall", "Wichtiger Hinweis", "## Wichtiger Hinweis\n\nBei akuten Notfällen wenden Sie sich bitte an den ärztlichen Bereitschaftsdienst oder den Notruf 112. Dieses Formular ist nicht für medizinische Notfälle geeignet."},
+	{"ausstattung", "Praxis und Ausstattung", "## Unsere Praxis\n\n**Behandlungsräume:** …\n\n**Geräte und Hilfsmittel:** …\n\n**Barrierefreiheit:** …"},
+	{"sprachen", "Sprachen und Unterstützung", "## Sprachen und Unterstützung\n\n**Beratungssprachen:** …\n\n**Unterstützung bei Verständigung oder Mobilität:** …"},
+	{"teamweitere", "Weiteres Teammitglied", "## Weitere Kollegin oder weiterer Kollege\n\n**Name:** …\n\n**Qualifikationen und Schwerpunkte:** …"},
 }
 
 const Imprint = `## Anbieter nach § 5 DDG
