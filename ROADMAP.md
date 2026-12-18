@@ -661,17 +661,6 @@ product and code-quality items.
 - [x] ~~**Body chart with stamps, pain sources (P1, P2 ...), scoring questionnaires**
       (0.9.0)~~
 
-## Deliberately not planned
-
-- [x] ~~Vendor-operated cloud service / SaaS~~ - rejected. A practice may self-manage
-      an instance on a provider VPS as an operations choice (see `docs/hosting.md`);
-      that is not a PhysioBase-hosted service and requires the appropriate processor
-      agreement.
-- [x] ~~Telemetry, external analytics or "phoning home"~~ - rejected
-- [x] ~~Forcing an external account or login service~~ - rejected
-- [x] ~~Proprietary, licensed test content in the repository~~ - instruments are
-      entered by the practice itself
-
 ## Versioning
 
 Semantic versioning, pre-1.0 with a fixed rule so the numbers stay informative:

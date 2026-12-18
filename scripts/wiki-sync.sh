@@ -52,9 +52,9 @@ SQLite file, patient data stays on your own server.
 
 ## Pages
 
-- [Roadmap](Roadmap) – what is done, what is planned, and what is deliberately
-  not planned. The source of truth is \`ROADMAP.md\` in the repository; this page
-  is generated from it by \`scripts/wiki-sync.sh\`.
+- [Roadmap](Roadmap) – what is planned and what is done. The source of truth is
+  \`ROADMAP.md\` in the repository; this page is generated from it by
+  \`scripts/wiki-sync.sh\`.
 - [Versioning and release process](Versioning) – how version numbers are assigned
   and how a release reaches the forge, GitHub, GitLab and the running instances.
 - [Compliance roadmap](Compliance) – data protection and medical requirements: what
