@@ -4,8 +4,8 @@
 <nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li><a href="/admin/team?jahr={{.Year}}">Team</a></li><li>{{$t.Name}}</li></ul></nav>
 <header class="cal-head">
   <div>
-    <h1>{{$t.Name}}{{if not $t.Active}} <small class="muted">(inaktiv)</small>{{end}}</h1>
-    {{with $t.Profession}}<p class="muted">{{.}}</p>{{end}}
+    <h1>{{$t.Name}}{{with $t.AcademicTitle}} <small class="muted">({{.}})</small>{{end}}{{if not $t.Active}} <small class="muted">(inaktiv)</small>{{end}}</h1>
+    {{with $t.DisplayProfession}}<p class="muted">{{.}}</p>{{end}}
   </div>
   <div class="seg" role="group" aria-label="Urlaubsjahr">
     <a href="/admin/team/{{$t.ID}}?jahr={{.PrevYear}}">← {{.PrevYear}}</a>
@@ -22,10 +22,26 @@
   <form method="post" action="/admin/team/{{$t.ID}}">
     <div class="grid">
       <label>Name <input name="name" value="{{$t.Name}}" required></label>
-      <label>Beruf / Funktion <input name="profession" value="{{$t.Profession}}" placeholder="z. B. Physiotherapeutin"></label>
-      <label>Eintrittsdatum <input type="date" name="hired_at" value="{{$t.HiredAt}}"></label>
+      <label>Akad. Titel / Abschluss (optional)
+        <input name="academic_title" list="academic-titles" value="{{$t.AcademicTitle}}" placeholder="z. B. B.Sc., B.A., M.Sc., Dr.">
+      </label>
+      <label>Grundberuf (bestimmt zulässige GKV-Zertifikate)
+        <select name="profession_key">
+          <option value="">— bitte wählen —</option>
+          {{range .TeamProfessions}}<option value="{{.Key}}"{{if eq $t.ProfessionKey .Key}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+      </label>
+      <label>Funktion / Zusatz (optional) <input name="profession" value="{{$t.Profession}}" placeholder="z. B. Praxisleitung, Sekt. HP"></label>
     </div>
+    <datalist id="academic-titles">
+      <option value="B.Sc."><option value="B.A."><option value="M.Sc."><option value="M.A.">
+      <option value="Dr."><option value="Dr. med."><option value="Dr. rer. medic.">
+      <option value="B.Sc. Physiotherapie"><option value="M.Sc. Physiotherapie">
+      <option value="B.Sc. Ergotherapie"><option value="B.Sc. Logopädie">
+      <option value="Dipl.-Med.päd.">
+    </datalist>
     <div class="grid">
+      <label>Eintrittsdatum <input type="date" name="hired_at" value="{{$t.HiredAt}}"></label>
       <label>E-Mail <input type="email" name="email" value="{{$t.Email}}"></label>
       <label>Telefon <input name="phone" value="{{$t.Phone}}"></label>
       <label>Wochenstunden <input name="weekly_hours" inputmode="decimal" value="{{if gt $t.WeeklyHours 0.0}}{{fmtNum $t.WeeklyHours}}{{end}}" placeholder="z. B. 38,5"></label>
@@ -98,7 +114,15 @@
 
 <article id="zertifikate">
   <h2>Qualifikationen &amp; Zertifikate</h2>
-  <p class="muted">Abgelaufene Zertifikate bleiben als Nachweis gespeichert, zählen aber bei der Terminvergabe für zertifikatspflichtige Kostenträger nicht mehr als gültig.</p>
+  {{if .ProfessionLabel}}
+  <p class="muted"><strong>Grundberuf: {{.ProfessionLabel}}.</strong>
+    {{if .BasicTypes}}Bereits durch die Grundausbildung abgedeckt (kein Zertifikat nötig): {{range $i, $b := .BasicTypes}}{{if $i}}, {{end}}{{$b.Name}}{{with $b.Abbr}} ({{.}}){{end}}{{end}}.{{end}}
+    {{if not .CertChoices}}<br>Für diesen Grundberuf gibt es im GKV-Vertrag nach § 125 SGB V keine Anlage-7-Zertifikatspositionen. Allgemeine Fortbildungs- oder Qualifikationsnachweise können unten frei hinterlegt werden.{{end}}
+  </p>
+  {{else}}
+  <p class="warn"><strong>Grundberuf noch nicht ausgewählt:</strong> Bitte zuerst oben unter „Stammdaten“ den Grundberuf wählen und speichern, damit hier nur die zulässigen GKV-Zertifikatspositionen nach Anlage 7 (§ 125 SGB V) angeboten werden.</p>
+  {{end}}
+  <p class="muted small">Abgelaufene Zertifikate bleiben als Nachweis gespeichert, zählen aber bei der Terminvergabe für zertifikatspflichtige Kostenträger nicht mehr als gültig.</p>
   {{if .Licences}}
   <div class="tablewrap">
   <table class="list">
@@ -145,10 +169,10 @@
     <summary>+ Qualifikation / Zertifikat hinzufügen</summary>
     <form method="post" action="/admin/team/{{$t.ID}}/zertifikat" enctype="multipart/form-data">
       <div class="grid">
-        <label>Behandlungsart (für Qualifikations-Matrix &amp; Buchung)
+        <label>GKV-Zertifikatsposition (Anlage 7{{with .ProfessionLabel}} · {{.}}{{end}})
           <select name="treatment_type_id">
-            <option value="0">— Allgemeines Zertifikat (ohne Behandlungsart) —</option>
-            {{range .Types}}<option value="{{.ID}}">{{.Name}}{{with .Abbr}} ({{.}}){{end}}{{if .LicenceRequired}} *{{end}}</option>{{end}}
+            <option value="0">— Allgemeines Zertifikat / Fortbildung (ohne GKV-Zertifikatsposition) —</option>
+            {{range .CertChoices}}<option value="{{.ID}}">{{.Name}}{{with .Abbr}} ({{.}}){{end}} *</option>{{end}}
           </select>
         </label>
         <label>Zertifikatstitel (optional) <input name="title" placeholder="z. B. Manuelle Therapie oder Sekt. Heilpraktiker"></label>

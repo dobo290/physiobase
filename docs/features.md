@@ -98,11 +98,16 @@
   live notice quick-push, notifications & RSS feeds, assessment forms, tariffs &
   prices, and body-chart symbols.
 - **Team, vacations & qualifications** (`/admin/team`): list of all therapists
-  with individual profile pages (master data, weekly hours, annual vacation
-  entitlement), yearly vacation/absence overview (with optional automatic
-  all-day calendar blocks), uploaded qualification certificates (PDF/image,
-  stored privately and served admin-only), a therapist × treatment-type matrix,
-  editable treatment types and per-payer licence rules (GKV/BG/Bundeswehr vs.
+  with individual profile pages (structured base profession – Physiotherapist,
+  Masseur & med. Bademeister, Occupational Therapist, Speech Therapist or other –,
+  master data, weekly hours, annual vacation entitlement), yearly vacation/absence
+  overview (with optional automatic all-day calendar blocks), uploaded
+  qualification certificates (PDF/image, stored privately and served admin-only),
+  a GKV Anlage 7 certificate matrix (MT, MLD/KPE, KG-Gerät, and separately
+  KG-ZNS Bobath adults/children, Vojta adults/children and PNF adults, filtered
+  by each employee's base profession – e.g. MLD/KPE only for Masseur & med.
+  Bademeister – while base-training services remain certificate-free), editable
+  treatment types and per-payer licence rules (GKV/BG/Bundeswehr vs.
   private/self-payer/Beihilfe) used to filter or annotate therapists during
   appointment booking.
 - **Settings page** (`/admin/einstellungen`): practice name, address, contact and logo (SVG, PNG,

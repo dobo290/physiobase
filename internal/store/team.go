@@ -8,12 +8,62 @@ import (
 	"time"
 )
 
+// TeamProfession beschreibt einen staatlich anerkannten Grundberuf im Team
+// (relevant für GKV-Zulassung & zulässige Zertifikatspositionen nach Anlage 7 § 125 SGB V).
+type TeamProfession struct {
+	Key   string
+	Label string
+	Hint  string
+}
+
+// TeamProfessions ist die geordnete Liste der auswählbaren Grundberufe.
+var TeamProfessions = []TeamProfession{
+	{Key: "physiotherapeut", Label: "Physiotherapeut/in", Hint: "Grundausbildung: KG, KG-AT/Muko, KMT, BGM, WT/KT, ET, INH · Anlage-7-Zertifikate: MT, MLD/KPE, KGG, Bobath (E/K), Vojta (E/K), PNF"},
+	{Key: "masseur", Label: "Masseur/in und med. Bademeister/in", Hint: "Grundausbildung: KMT, BGM, WT/KT, ET, INH · Anlage-7-Zertifikat: nur Manuelle Lymphdrainage (MLD / KPE)"},
+	{Key: "ergotherapeut", Label: "Ergotherapeut/in", Hint: "Grundausbildung (GKV): MFB, SPB, HLT, PFB · keine Anlage-7-Zertifikatspositionen"},
+	{Key: "logopaede", Label: "Logopäde / Logopädin", Hint: "Grundausbildung (GKV): Stimm-, Sprech-, Sprach- und Schlucktherapie · keine Anlage-7-Zertifikatspositionen"},
+	{Key: "other", Label: "Weiterer Heilmittelberuf / Sonstiges", Hint: "z. B. Podologie, Ernährungstherapie, Heilpraktiker, Verwaltung (offen für weitere Berufsgruppen)"},
+}
+
+// TeamProfessionLabel liefert die lesbare Bezeichnung eines Grundberufs.
+func TeamProfessionLabel(key string) string {
+	for _, p := range TeamProfessions {
+		if p.Key == key {
+			return p.Label
+		}
+	}
+	return ""
+}
+
+// ValidTeamProfession prüft, ob key ein bekannter Grundberuf (oder leer) ist.
+func ValidTeamProfession(key string) bool {
+	if key == "" {
+		return true
+	}
+	return TeamProfessionLabel(key) != ""
+}
+
+// AllowedProfessionChoices sind die gängigen Berufszuordnungen für Behandlungsarten.
+var AllowedProfessionChoices = []struct {
+	Value string
+	Label string
+}{
+	{"", "Alle Berufe"},
+	{"physiotherapeut", "Nur Physiotherapeut/in"},
+	{"physiotherapeut,masseur", "Physiotherapeut/in & Masseur/med. Bademeister/in"},
+	{"masseur", "Nur Masseur/in & med. Bademeister/in"},
+	{"ergotherapeut", "Nur Ergotherapeut/in"},
+	{"logopaede", "Nur Logopäde / Logopädin"},
+}
+
 // TherapistProfile enthält die erweiterten Stammdaten eines Teammitglieds.
 type TherapistProfile struct {
 	ID                 int64
 	Name               string
 	Active             bool
-	Profession         string
+	ProfessionKey      string // physiotherapeut, masseur, ergotherapeut, logopaede, other
+	AcademicTitle      string // optional, z. B. B.Sc., B.A., M.Sc., M.A., Dr.
+	Profession         string // optionale Zusatzbezeichnung / Funktion (z. B. Praxisleitung)
 	Email              string
 	Phone              string
 	Address            string
@@ -23,15 +73,70 @@ type TherapistProfile struct {
 	Notes              string
 }
 
+// DisplayProfession verbindet den gewählten Grundberuf mit einer optionalen Zusatzfunktion.
+func (t TherapistProfile) DisplayProfession() string {
+	base := TeamProfessionLabel(t.ProfessionKey)
+	extra := strings.TrimSpace(t.Profession)
+	switch {
+	case base != "" && extra != "" && !strings.EqualFold(base, extra):
+		return base + " · " + extra
+	case base != "":
+		return base
+	default:
+		return extra
+	}
+}
+
 // TreatmentType ist eine vom Admin gepflegte Behandlungsart (z. B. MT, MLD, KMT).
 type TreatmentType struct {
-	ID              int64
-	Name            string
-	Abbr            string
-	LicenceRequired bool
-	IsGroup         bool
-	DefaultDuration int
-	SortOrder       int
+	ID                 int64
+	Name               string
+	Abbr               string
+	LicenceRequired    bool
+	IsGroup            bool
+	DefaultDuration    int
+	SortOrder          int
+	AllowedProfessions string // kommagetrennte ProfessionKeys, leer = alle Berufe
+}
+
+// AllowsProfession meldet, ob ein Teammitglied mit Grundberuf profKey diese
+// Behandlungsart bzw. dieses Zertifikat erbringen/erwerben darf.
+func (tt TreatmentType) AllowsProfession(profKey string) bool {
+	allowed := strings.TrimSpace(tt.AllowedProfessions)
+	if allowed == "" {
+		return true
+	}
+	profKey = strings.TrimSpace(profKey)
+	if profKey == "" {
+		return false
+	}
+	for _, p := range strings.Split(allowed, ",") {
+		if strings.TrimSpace(p) == profKey {
+			return true
+		}
+	}
+	return false
+}
+
+// AllowedProfessionsLabel liefert eine kompakte Bezeichnung der zulässigen Grundberufe.
+func (tt TreatmentType) AllowedProfessionsLabel() string {
+	allowed := strings.TrimSpace(tt.AllowedProfessions)
+	if allowed == "" {
+		return "Alle Berufe"
+	}
+	var parts []string
+	for _, p := range strings.Split(allowed, ",") {
+		p = strings.TrimSpace(p)
+		if lbl := TeamProfessionLabel(p); lbl != "" {
+			parts = append(parts, lbl)
+		} else if p != "" {
+			parts = append(parts, p)
+		}
+	}
+	if len(parts) == 0 {
+		return "Alle Berufe"
+	}
+	return strings.Join(parts, ", ")
 }
 
 // PayerLicenceRule legt je Kostenträger fest, ob Zertifikatspositionen eine
@@ -143,11 +248,11 @@ func CountWeekdays(fromISO, toISO string) float64 {
 
 // ---------- Team / Behandler-Stammdaten ----------
 
-const therapistProfileCols = `id, name, active, profession, email, phone, address, hired_at, weekly_hours, annual_vacation_days, notes`
+const therapistProfileCols = `id, name, active, profession_key, academic_title, profession, email, phone, address, hired_at, weekly_hours, annual_vacation_days, notes`
 
 func scanTherapistProfile(sc scanner) (TherapistProfile, error) {
 	var t TherapistProfile
-	err := sc.Scan(&t.ID, &t.Name, &t.Active, &t.Profession, &t.Email, &t.Phone,
+	err := sc.Scan(&t.ID, &t.Name, &t.Active, &t.ProfessionKey, &t.AcademicTitle, &t.Profession, &t.Email, &t.Phone,
 		&t.Address, &t.HiredAt, &t.WeeklyHours, &t.AnnualVacationDays, &t.Notes)
 	return t, err
 }
@@ -190,10 +295,14 @@ func (s *Store) CreateTherapistProfile(ctx context.Context, t TherapistProfile) 
 			return 0, errors.New("ungültiges Eintrittsdatum")
 		}
 	}
+	t.ProfessionKey = strings.TrimSpace(t.ProfessionKey)
+	if !ValidTeamProfession(t.ProfessionKey) {
+		return 0, errors.New("ungültiger Grundberuf")
+	}
 	res, err := s.db.ExecContext(ctx, `INSERT INTO therapists
-		(name, active, profession, email, phone, address, hired_at, weekly_hours, annual_vacation_days, notes)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		t.Name, t.Active, strings.TrimSpace(t.Profession), strings.TrimSpace(t.Email), strings.TrimSpace(t.Phone),
+		(name, active, profession_key, academic_title, profession, email, phone, address, hired_at, weekly_hours, annual_vacation_days, notes)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		t.Name, t.Active, t.ProfessionKey, strings.TrimSpace(t.AcademicTitle), strings.TrimSpace(t.Profession), strings.TrimSpace(t.Email), strings.TrimSpace(t.Phone),
 		strings.TrimSpace(t.Address), t.HiredAt, t.WeeklyHours, t.AnnualVacationDays, strings.TrimSpace(t.Notes))
 	if err != nil {
 		return 0, err
@@ -217,10 +326,14 @@ func (s *Store) UpdateTherapistProfile(ctx context.Context, t TherapistProfile) 
 			return errors.New("ungültiges Eintrittsdatum")
 		}
 	}
+	t.ProfessionKey = strings.TrimSpace(t.ProfessionKey)
+	if !ValidTeamProfession(t.ProfessionKey) {
+		return errors.New("ungültiger Grundberuf")
+	}
 	res, err := s.db.ExecContext(ctx, `UPDATE therapists
-		SET name=?, active=?, profession=?, email=?, phone=?, address=?, hired_at=?, weekly_hours=?, annual_vacation_days=?, notes=?
+		SET name=?, active=?, profession_key=?, academic_title=?, profession=?, email=?, phone=?, address=?, hired_at=?, weekly_hours=?, annual_vacation_days=?, notes=?
 		WHERE id=?`,
-		t.Name, t.Active, strings.TrimSpace(t.Profession), strings.TrimSpace(t.Email), strings.TrimSpace(t.Phone),
+		t.Name, t.Active, t.ProfessionKey, strings.TrimSpace(t.AcademicTitle), strings.TrimSpace(t.Profession), strings.TrimSpace(t.Email), strings.TrimSpace(t.Phone),
 		strings.TrimSpace(t.Address), t.HiredAt, t.WeeklyHours, t.AnnualVacationDays, strings.TrimSpace(t.Notes), t.ID)
 	if err != nil {
 		return err
@@ -234,7 +347,7 @@ func (s *Store) UpdateTherapistProfile(ctx context.Context, t TherapistProfile) 
 // ---------- Behandlungsarten ----------
 
 func (s *Store) TreatmentTypes(ctx context.Context) ([]TreatmentType, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, name, abbr, licence_required, is_group, default_duration, sort_order
+	rows, err := s.db.QueryContext(ctx, `SELECT id, name, abbr, licence_required, is_group, default_duration, sort_order, allowed_professions
 		FROM treatment_types ORDER BY licence_required DESC, sort_order, name COLLATE NOCASE`)
 	if err != nil {
 		return nil, err
@@ -243,12 +356,34 @@ func (s *Store) TreatmentTypes(ctx context.Context) ([]TreatmentType, error) {
 	var out []TreatmentType
 	for rows.Next() {
 		var tt TreatmentType
-		if err := rows.Scan(&tt.ID, &tt.Name, &tt.Abbr, &tt.LicenceRequired, &tt.IsGroup, &tt.DefaultDuration, &tt.SortOrder); err != nil {
+		if err := rows.Scan(&tt.ID, &tt.Name, &tt.Abbr, &tt.LicenceRequired, &tt.IsGroup, &tt.DefaultDuration, &tt.SortOrder, &tt.AllowedProfessions); err != nil {
 			return nil, err
 		}
 		out = append(out, tt)
 	}
 	return out, rows.Err()
+}
+
+func (s *Store) TreatmentTypeByID(ctx context.Context, id int64) (TreatmentType, error) {
+	var tt TreatmentType
+	err := s.db.QueryRowContext(ctx, `SELECT id, name, abbr, licence_required, is_group, default_duration, sort_order, allowed_professions
+		FROM treatment_types WHERE id = ?`, id).
+		Scan(&tt.ID, &tt.Name, &tt.Abbr, &tt.LicenceRequired, &tt.IsGroup, &tt.DefaultDuration, &tt.SortOrder, &tt.AllowedProfessions)
+	return tt, notFound(err)
+}
+
+func normalizeAllowedProfessions(raw string) string {
+	var out []string
+	seen := map[string]bool{}
+	for _, p := range strings.Split(raw, ",") {
+		p = strings.TrimSpace(p)
+		if p == "" || seen[p] || TeamProfessionLabel(p) == "" {
+			continue
+		}
+		seen[p] = true
+		out = append(out, p)
+	}
+	return strings.Join(out, ",")
 }
 
 func (s *Store) CreateTreatmentType(ctx context.Context, tt TreatmentType) (int64, error) {
@@ -259,9 +394,9 @@ func (s *Store) CreateTreatmentType(ctx context.Context, tt TreatmentType) (int6
 	if tt.DefaultDuration < 0 || tt.DefaultDuration > 480 {
 		return 0, errors.New("standarddauer muss zwischen 0 und 480 Minuten liegen")
 	}
-	res, err := s.db.ExecContext(ctx, `INSERT INTO treatment_types (name, abbr, licence_required, is_group, default_duration, sort_order)
-		VALUES (?, ?, ?, ?, ?, ?)`,
-		tt.Name, strings.TrimSpace(tt.Abbr), tt.LicenceRequired, tt.IsGroup, tt.DefaultDuration, tt.SortOrder)
+	res, err := s.db.ExecContext(ctx, `INSERT INTO treatment_types (name, abbr, licence_required, is_group, default_duration, sort_order, allowed_professions)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		tt.Name, strings.TrimSpace(tt.Abbr), tt.LicenceRequired, tt.IsGroup, tt.DefaultDuration, tt.SortOrder, normalizeAllowedProfessions(tt.AllowedProfessions))
 	if err != nil {
 		return 0, err
 	}
@@ -276,8 +411,8 @@ func (s *Store) UpdateTreatmentType(ctx context.Context, tt TreatmentType) error
 	if tt.DefaultDuration < 0 || tt.DefaultDuration > 480 {
 		return errors.New("standarddauer muss zwischen 0 und 480 Minuten liegen")
 	}
-	res, err := s.db.ExecContext(ctx, `UPDATE treatment_types SET name=?, abbr=?, licence_required=?, is_group=?, default_duration=? WHERE id=?`,
-		tt.Name, strings.TrimSpace(tt.Abbr), tt.LicenceRequired, tt.IsGroup, tt.DefaultDuration, tt.ID)
+	res, err := s.db.ExecContext(ctx, `UPDATE treatment_types SET name=?, abbr=?, licence_required=?, is_group=?, default_duration=?, allowed_professions=? WHERE id=?`,
+		tt.Name, strings.TrimSpace(tt.Abbr), tt.LicenceRequired, tt.IsGroup, tt.DefaultDuration, normalizeAllowedProfessions(tt.AllowedProfessions), tt.ID)
 	if err != nil {
 		return err
 	}
@@ -419,15 +554,17 @@ func (s *Store) DeleteTherapistLicence(ctx context.Context, id int64) (Therapist
 }
 
 // ValidTreatmentTypesByTherapist liefert für jeden Behandler die Liste der am
-// Stichtag gültigen (nicht abgelaufenen) Behandlungsarten-IDs.
+// Stichtag gültigen (nicht abgelaufenen) und berufszulässigen Behandlungsarten-IDs.
 func (s *Store) ValidTreatmentTypesByTherapist(ctx context.Context, today string) (map[int64][]int64, error) {
 	if today == "" {
 		today = time.Now().Format("2006-01-02")
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT therapist_id, treatment_type_id
-		FROM therapist_licences
-		WHERE treatment_type_id IS NOT NULL AND (valid_until = '' OR valid_until >= ?)
-		ORDER BY therapist_id, treatment_type_id`, today)
+	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT l.therapist_id, l.treatment_type_id, t.profession_key, COALESCE(tt.allowed_professions, '')
+		FROM therapist_licences l
+		JOIN therapists t ON t.id = l.therapist_id
+		LEFT JOIN treatment_types tt ON tt.id = l.treatment_type_id
+		WHERE l.treatment_type_id IS NOT NULL AND (l.valid_until = '' OR l.valid_until >= ?)
+		ORDER BY l.therapist_id, l.treatment_type_id`, today)
 	if err != nil {
 		return nil, err
 	}
@@ -435,8 +572,12 @@ func (s *Store) ValidTreatmentTypesByTherapist(ctx context.Context, today string
 	out := map[int64][]int64{}
 	for rows.Next() {
 		var tid, ttid int64
-		if err := rows.Scan(&tid, &ttid); err != nil {
+		var profKey, allowed string
+		if err := rows.Scan(&tid, &ttid, &profKey, &allowed); err != nil {
 			return nil, err
+		}
+		if profKey != "" && !(TreatmentType{AllowedProfessions: allowed}).AllowsProfession(profKey) {
+			continue
 		}
 		out[tid] = append(out[tid], ttid)
 	}

@@ -69,13 +69,20 @@ func buildLicenceMatrix(members []teamMemberRow, types []store.TreatmentType, to
 	for _, m := range members {
 		row := make(map[int64]matrixCell, len(types))
 		for _, tt := range types {
-			row[tt.ID] = matrixCell{Status: "none", Label: "—"}
+			if m.Profile.ProfessionKey != "" && !tt.AllowsProfession(m.Profile.ProfessionKey) {
+				row[tt.ID] = matrixCell{Status: "na", Label: "n. z."}
+			} else {
+				row[tt.ID] = matrixCell{Status: "none", Label: "—"}
+			}
 		}
 		for _, l := range m.Licences {
 			if l.TreatmentTypeID == 0 {
 				continue
 			}
-			cur := row[l.TreatmentTypeID]
+			cur, ok := row[l.TreatmentTypeID]
+			if !ok || cur.Status == "na" {
+				continue
+			}
 			switch {
 			case !l.Expired(today) && !l.ExpiringSoon(today):
 				row[l.TreatmentTypeID] = matrixCell{Status: "valid", Label: "✓"}
@@ -155,17 +162,26 @@ func (s *Server) adminTeamPage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	var certTypes []store.TreatmentType
+	for _, tt := range types {
+		if tt.LicenceRequired {
+			certTypes = append(certTypes, tt)
+		}
+	}
 	s.render(w, r, "admin_team", http.StatusOK, map[string]any{
-		"Members":    members,
-		"Types":      types,
-		"Matrix":     buildLicenceMatrix(members, types, today),
-		"PayerRules": payerRules,
-		"Year":       year,
-		"PrevYear":   year - 1,
-		"NextYear":   year + 1,
-		"Today":      today,
-		"Error":      r.URL.Query().Get("fehler"),
-		"Saved":      r.URL.Query().Get("gespeichert") == "1",
+		"Members":                  members,
+		"Types":                    types,
+		"CertTypes":                certTypes,
+		"Matrix":                   buildLicenceMatrix(members, certTypes, today),
+		"PayerRules":               payerRules,
+		"TeamProfessions":          store.TeamProfessions,
+		"AllowedProfessionChoices": store.AllowedProfessionChoices,
+		"Year":                     year,
+		"PrevYear":                 year - 1,
+		"NextYear":                 year + 1,
+		"Today":                    today,
+		"Error":                    r.URL.Query().Get("fehler"),
+		"Saved":                    r.URL.Query().Get("gespeichert") == "1",
 	})
 }
 
@@ -190,6 +206,8 @@ func (s *Server) adminCreateTherapist(w http.ResponseWriter, r *http.Request) {
 	p := store.TherapistProfile{
 		Name:               formText(r, "name"),
 		Active:             true,
+		ProfessionKey:      formText(r, "profession_key"),
+		AcademicTitle:      formText(r, "academic_title"),
 		Profession:         formText(r, "profession"),
 		Email:              formText(r, "email"),
 		Phone:              formText(r, "phone"),
@@ -237,18 +255,32 @@ func (s *Server) adminTherapistPage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	var certChoices, basicTypes []store.TreatmentType
+	for _, tt := range types {
+		if tt.LicenceRequired {
+			if profile.ProfessionKey == "" || tt.AllowsProfession(profile.ProfessionKey) {
+				certChoices = append(certChoices, tt)
+			}
+		} else if profile.ProfessionKey != "" && tt.AllowsProfession(profile.ProfessionKey) {
+			basicTypes = append(basicTypes, tt)
+		}
+	}
 	s.render(w, r, "admin_therapist", http.StatusOK, map[string]any{
-		"TProf":    profile,
-		"Vacation": vac,
-		"Absences": absences,
-		"Licences": licences,
-		"Types":    types,
-		"Year":     year,
-		"PrevYear": year - 1,
-		"NextYear": year + 1,
-		"Today":    today,
-		"Error":    r.URL.Query().Get("fehler"),
-		"Saved":    r.URL.Query().Get("gespeichert") == "1",
+		"TProf":           profile,
+		"ProfessionLabel": store.TeamProfessionLabel(profile.ProfessionKey),
+		"TeamProfessions": store.TeamProfessions,
+		"Vacation":        vac,
+		"Absences":        absences,
+		"Licences":        licences,
+		"Types":           types,
+		"CertChoices":     certChoices,
+		"BasicTypes":      basicTypes,
+		"Year":            year,
+		"PrevYear":        year - 1,
+		"NextYear":        year + 1,
+		"Today":           today,
+		"Error":           r.URL.Query().Get("fehler"),
+		"Saved":           r.URL.Query().Get("gespeichert") == "1",
 	})
 }
 
@@ -279,6 +311,8 @@ func (s *Server) adminUpdateTherapist(w http.ResponseWriter, r *http.Request) {
 		ID:                 id,
 		Name:               formText(r, "name"),
 		Active:             r.FormValue("active") == "1",
+		ProfessionKey:      formText(r, "profession_key"),
+		AcademicTitle:      formText(r, "academic_title"),
 		Profession:         formText(r, "profession"),
 		Email:              formText(r, "email"),
 		Phone:              formText(r, "phone"),
@@ -373,7 +407,8 @@ func (s *Server) adminAddTherapistLicence(w http.ResponseWriter, r *http.Request
 		http.NotFound(w, r)
 		return
 	}
-	if _, err := s.st.TherapistProfile(r.Context(), id); err != nil {
+	profile, err := s.st.TherapistProfile(r.Context(), id)
+	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
@@ -387,6 +422,18 @@ func (s *Server) adminAddTherapistLicence(w http.ResponseWriter, r *http.Request
 	}
 
 	ttID, _ := formID(r, "treatment_type_id")
+	if ttID > 0 {
+		tt, err := s.st.TreatmentTypeByID(r.Context(), ttID)
+		if err != nil {
+			redirect(w, r, "/admin/team/%d?fehler=%s#zertifikate", id, urlPathEscape("Gewählte Behandlungsart wurde nicht gefunden."))
+			return
+		}
+		if profile.ProfessionKey != "" && !tt.AllowsProfession(profile.ProfessionKey) {
+			msg := fmt.Sprintf("„%s“ ist für den Beruf „%s“ nicht als GKV-Zertifikatsposition zulässig.", tt.Name, store.TeamProfessionLabel(profile.ProfessionKey))
+			redirect(w, r, "/admin/team/%d?fehler=%s#zertifikate", id, urlPathEscape(msg))
+			return
+		}
+	}
 	lic := store.TherapistLicence{
 		TherapistID:     id,
 		TreatmentTypeID: ttID,
@@ -493,12 +540,13 @@ func (s *Server) adminCreateTreatmentType(w http.ResponseWriter, r *http.Request
 	}
 	dur, _ := strconv.Atoi(formText(r, "default_duration"))
 	tt := store.TreatmentType{
-		Name:            formText(r, "name"),
-		Abbr:            formText(r, "abbr"),
-		LicenceRequired: r.FormValue("licence_required") == "1",
-		IsGroup:         r.FormValue("is_group") == "1",
-		DefaultDuration: dur,
-		SortOrder:       200,
+		Name:               formText(r, "name"),
+		Abbr:               formText(r, "abbr"),
+		LicenceRequired:    r.FormValue("licence_required") == "1",
+		IsGroup:            r.FormValue("is_group") == "1",
+		DefaultDuration:    dur,
+		SortOrder:          200,
+		AllowedProfessions: formText(r, "allowed_professions"),
 	}
 	if _, err := s.st.CreateTreatmentType(r.Context(), tt); err != nil {
 		redirect(w, r, "/admin/team?fehler=%s#behandlungsarten", urlPathEscape(err.Error()))
@@ -518,12 +566,13 @@ func (s *Server) adminUpdateTreatmentType(w http.ResponseWriter, r *http.Request
 	}
 	dur, _ := strconv.Atoi(formText(r, "default_duration"))
 	tt := store.TreatmentType{
-		ID:              tid,
-		Name:            formText(r, "name"),
-		Abbr:            formText(r, "abbr"),
-		LicenceRequired: r.FormValue("licence_required") == "1",
-		IsGroup:         r.FormValue("is_group") == "1",
-		DefaultDuration: dur,
+		ID:                 tid,
+		Name:               formText(r, "name"),
+		Abbr:               formText(r, "abbr"),
+		LicenceRequired:    r.FormValue("licence_required") == "1",
+		IsGroup:            r.FormValue("is_group") == "1",
+		DefaultDuration:    dur,
+		AllowedProfessions: formText(r, "allowed_professions"),
 	}
 	if err := s.st.UpdateTreatmentType(r.Context(), tt); err != nil {
 		redirect(w, r, "/admin/team?fehler=%s#behandlungsarten", urlPathEscape(err.Error()))

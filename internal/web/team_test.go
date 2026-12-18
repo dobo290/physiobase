@@ -6,6 +6,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -54,9 +55,9 @@ func TestAdminTeamVacationsLicencesAndCertificateUpload(t *testing.T) {
 	})
 	normalUser := loginAs(t, ts.URL, "teamuser", "teamuser-geheim-1")
 
-	// 1. Teammitglied mit Stammdaten anlegen.
+	// 1. Teammitglied mit Grundberuf, akademischem Titel und Stammdaten anlegen.
 	r, _ := post(admin, ts.URL+"/admin/team", url.Values{
-		"name": {"Dr. Max Muster"}, "profession": {"Physiotherapeut"},
+		"name": {"Max Muster"}, "academic_title": {"M.Sc."}, "profession_key": {"physiotherapeut"}, "profession": {"Teamleitung"},
 		"email": {"max@praxis.local"}, "phone": {"0123-456"},
 		"hired_at": {"2024-01-15"}, "weekly_hours": {"38,5"},
 		"annual_vacation_days": {"30"}, "notes": {"Teamleitung"},
@@ -77,7 +78,7 @@ func TestAdminTeamVacationsLicencesAndCertificateUpload(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("Profilseite: %d", code)
 	}
-	for _, want := range []string{"Dr. Max Muster", "38.5", "5.0 Tage", "25.0 Tage", "Sommerurlaub", "gesperrt"} {
+	for _, want := range []string{"Max Muster", "(M.Sc.)", "38.5", "5.0 Tage", "25.0 Tage", "Sommerurlaub", "gesperrt"} {
 		if !strings.Contains(profHTML, want) {
 			t.Errorf("Profilseite fehlt %q", want)
 		}
@@ -131,7 +132,7 @@ func TestAdminTeamVacationsLicencesAndCertificateUpload(t *testing.T) {
 
 	// 4. Team-Übersicht: Matrix zeigt gültiges MT (✓) und abgelaufenes MLD (abgel.).
 	_, teamHTML := body(t, admin, ts.URL+"/admin/team?jahr=2026")
-	for _, want := range []string{"Dr. Max Muster", "matrix-valid", "matrix-expired", "MT-2025-99"[:0], "Manuelle Therapie", "GKV Rahmenvertrag"} {
+	for _, want := range []string{"Max Muster", "(M.Sc.)", "matrix-valid", "matrix-expired", "MT-2025-99"[:0], "Manuelle Therapie", "GKV Rahmenvertrag"} {
 		if want != "" && !strings.Contains(teamHTML, want) {
 			t.Errorf("/admin/team fehlt %q", want)
 		}
@@ -175,5 +176,125 @@ func TestAdminTeamVacationsLicencesAndCertificateUpload(t *testing.T) {
 	_, calAfter := body(t, admin, ts.URL+"/kalender?tag=2026-07-08")
 	if strings.Contains(calAfter, "cal-band-blocked") {
 		t.Error("Gelöschter Urlaub hat Sperrzeit im Kalender hinterlassen")
+	}
+}
+
+func TestTeamProfessionAndGKVAnlage7Certificates(t *testing.T) {
+	t.Parallel()
+	ts, admin, srv := newServerPair(t, nil)
+	login(t, admin, ts.URL)
+
+	// 1. GKV-Anlage-7-Seed prüfen: exakt 8 Zertifikatspositionen, Bobath & Vojta getrennt,
+	//    keine fälschlich zertifikatspflichtigen Grundausbildungsleistungen (AT, FBL, APM, KPE).
+	types, err := srv.st.TreatmentTypes(t.Context())
+	if err != nil {
+		t.Fatalf("TreatmentTypes: %v", err)
+	}
+	wantCerts := map[string]bool{
+		"MT": false, "MLD": false, "KGG": false,
+		"Bobath-E": false, "Bobath-K": false,
+		"Vojta-E": false, "Vojta-K": false, "PNF": false,
+	}
+	var mtID, mldID int64
+	for _, tt := range types {
+		if tt.Abbr == "MT" {
+			mtID = tt.ID
+		}
+		if tt.Abbr == "MLD" {
+			mldID = tt.ID
+		}
+		if tt.Abbr == "APM" || tt.Abbr == "FBL" || tt.Abbr == "KPE" || tt.Abbr == "KG-ZNS" {
+			t.Errorf("veraltete/falsche Behandlungsart noch vorhanden: %s (%s)", tt.Name, tt.Abbr)
+		}
+		if tt.LicenceRequired {
+			if _, ok := wantCerts[tt.Abbr]; !ok {
+				t.Errorf("unerwartete Zertifikatsposition: %s (%s)", tt.Name, tt.Abbr)
+			}
+			wantCerts[tt.Abbr] = true
+		} else if tt.Abbr == "KG-AT" && tt.LicenceRequired {
+			t.Error("KG-Atemtherapie darf nicht zertifikatspflichtig sein")
+		}
+	}
+	for abbr, seen := range wantCerts {
+		if !seen {
+			t.Errorf("GKV-Anlage-7-Zertifikatsposition fehlt: %s", abbr)
+		}
+	}
+
+	// 2. Masseur und med. Bademeister anlegen: darf nur MLD/KPE, NICHT MT oder KGG.
+	r, _ := post(admin, ts.URL+"/admin/team", url.Values{
+		"name": {"Peter Masseur"}, "profession_key": {"masseur"},
+	})
+	if r.StatusCode != http.StatusSeeOther {
+		t.Fatalf("Masseur anlegen: %d", r.StatusCode)
+	}
+	_, massHTML := body(t, admin, ts.URL+"/admin/team/1")
+	if !strings.Contains(massHTML, "Manuelle Lymphdrainage (MLD / KPE)") {
+		t.Error("Masseur-Profil bietet MLD/KPE nicht an")
+	}
+	for _, forbidden := range []string{"Manuelle Therapie (MT) *", "KG-ZNS nach Bobath", "KG-ZNS nach Vojta", "KG-Gerät"} {
+		if strings.Contains(massHTML, forbidden) {
+			t.Errorf("Masseur-Profil darf %q nicht im Zertifikats-Dropdown anbieten", forbidden)
+		}
+	}
+	if !strings.Contains(massHTML, "Bereits durch die Grundausbildung abgedeckt") || !strings.Contains(massHTML, "Klassische Massagetherapie") {
+		t.Error("Masseur-Profil zeigt Grundausbildungs-Hinweis nicht")
+	}
+
+	// Serverseitiger Schutz: MT für Masseur wird abgewiesen.
+	res := uploadMultipart(t, admin, ts.URL+"/admin/team/1/zertifikat", map[string]string{
+		"treatment_type_id": strconv.FormatInt(mtID, 10),
+		"title":             "MT Versuch",
+	}, "", "", nil)
+	res.Body.Close()
+	if !strings.Contains(res.Header.Get("Location"), "fehler=") {
+		t.Errorf("MT für Masseur wurde nicht abgewiesen: %q", res.Header.Get("Location"))
+	}
+
+	// MLD für Masseur wird akzeptiert.
+	res = uploadMultipart(t, admin, ts.URL+"/admin/team/1/zertifikat", map[string]string{
+		"treatment_type_id": strconv.FormatInt(mldID, 10),
+		"title":             "MLD Zertifikat",
+	}, "", "", nil)
+	res.Body.Close()
+	if !strings.Contains(res.Header.Get("Location"), "gespeichert=1") {
+		t.Errorf("MLD für Masseur fehlgeschlagen: %q", res.Header.Get("Location"))
+	}
+
+	// Matrix auf /admin/team zeigt n. z. (matrix-na) für MT und ✓ (matrix-valid) für MLD.
+	_, teamHTML := body(t, admin, ts.URL+"/admin/team")
+	if !strings.Contains(teamHTML, "matrix-na") || !strings.Contains(teamHTML, "n. z.") || !strings.Contains(teamHTML, "matrix-valid") {
+		t.Error("Matrix zeigt berufsspezifischen Status (n. z. / ✓) nicht an")
+	}
+
+	// 3. Ergotherapeutin: sieht GKV-Grundleistungen (MFB, SPB, HLT, PFB) als Grundausbildung,
+	//    keine Anlage-7-Zertifikatspositionen, aber freie Fortbildung speicherbar.
+	post(admin, ts.URL+"/admin/team", url.Values{
+		"name": {"Eva Ergo"}, "profession_key": {"ergotherapeut"},
+	})
+	_, ergoHTML := body(t, admin, ts.URL+"/admin/team/2")
+	for _, want := range []string{"keine Anlage-7-Zertifikatspositionen", "Motorisch-funktionelle Behandlung", "Sensomotorisch-perzeptive Behandlung"} {
+		if !strings.Contains(ergoHTML, want) {
+			t.Errorf("Ergotherapie-Profil fehlt %q", want)
+		}
+	}
+	res = uploadMultipart(t, admin, ts.URL+"/admin/team/2/zertifikat", map[string]string{
+		"treatment_type_id": "0",
+		"title":             "Handtherapie Fortbildung",
+	}, "", "", nil)
+	res.Body.Close()
+	if !strings.Contains(res.Header.Get("Location"), "gespeichert=1") {
+		t.Errorf("Allgemeine Fortbildung für Ergotherapeutin fehlgeschlagen: %q", res.Header.Get("Location"))
+	}
+
+	// 4. Logopädin: sieht GKV-Grundleistungen (Stimm-/Sprech-/Sprach-/Schlucktherapie) ohne Zertifikatspflicht.
+	post(admin, ts.URL+"/admin/team", url.Values{
+		"name": {"Laura Logo"}, "profession_key": {"logopaede"},
+	})
+	_, logoHTML := body(t, admin, ts.URL+"/admin/team/3")
+	for _, want := range []string{"keine Anlage-7-Zertifikatspositionen", "Stimmtherapie", "Schlucktherapie"} {
+		if !strings.Contains(logoHTML, want) {
+			t.Errorf("Logopädie-Profil fehlt %q", want)
+		}
 	}
 }

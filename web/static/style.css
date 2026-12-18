@@ -826,3 +826,4 @@ form .grid.checkgrid {
 .kpi-card:hover { border-color: var(--pico-primary, #1f3b57); }
 .kpi-val { font-size: 1.45rem; font-weight: 700; line-height: 1.2; }
 .kpi-label { font-size: 0.85rem; color: var(--pico-muted-color, #6b7280); }
+.matrix-na { color: var(--pico-muted-color, #6b7280); opacity: 0.65; font-size: 0.8rem; }

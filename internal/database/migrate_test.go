@@ -85,6 +85,9 @@ func TestMigrateFromEveryVersion(t *testing.T) {
 				{"appointments", "payer"},
 				{"appointment_prescription_measures", "units"},
 				{"therapists", "annual_vacation_days"},
+				{"therapists", "profession_key"},
+				{"therapists", "academic_title"},
+				{"treatment_types", "allowed_professions"},
 			} {
 				if !hasColumn(t, db2, col.table, col.column) {
 					t.Errorf("Spalte %s.%s fehlt", col.table, col.column)

@@ -33,10 +33,10 @@
     {{range .Members}}
       <tr>
         <td>
-          <a href="/admin/team/{{.Profile.ID}}"><strong>{{.Profile.Name}}</strong></a>
+          <a href="/admin/team/{{.Profile.ID}}"><strong>{{.Profile.Name}}</strong></a>{{with .Profile.AcademicTitle}} <small class="muted">({{.}})</small>{{end}}
           {{if not .Profile.Active}}<br><small class="muted">inaktiv</small>{{end}}
         </td>
-        <td>{{if .Profile.Profession}}{{.Profile.Profession}}{{else}}<span class="muted">—</span>{{end}}</td>
+        <td>{{if .Profile.DisplayProfession}}{{.Profile.DisplayProfession}}{{else}}<span class="muted">—</span>{{end}}</td>
         <td class="muted">{{.Profile.Email}}{{if and .Profile.Email .Profile.Phone}}<br>{{end}}{{.Profile.Phone}}</td>
         <td>{{if gt .Profile.WeeklyHours 0.0}}{{fmtNum .Profile.WeeklyHours}} h{{else}}—{{end}}</td>
         <td>
@@ -63,10 +63,26 @@
     <form method="post" action="/admin/team">
       <div class="grid">
         <label>Name <input name="name" required placeholder="z. B. Anna Schmidt"></label>
-        <label>Beruf / Funktion <input name="profession" placeholder="z. B. Physiotherapeutin"></label>
-        <label>Eintrittsdatum <input type="date" name="hired_at"></label>
+        <label>Akad. Titel / Abschluss (optional)
+          <input name="academic_title" list="academic-titles" placeholder="z. B. B.Sc., B.A., M.Sc., Dr.">
+        </label>
+        <label>Grundberuf
+          <select name="profession_key">
+            <option value="">— bitte wählen —</option>
+            {{range .TeamProfessions}}<option value="{{.Key}}">{{.Label}}</option>{{end}}
+          </select>
+        </label>
+        <label>Funktion / Zusatz (optional) <input name="profession" placeholder="z. B. Praxisleitung, Sekt. HP"></label>
       </div>
+      <datalist id="academic-titles">
+        <option value="B.Sc."><option value="B.A."><option value="M.Sc."><option value="M.A.">
+        <option value="Dr."><option value="Dr. med."><option value="Dr. rer. medic.">
+        <option value="B.Sc. Physiotherapie"><option value="M.Sc. Physiotherapie">
+        <option value="B.Sc. Ergotherapie"><option value="B.Sc. Logopädie">
+        <option value="Dipl.-Med.päd.">
+      </datalist>
       <div class="grid">
+        <label>Eintrittsdatum <input type="date" name="hired_at"></label>
         <label>E-Mail <input type="email" name="email" placeholder="optional"></label>
         <label>Telefon <input name="phone" placeholder="optional"></label>
         <label>Wochenstunden <input name="weekly_hours" inputmode="decimal" placeholder="z. B. 38,5"></label>
@@ -79,16 +95,17 @@
   </details>
 </article>
 
-{{if and .Members .Types}}
+{{if and .Members .CertTypes}}
 <article id="matrix">
-  <h2>Qualifikations-Matrix (Behandler × Behandlungsarten)</h2>
-  <p class="muted">Zeigt gültige (✓), bald ablaufende (⚠) und abgelaufene Qualifikationen. Zertifikatspflichtige Positionen sind mit <strong>*</strong> gekennzeichnet.</p>
+  <h2>Zertifikats-Matrix (GKV-Anlage 7 &amp; eigene Zertifikatspositionen)</h2>
+  <p class="muted">Zeigt gültige (✓), bald ablaufende (⚠), abgelaufene (abgel.) sowie für den jeweiligen Grundberuf nicht zulässige (n. z.) Zertifikatspositionen. Grundausbildungs-Leistungen (z. B. KG, KG-AT/Muko, KMT, BGM, Wärme, Elektro) benötigen kein GKV-Zertifikat.</p>
   <div class="tablewrap">
   <table class="list matrix-table">
     <thead>
       <tr>
         <th>Behandler</th>
-        {{range .Types}}<th title="{{.Name}}">{{if .Abbr}}{{.Abbr}}{{else}}{{.Name}}{{end}}{{if .LicenceRequired}}*{{end}}</th>{{end}}
+        <th>Grundberuf</th>
+        {{range .CertTypes}}<th title="{{.Name}} ({{.AllowedProfessionsLabel}})">{{if .Abbr}}{{.Abbr}}{{else}}{{.Name}}{{end}}*</th>{{end}}
       </tr>
     </thead>
     <tbody>
@@ -97,7 +114,8 @@
       {{$row := index $.Matrix .Profile.ID}}
       <tr>
         <td><a href="/admin/team/{{.Profile.ID}}#zertifikate"><strong>{{.Profile.Name}}</strong></a></td>
-        {{range $.Types}}
+        <td class="muted small">{{if .Profile.DisplayProfession}}{{.Profile.DisplayProfession}}{{else}}—{{end}}</td>
+        {{range $.CertTypes}}
           {{$cell := index $row .ID}}
           <td class="matrix-cell matrix-{{$cell.Status}}" title="{{.Name}}">{{$cell.Label}}</td>
         {{end}}
@@ -133,13 +151,14 @@
 </article>
 
 <article id="behandlungsarten">
-  <h2>Behandlungsarten verwalten</h2>
-  <p class="muted">Alle Behandlungsarten lassen sich anpassen oder um Privatleistungen (z. B. Osteopathie, Sportphysiotherapie) ergänzen.</p>
+  <h2>Behandlungsarten &amp; GKV-Zertifikatspositionen verwalten</h2>
+  <p class="muted">Voreingestellt gemäß <strong>Anlage 7 &amp; Anlage 1 (§ 125 Abs. 1 SGB V)</strong>: Zertifikatspflichtig sind in der GKV ausschließlich MT, MLD/KPE (Physiotherapeut &amp; Masseur/med. Bademeister), KG-Gerät sowie getrennt KG-ZNS nach Bobath (Erw./Kinder), Vojta (Erw./Kinder) und PNF (Erw.). Weitere Praxis- oder Privatleistungen (z. B. Osteopathie) können frei ergänzt werden.</p>
   <div class="tablewrap">
   <table class="list">
-    <thead><tr><th>Bezeichnung</th><th>Kürzel</th><th>Zertifikat</th><th>Gruppe</th><th>Dauer (Min.)</th><th></th></tr></thead>
+    <thead><tr><th>Bezeichnung</th><th>Kürzel</th><th>Zulässige Berufe</th><th>Zertifikat</th><th>Gruppe</th><th>Dauer (Min.)</th><th></th></tr></thead>
     <tbody>
     {{range .Types}}
+      {{$tt := .}}
       <tr>
         <td>
           <form method="post" action="/admin/behandlungsarten/{{.ID}}" id="tt-{{.ID}}" class="inline">
@@ -147,6 +166,11 @@
           </form>
         </td>
         <td><input name="abbr" value="{{.Abbr}}" form="tt-{{.ID}}" aria-label="Kürzel" class="abbr-input"></td>
+        <td>
+          <select name="allowed_professions" form="tt-{{.ID}}" aria-label="Zulässige Berufe">
+            {{range $.AllowedProfessionChoices}}<option value="{{.Value}}"{{if eq $tt.AllowedProfessions .Value}} selected{{end}}>{{.Label}}</option>{{end}}
+          </select>
+        </td>
         <td><label class="checkline"><input type="checkbox" name="licence_required" value="1" form="tt-{{.ID}}"{{if .LicenceRequired}} checked{{end}}> Pflicht</label></td>
         <td><label class="checkline"><input type="checkbox" name="is_group" value="1" form="tt-{{.ID}}"{{if .IsGroup}} checked{{end}}> Gruppe</label></td>
         <td><input type="number" name="default_duration" value="{{.DefaultDuration}}" form="tt-{{.ID}}" min="0" max="480" class="num" aria-label="Standarddauer"></td>
@@ -165,6 +189,11 @@
     <div class="grid">
       <label>Neue Behandlungsart <input name="name" required placeholder="z. B. Osteopathie oder Sportphysiotherapie"></label>
       <label>Kürzel <input name="abbr" placeholder="z. B. OST"></label>
+      <label>Zulässige Berufe
+        <select name="allowed_professions">
+          {{range .AllowedProfessionChoices}}<option value="{{.Value}}">{{.Label}}</option>{{end}}
+        </select>
+      </label>
       <label>Standarddauer (Min.) <input type="number" name="default_duration" value="30" min="0" max="480"></label>
     </div>
     <div class="checkrow">

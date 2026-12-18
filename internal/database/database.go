@@ -936,6 +936,92 @@ FROM users;
 DROP TABLE users;
 ALTER TABLE users_new RENAME TO users;
 `},
+	{31, `
+-- Korrektur der GKV-Zertifikatspositionen nach Anlage 7 (§ 125 Abs. 1 SGB V)
+-- und strukturierte Grundberufs-Auswahl je Teammitglied (Beruf -> zulässige Zertifikate).
+ALTER TABLE therapists ADD COLUMN profession_key TEXT NOT NULL DEFAULT '';
+ALTER TABLE therapists ADD COLUMN academic_title TEXT NOT NULL DEFAULT '';
+ALTER TABLE treatment_types ADD COLUMN allowed_professions TEXT NOT NULL DEFAULT '';
+
+-- Bestehende Freitext-Berufe sinnvoll auf den Grundberuf abbilden.
+UPDATE therapists SET profession_key = 'masseur'
+WHERE profession_key = '' AND (lower(profession) LIKE '%masseur%' OR lower(profession) LIKE '%bademeister%');
+UPDATE therapists SET profession_key = 'ergotherapeut'
+WHERE profession_key = '' AND lower(profession) LIKE '%ergo%';
+UPDATE therapists SET profession_key = 'logopaede'
+WHERE profession_key = '' AND (lower(profession) LIKE '%logo%' OR lower(profession) LIKE '%sprach%');
+UPDATE therapists SET profession_key = 'physiotherapeut'
+WHERE profession_key = '' AND (lower(profession) LIKE '%physio%' OR lower(profession) LIKE '%krankengymn%');
+
+-- Falsch als Zertifikatsposition geseedete Alt-Einträge bereinigen (nur wenn ungenutzt).
+DELETE FROM treatment_types
+WHERE abbr IN ('KPE', 'APM', 'FBL', 'KG-ZNS', 'KG-ZNS-K')
+  AND NOT EXISTS (SELECT 1 FROM therapist_licences WHERE treatment_type_id = treatment_types.id);
+
+-- Bestehende Positionen an Anlage 7 / Anlage 1 (§ 125 Abs. 1 SGB V) anpassen.
+UPDATE treatment_types
+SET name = 'Manuelle Therapie', licence_required = 1, is_group = 0, default_duration = 20, sort_order = 10, allowed_professions = 'physiotherapeut'
+WHERE abbr = 'MT';
+
+UPDATE treatment_types
+SET name = 'Manuelle Lymphdrainage (MLD / KPE)', licence_required = 1, is_group = 0, default_duration = 45, sort_order = 20, allowed_professions = 'physiotherapeut,masseur'
+WHERE abbr = 'MLD';
+
+UPDATE treatment_types
+SET name = 'Gerätegestützte Krankengymnastik (KG-Gerät)', licence_required = 1, is_group = 1, default_duration = 60, sort_order = 30, allowed_professions = 'physiotherapeut'
+WHERE abbr = 'KGG';
+
+UPDATE treatment_types
+SET name = 'KG-Atemtherapie / KG-Muko', abbr = 'KG-AT', licence_required = 0, is_group = 0, default_duration = 30, sort_order = 110, allowed_professions = 'physiotherapeut'
+WHERE abbr = 'AT';
+
+UPDATE treatment_types
+SET name = 'Krankengymnastik (allgemein)', licence_required = 0, is_group = 0, default_duration = 20, sort_order = 100, allowed_professions = 'physiotherapeut'
+WHERE abbr = 'KG';
+
+UPDATE treatment_types
+SET name = 'Klassische Massagetherapie', licence_required = 0, is_group = 0, default_duration = 20, sort_order = 120, allowed_professions = 'physiotherapeut,masseur'
+WHERE abbr = 'KMT';
+
+UPDATE treatment_types
+SET name = 'Wärme- / Kältetherapie', licence_required = 0, is_group = 0, default_duration = 20, sort_order = 140, allowed_professions = 'physiotherapeut,masseur'
+WHERE abbr = 'WT/KT';
+
+UPDATE treatment_types
+SET name = 'Elektrotherapie / Ultraschall', licence_required = 0, is_group = 0, default_duration = 15, sort_order = 150, allowed_professions = 'physiotherapeut,masseur'
+WHERE abbr = 'ET';
+
+UPDATE treatment_types
+SET name = 'Inhalation', licence_required = 0, is_group = 0, default_duration = 15, sort_order = 160, allowed_professions = 'physiotherapeut,masseur'
+WHERE abbr = 'INH';
+
+-- Fehlende Anlage-7-Zertifikatspositionen (Bobath, Vojta, PNF getrennt nach Konzept & Altersgruppe)
+-- sowie Grundausbildungs-Positionen ergänzen.
+INSERT OR IGNORE INTO treatment_types (name, abbr, licence_required, is_group, default_duration, sort_order, allowed_professions) VALUES
+    ('Manuelle Therapie', 'MT', 1, 0, 20, 10, 'physiotherapeut'),
+    ('Manuelle Lymphdrainage (MLD / KPE)', 'MLD', 1, 0, 45, 20, 'physiotherapeut,masseur'),
+    ('Gerätegestützte Krankengymnastik (KG-Gerät)', 'KGG', 1, 1, 60, 30, 'physiotherapeut'),
+    ('KG-ZNS nach Bobath (Erwachsene)', 'Bobath-E', 1, 0, 30, 40, 'physiotherapeut'),
+    ('KG-ZNS nach Bobath (Kinder)', 'Bobath-K', 1, 0, 30, 50, 'physiotherapeut'),
+    ('KG-ZNS nach Vojta (Erwachsene)', 'Vojta-E', 1, 0, 30, 60, 'physiotherapeut'),
+    ('KG-ZNS nach Vojta (Kinder)', 'Vojta-K', 1, 0, 30, 70, 'physiotherapeut'),
+    ('KG-ZNS nach PNF (Erwachsene)', 'PNF', 1, 0, 30, 80, 'physiotherapeut'),
+    ('Krankengymnastik (allgemein)', 'KG', 0, 0, 20, 100, 'physiotherapeut'),
+    ('KG-Atemtherapie / KG-Muko', 'KG-AT', 0, 0, 30, 110, 'physiotherapeut'),
+    ('Klassische Massagetherapie', 'KMT', 0, 0, 20, 120, 'physiotherapeut,masseur'),
+    ('Bindegewebs- / Sonderformen Massage', 'BGM', 0, 0, 20, 130, 'physiotherapeut,masseur'),
+    ('Wärme- / Kältetherapie', 'WT/KT', 0, 0, 20, 140, 'physiotherapeut,masseur'),
+    ('Elektrotherapie / Ultraschall', 'ET', 0, 0, 15, 150, 'physiotherapeut,masseur'),
+    ('Inhalation', 'INH', 0, 0, 15, 160, 'physiotherapeut,masseur'),
+    ('Motorisch-funktionelle Behandlung', 'MFB', 0, 0, 30, 200, 'ergotherapeut'),
+    ('Sensomotorisch-perzeptive Behandlung', 'SPB', 0, 0, 45, 210, 'ergotherapeut'),
+    ('Hirnleistungstraining', 'HLT', 0, 0, 30, 220, 'ergotherapeut'),
+    ('Psychisch-funktionelle Behandlung', 'PFB', 0, 0, 60, 230, 'ergotherapeut'),
+    ('Stimmtherapie', 'ST', 0, 0, 45, 300, 'logopaede'),
+    ('Sprechtherapie', 'SP', 0, 0, 45, 310, 'logopaede'),
+    ('Sprachtherapie', 'SPR', 0, 0, 45, 320, 'logopaede'),
+    ('Schlucktherapie', 'SC', 0, 0, 45, 330, 'logopaede');
+`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.
