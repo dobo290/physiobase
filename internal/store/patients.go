@@ -230,6 +230,46 @@ func (s *Store) Befund(ctx context.Context, id int64) (Befund, error) {
 	return b, notFound(err)
 }
 
+// LatestBefundByPatients liefert den jeweils neuesten Befund (nach Datum, dann ID)
+// für die angegebenen Patienten-IDs in einer einzigen Abfrage (z. B. für Kalender-Links).
+func (s *Store) LatestBefundByPatients(ctx context.Context, patientIDs []int64) (map[int64]Befund, error) {
+	out := make(map[int64]Befund)
+	if len(patientIDs) == 0 {
+		return out, nil
+	}
+	seen := make(map[int64]bool, len(patientIDs))
+	args := make([]any, 0, len(patientIDs))
+	placeholders := make([]string, 0, len(patientIDs))
+	for _, id := range patientIDs {
+		if id <= 0 || seen[id] {
+			continue
+		}
+		seen[id] = true
+		args = append(args, id)
+		placeholders = append(placeholders, "?")
+	}
+	if len(args) == 0 {
+		return out, nil
+	}
+	// placeholders enthält ausschließlich "?"-Literale.
+	q := `SELECT ` + befundCols + ` FROM befunde WHERE patient_id IN (` + strings.Join(placeholders, ",") + `) ORDER BY patient_id, date DESC, id DESC` //nolint:gosec // G202
+	rows, err := s.db.QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		b, err := scanBefund(rows)
+		if err != nil {
+			return nil, err
+		}
+		if _, exists := out[b.PatientID]; !exists {
+			out[b.PatientID] = b
+		}
+	}
+	return out, rows.Err()
+}
+
 // SearchBefunde durchsucht Diagnose und Textfelder der Befunde (JSON1) sowie
 // Patientenname und Befundtitel. Nur aktive Patienten werden zurückgegeben.
 func (s *Store) SearchBefunde(ctx context.Context, q string, limit int) ([]BefundSearchHit, error) {

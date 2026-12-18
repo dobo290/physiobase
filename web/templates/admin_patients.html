@@ -2,22 +2,22 @@
 {{define "content"}}
 <nav aria-label="Breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li>Alle Patienten</li></ul></nav>
 <h2>Alle Patienten</h2>
-<p class="muted">Vollständiges Verzeichnis, einschließlich archivierter Patienten. Sortiert nach zuletzt bearbeitet.
+<p class="muted">Vollständiges Verzeichnis, einschließlich archivierter Patienten. Sortiert nach zuletzt bearbeitet.{{if .Me.IsAdmin}}
 Über <strong>Export</strong> lässt sich die Dokumentation eines Patienten als ZIP zusammenstellen
-(Auskunft nach Art. 15 DSGVO).</p>
+(Auskunft nach Art. 15 DSGVO).{{end}}</p>
 <form method="get" action="/admin/patienten" role="search" class="search">
   <input type="search" name="q" value="{{.Q}}" placeholder="Name oder Geburtsdatum" aria-label="Patient suchen">
   <button type="submit">Suchen</button>
 </form>
 {{if .Patients}}
 <div class="tablewrap"><table class="list">
-  <thead><tr><th>Name</th><th>Status</th><th>Geburtsdatum</th><th>Befunde</th><th>Behandlungen</th><th>Zuletzt</th><th>Export</th></tr></thead>
+  <thead><tr><th>Name</th><th>Status</th><th>Geburtsdatum</th>{{if .Me.IsAdmin}}<th>Befunde</th><th>Behandlungen</th><th>Zuletzt</th><th>Export</th>{{end}}</tr></thead>
   <tbody>{{range .Patients}}
     <tr>
       <td><a href="/patient/{{.ID}}"><strong>{{.Name}}</strong></a></td>
       <td>{{if .Archived}}Archiv{{else}}Aktiv{{end}}</td>
-      <td>{{dobLabel .}}</td><td>{{.Befunde}}</td><td>{{.Sessions}}</td><td>{{de .LastDate}}</td>
-      <td><a role="button" class="secondary outline small" href="/admin/patient/{{.ID}}/export">Export</a></td>
+      <td>{{dobLabel .}}</td>{{if $.Me.IsAdmin}}<td>{{.Befunde}}</td><td>{{.Sessions}}</td><td>{{de .LastDate}}</td>
+      <td><a role="button" class="secondary outline small" href="/admin/patient/{{.ID}}/export">Export</a></td>{{end}}
     </tr>
   {{end}}</tbody>
 </table></div>

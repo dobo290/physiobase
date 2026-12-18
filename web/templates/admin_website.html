@@ -2,7 +2,7 @@
 {{define "content"}}
 <h1>Praxiswebsite</h1>
 {{if not .Enabled}}<p>Der öffentliche Website-Port ist ausgeschaltet. Die Vorschau funktioniert trotzdem.</p>{{end}}
-<nav aria-label="Seite bearbeiten">{{range .Sections}}<a href="/admin/website?seite={{.Slug}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{.Label}}</a> {{end}} · <a href="/admin/website/statistics">Statistik</a></nav>
+<nav aria-label="Seite bearbeiten">{{range .Sections}}<a href="/admin/website?seite={{.Slug}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{.Label}}</a> {{end}} · <a href="/admin/website/aktuelles">Hinweise &amp; Öffnungszeiten</a> · <a href="/admin/website/statistics">Statistik</a></nav>
 <h2>{{.Section.Label}}</h2>
 <p>{{if .Live}}Eine Fassung ist veröffentlicht. Ein neuer Entwurf ändert diese Fassung nicht.{{else}}Diese Seite ist nicht veröffentlicht.{{end}}</p>
 {{if .Section.Legal}}<p>Diese Vorlage ist eine Ausfüllhilfe. Bitte an die Praxis und das tatsächliche Hosting anpassen und nicht zutreffende Felder entfernen.</p>{{end}}

@@ -33,10 +33,10 @@ own requirements. The current user interface is in German.
 > ⚠️ PhysioBase has not undergone extensive clinical field testing. Retention and
 > deletion protection are implemented **for the covered clinical records**;
 > revision-safe assessments, an audit log and a **patient data export with
-> documented limitations** exist as well. **Per-case access rights, a tested restore
-> procedure and the billing workflow are still open.** **Evaluate with fictional
-> patient data**; the current version is **not recommended** as the sole
-> authoritative clinical record for real patients.
+> documented limitations** exist as well. **Per-case access rights, optimistic
+> locking, a rehearsed restore procedure and GKV DTA billing are still open.**
+> **Evaluate with fictional patient data**; the current version is **not
+> recommended** as the sole authoritative clinical record for real patients.
 
 Consult [compliance](docs/compliance.md), [hosting](docs/hosting.md) and
 [clinical content and review status](#clinical-content-and-review-status) for the current limitations.
@@ -85,30 +85,51 @@ no cgo) with FTS5 for search. **goldmark** renders Markdown with raw HTML disabl
 **bcrypt** from `golang.org/x/crypto` for passwords. **Pico CSS** is vendored; there
 is no frontend build step and no bundler.
 
-The assessment form is defined **once, as data**, in
-[`internal/befund/schema.go`](internal/befund/schema.go). Input form, print view,
-comparison and import are all generated from it — a new field added there appears
-everywhere at once.
+The built-in physiotherapy assessment form is defined **once, as data**, in
+[`internal/befund/schema.go`](internal/befund/schema.go), and additional
+modular forms in the `physiobase-form/1` JSON format can be installed from the
+admin area (upload or https folder URL). Input form, print view, comparison and
+import are all generated from the form schema.
 
-The planned declarative template format, versioned schema storage, standalone
-assessment mode and community registry are described in the [roadmap](ROADMAP.md).
-They are **not yet implemented**.
+Still planned for the modular form engine are a visual authoring mode in the
+admin area, automatic repository-index refresh, per-patient form defaults and
+versioned schema storage; see the [roadmap](ROADMAP.md).
 
 ## Current functionality
 
 - **Clinical knowledge base** — searchable collection of conditions, tests,
   exercises and treatment protocols, with references and attachments.
-- **ICF-oriented assessments** — patient records, body charts, treatment logs,
-  reassessments and comparisons.
-- **Outcome measures** — assessment entries and test results, subject to
-  clinical and licensing review.
-- **Exercise handouts & summaries** — print views, editable patient summaries
-  and optional SMTP delivery.
-- **Appointment management** — calendar, subscriptions and practice overview.
-- **GKV and private prescriptions** — initial prescription management with
-  tariff snapshots and linked appointments (full billing not yet implemented).
-- **User accounts** — passkeys, optional TOTP, practice settings, imports and
-  database snapshots.
+- **Modular ICF-oriented assessments** — built-in physiotherapy form plus
+  installable `physiobase-form/1` forms (e.g. occupational and speech therapy),
+  body charts, treatment logs, reassessments, comparisons and immutable
+  revisions.
+- **Outcome measures** — assessment entries and test results with SVG trend
+  charts, subject to clinical and licensing review.
+- **Exercise handouts & summaries** — reusable handout templates (one-click
+  apply on the patient page), print views, editable patient summaries and
+  optional SMTP delivery.
+- **Appointment calendar & recall** — day/week views, drag-and-drop, blocked
+  times, free notes, quick-create dialog, prescription prefill, direct
+  patient/assessment links, patient iCal subscriptions, dashboard KPIs and a
+  dedicated `/recall` overview (due follow-ups, expiring prescription deadlines,
+  expiring certificates).
+- **Prescriptions, tariffs & billing overview** — GKV, private and free
+  prescriptions across professions (Physio, Ergo, Logo), Blankoverordnung,
+  per-measure appointment unit quantities, admin-managed tariff versions,
+  supplementary/private rate lists, separately versioned copayment rules and an
+  invoice/billing overview (`/abrechnung`; GKV DTA electronic billing remains
+  open).
+- **Team, vacations & qualifications** — admin team directory with per-therapist
+  master data, yearly vacation tracking (with optional calendar blocks),
+  certificate uploads, treatment-type qualification matrix and payer-based
+  licence checks during booking.
+- **User accounts, roles & operations** — `admin`, therapist (`user`),
+  `reception` and `editor` roles, passkeys, optional TOTP, opt-in admin strong
+  auth, optional sliding idle timeout (`PHYSIOBASE_IDLE_TIMEOUT`), password
+  blocklist, `private, no-store` cache guard, notification centre with RSS/Atom
+  feeds, optional isolated public practice website with live notice/opening-hours
+  quick-push, audit log, retention guard and daily + on-demand verified SQLite
+  snapshots (`/admin/backup`).
 
 See the [detailed feature reference](docs/features.md) for the full list.
 
@@ -168,7 +189,7 @@ Everything beyond this page, grouped by purpose:
 | **Project** | [Feature reference](docs/features.md) · [Roadmap](ROADMAP.md) · [Motivation](MOTIVATION.md) · [Naming and philosophy](docs/naming-and-philosophy.md) |
 | **Operation** | [Installation](docs/installation.md) · [Configuration](docs/configuration.md) · [Hosting](docs/hosting.md) · [Data and backups](docs/backups.md) |
 | **Security** | [Security and deployment](docs/security.md) · [Assurance report](docs/security-assurance-report.md) · [ASVS matrix](docs/asvs-matrix.md) · [Security policy](SECURITY.md) |
-| **Compliance** | [Regulatory requirements and gaps](docs/compliance.md) |
+| **Compliance** | [Regulatory requirements and gaps](docs/compliance.md) · [Patient privacy notice template (DE)](docs/datenschutz-patienten.md) · [72-hour breach process template (DE)](docs/vorfall-prozess.md) |
 | **Development** | [Development and tests](docs/development.md) |
 
 ## Contributing

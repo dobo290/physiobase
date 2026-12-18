@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type Config struct {
@@ -22,12 +23,13 @@ type Config struct {
 	DocsDir         string
 	BackupDir       string
 	SMTP            SMTP
-	Demo            bool   // Demo-Modus: Daten werden beim Abmelden/zurücksetzen gelöscht, Uploads/Mail aus
-	AdminStrongAuth bool   // Admin-Konten brauchen kürzlich bestätigte 2FA oder Passkey
-	DemoHome        string // "Zur eigenen Startseite" im Demo-Banner
-	DemoStatsFile   string // dauerhafte Datei für Besucher-Statistik (überlebt Restarts)
-	PublicURL       string // von außen erreichbare Adresse für Kalender-Links (z. B. https://physio.example.com)
-	Address         string // Praxisadresse, Standard-Ort für Termine
+	Demo            bool          // Demo-Modus: Daten werden beim Abmelden/zurücksetzen gelöscht, Uploads/Mail aus
+	AdminStrongAuth bool          // Admin-Konten brauchen kürzlich bestätigte 2FA oder Passkey
+	IdleTimeout     time.Duration // Sitzungs-Leerlaufzeit (0 = Standard 30 Tage ohne Leerlauf-Ablauf)
+	DemoHome        string        // "Zur eigenen Startseite" im Demo-Banner
+	DemoStatsFile   string        // dauerhafte Datei für Besucher-Statistik (überlebt Restarts)
+	PublicURL       string        // von außen erreichbare Adresse für Kalender-Links (z. B. https://physio.example.com)
+	Address         string        // Praxisadresse, Standard-Ort für Termine
 	BackupKeep      int
 	RetentionYears  int // Aufbewahrungsfrist für Patientendaten (§ 630f BGB), 0 = aus
 	Username        string
@@ -125,6 +127,13 @@ func Load() (*Config, error) {
 	}
 	if c.AdminStrongAuth, err = strconv.ParseBool(get("ADMIN_STRONG_AUTH", "0")); err != nil {
 		return nil, fmt.Errorf("PHYSIOBASE_ADMIN_STRONG_AUTH ungültig: %w", err)
+	}
+	if raw := strings.ToLower(strings.TrimSpace(get("IDLE_TIMEOUT", ""))); raw != "" && raw != "0" && raw != "off" {
+		d, err := time.ParseDuration(raw)
+		if err != nil || d < 0 {
+			return nil, fmt.Errorf("PHYSIOBASE_IDLE_TIMEOUT ungültig (z. B. 30m oder 2h): %q", raw)
+		}
+		c.IdleTimeout = d
 	}
 	c.DemoHome = get("DEMO_HOME_URL", "https://gpl-nas.de")
 	c.DemoStatsFile = get("DEMO_STATS_FILE", "")

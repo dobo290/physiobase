@@ -1,0 +1,40 @@
+{{define "title"}}Sicherung &amp; Backup{{end}}
+{{define "content"}}
+<p class="crumb"><a href="/admin">← Verwaltung</a></p>
+<h1>Sicherung &amp; Backup</h1>
+<p class="muted">Konsistente SQLite-Sicherungen (<code>VACUUM INTO</code>) mit automatischer Integritätsprüfung (<code>PRAGMA integrity_check</code>). Hinweis: Hochgeladene Dokumente, Medien und Zertifikate liegen im Datenverzeichnis neben der Datenbank und sollten im externen Backup mitgesichert werden.</p>
+
+{{with .Created}}<p role="status"><strong>Sicherung erstellt und geprüft:</strong> <code>{{.}}</code></p>{{end}}
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+
+<article>
+  <h2>Sofort-Sicherung</h2>
+  <p class="muted small">Zielverzeichnis: <code>{{.BackupDir}}</code> · Automatische Aufbewahrung: {{if gt .BackupKeep 0}}neueste {{.BackupKeep}} Sicherungen{{else}}automatische Rotation aus{{end}}.</p>
+  {{if .Demo}}
+  <p class="muted">Im Demo-Modus sind manuelle Backups und Downloads deaktiviert.</p>
+  {{else}}
+  <form method="post" action="/admin/backup" class="inline">
+    <button type="submit">Jetzt sichern &amp; prüfen</button>
+  </form>
+  {{end}}
+</article>
+
+<article>
+  <h2>Vorhandene Datenbank-Sicherungen ({{len .Files}})</h2>
+  {{if .Files}}
+  <div class="tablewrap"><table class="list">
+    <thead><tr><th>Datei</th><th>Erstellt</th><th>Größe</th><th></th></tr></thead>
+    <tbody>{{range .Files}}
+      <tr>
+        <td><code>{{.Name}}</code></td>
+        <td>{{date .ModTime}} · {{hm .ModTime}}</td>
+        <td>{{size .Size}}</td>
+        <td class="actions">{{if not $.Demo}}<a role="button" class="secondary outline small" href="/admin/backup/{{.Name}}">Herunterladen</a>{{end}}</td>
+      </tr>
+    {{end}}</tbody>
+  </table></div>
+  {{else}}
+  <p class="muted">Noch keine Sicherungsdateien im Backup-Verzeichnis vorhanden.</p>
+  {{end}}
+</article>
+{{end}}

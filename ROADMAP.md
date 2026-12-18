@@ -1,6 +1,6 @@
 # Roadmap
 
-**Last updated:** 14.12.2026
+**Last updated:** 18.12.2026
 
 **Legend:** `[x]` done · `[ ]` planned · 🚧 currently in progress ·
 *(next)* = coming in the next releases · *(mid term)* · *(long term)*
@@ -48,11 +48,11 @@ Guiding principles for every decision:
       - *Why this took three releases:* 0.26.6 added the check but left the deadline
         derived from four sources only, so it had nothing to compare against for the
         other four; an external review found that and 0.26.8 fixed it.
-- [ ] **Differenzierte Benutzerrechte** *(P1)* – three roles exist since 0.27.0:
-      `admin`, therapist (`user`) and `reception`, enforced server-side with a route
-      guard. Still open: a read-only role, a knowledge-base editor role, and access
-      **per patient** (for example locum or shared front desk). Least privilege by
-      default, as today.
+- [ ] **Differenzierte Benutzerrechte** *(P1)* – four roles exist since 0.30.0:
+      `admin`, therapist (`user`), `reception` and `editor` (Redaktion /
+      Praxis-Organisation), enforced server-side with a route guard. Still open:
+      a pure read-only role and access **per patient** (for example locum or
+      shared front desk). Least privilege by default, as today.
 - [x] ~~**Vollständiger Patientenexport** – `GET/POST /admin/patient/{id}/export`,
       reachable from the admin patient list. A dialog selects the parts to include;
       the ZIP carries master data, assessments and their revisions, treatment log,
@@ -60,68 +60,52 @@ Guiding principles for every decision:
       files and the audit log, plus a README. Each export is logged. Art. 15/20
       DSGVO.~~
 - [ ] **Optimistic Locking** *(P1)* – prevent lost updates when two users edit
-      the same record concurrently.
-- [ ] **Prescription-linked appointment follow-ups** - prefill treatment type,
-      duration, therapist and payer when creating an appointment from a prescription;
-      open the patient or assessment directly from the calendar; and decide before
-      billing whether each measure needs its own unit quantity. Currently, one
-      appointment quantity applies to each selected measure, while prescription
-      capacity is counted once per appointment. Optimistic locking remains tracked
-      separately.
-- [ ] **Tarifaktualisierung und GKV-Abrechnung** *(P2)* – automated checks for new
-      tariff versions, full billing workflow including DTA.
+      the same record concurrently (version counters on patients, assessments,
+      prescriptions and summaries; save on an outdated version is refused with a
+      clear reload/merge prompt instead of silently overwriting).
+- [x] ~~**Prescription-linked appointment follow-ups** – planning an appointment
+      from a prescription prefills treatment type, inferred duration, therapist,
+      payer, house-visit location and measures (both server-side via `?rezept=`
+      and dynamically when switching the prescription); the calendar links
+      directly to the patient record, latest assessment (hidden for `reception`)
+      and linked prescription; each selected measure on an appointment carries
+      its own unit quantity (`appointment_prescription_measures.units`) while
+      prescription capacity remains counted once per appointment; and the
+      quick-create dialog layout has been rebuilt inside a clean modal card.~~
+- [ ] **Tarifaktualisierung und GKV-Abrechnung** *(P2)* – manual admin tariff
+      updates, supplementary/private price lists, versioned copayment rules and
+      the `/abrechnung` invoice overview are implemented; still open: optional
+      scheduled update detection and full GKV electronic billing (DTA).
 - [ ] **Telematikinfrastruktur** *(parallel)* – early exploration of TI, KIM and
       electronic prescription requirements.
 
 ## Prescriptions, billing and invoices
 
-- [ ] **GKV tariff updates in the admin area** - the admin sets new Heilmittel
-      prices **explicitly**. A section under Administration lists the stored tariff
-      versions and offers **Import and activate new prices**: the admin enters or
-      pastes the new rates (or imports the official list), confirms the effective
-      date and the new prices are applied. **Nothing is fetched and activated
-      automatically.**
-      - **Same place, same rules for everything the catalogue does not cover:**
-        supplementary positions (house visit, reports and similar) are entered by
-        hand as their own services with their own prices, and **private service
-        prices** are maintained there as well - a private rate list separate from
-        the GKV tariff, with its own validity dates.
-      - Detection stays separate and optional: a scheduled check may report that an
-        official source has a newer version and place a notice in the notification
-        centre - activation remains a manual admin action.
-      - For GKV billing, select the tariff in force on **the date each service
-        is delivered**, not the date the prescription was issued. A prescription
-        that spans a tariff change can therefore contain sessions at both rates.
-      - A tariff import never rewrites existing prescriptions or appointments,
-        their saved estimates, prices or copayments, or historical billing records.
-        Preserve those snapshots; determine the applicable tariff for a newly
-        delivered service by its service date when it is recorded for billing.
-      - Version, effective date, source URL and checksum are stored with each tariff
-        version; see also *Contract documents and annexes, always current* for the
-        surrounding documents.
-      - **Further professions:** a prescription picks its catalogue by profession.
-        Physiotherapy (01.01.2026), occupational therapy and speech therapy
-        (01.07.2026) ship built-in catalogues with positions, prices, copay, source
-        and validity; an admin import for new versions is still open, as are further
-        professions with their own lists.
-      - Copayment rules are versioned **separately** from the price list. For the
-        fixed GKV copayment per prescription, use the date of the **first delivered
-        treatment**: the EUR 15 fee from 1 January 2027 also applies to a December
-        prescription if treatment starts in January. Preserve saved amounts; the
-        fixed fee is not reassessed at each subsequent session.
-- [ ] **Prescription and tariff follow-ups** - supplementary GKV positions and
-      private rates are maintained by hand in the admin area described under *GKV
-      tariff updates in the admin area*.
-      Per-measure quantities must be settled before billing. Automatic invoice
-      generation remains a later feature. **Blankoverordnungen** are implemented as
-      data model, UI and tested workflow (appointments, completion, closure); their
-      billing rules and contract conformity are still open. BG prescriptions remain
-      out of scope for now.
-- [ ] **Invoices and billing** - invoice number, amount, date and payer per
-      prescription, plus an overview of open and billed prescriptions. Still open
-      whether invoices are written in PhysioBase (own numbering, PDF) or handed to
-      an external tool such as Firefly III; the billed state and the invoice
-      reference stay in PhysioBase either way *(mid term)*
+- [ ] **GKV tariff updates in the admin area** *(core implemented on `master`; optional update detection open)* -
+      - **Implemented:** `/admin/tarife` lists built-in GKV catalogues and
+        admin-managed tariff versions (GKV updates, supplementary positions such
+        as house visits/reports, private price lists, BG/Bundeswehr), with
+        explicit manual import/activation, `valid_from`, source URL and SHA-256
+        checksum. Existing prescriptions, appointments and historical snapshots
+        are never rewritten; completed GKV sessions select the active tariff in
+        force on the **service delivery date**. Copayment rules (`copay_rules`)
+        are versioned separately from price lists and use the **date of the
+        first delivered treatment** for the fixed GKV prescription fee.
+      - **Still open:** optional scheduled check that notifies the admin via the
+        notification centre when an official source publishes a newer version,
+        and further professions beyond Physio/Ergo/Logo.
+- [ ] **Prescription and tariff follow-ups** *(supplementary/private rates & per-measure units implemented; Blanko billing rules open)* -
+      supplementary GKV positions, private rates and per-measure appointment
+      unit quantities are implemented. **Still open:** Blankoverordnung billing
+      rules and contract conformity, and automatic invoice generation. BG
+      prescriptions remain out of scope for now.
+- [ ] **Invoices and billing** *(tracking & overview implemented; PDF generation / external export open)* -
+      `/abrechnung` lists open, billed and paid prescriptions with KPI totals,
+      per-prescription invoice references (invoice number, date, payer, gross,
+      copay, status, paid date, external note) and a printable billing summary
+      (`/rezept/{id}/abrechnung/druck`). **Still open:** whether final invoices
+      are generated as numbered PDFs in PhysioBase or handed to an external tool
+      such as Firefly III *(mid term)*.
 - [ ] **Remedy positions and prices per payer** - the position and price lists are
       not the same for every payer, so each gets its own:
       | Payer | Positions | Prices |
@@ -179,8 +163,9 @@ Guiding principles for every decision:
         sold.
 - [ ] **Report export** - medical report / summary as a clean PDF with practice
       logo and header *(next)*
-- [ ] **Handout templates** - save sets of exercises as a template and apply them
-      to a patient in one click *(next)*
+- [x] ~~**Handout templates** *(delivered in 0.30.0)* – general handouts without a
+      patient binding act as reusable templates and can be applied to any patient
+      in one click from the patient page, copying exercises, dosages and notes.~~
 - [ ] **Attachments for tests and assessments** - e.g. photo of the test setup or
       a measurement report as PDF *(mid term)*
 - [ ] **Questionnaire by link** - the patient fills in a test in the browser
@@ -215,17 +200,14 @@ Guiding principles for every decision:
       - Deleting an assessment, test or document is final today. A trash with a
         short retention (for example 30 days) and a restore action makes mistakes
         reversible without weakening the ten-year retention rules.
-- [ ] **Knowledge base editor role** *(next)*
-      - A user who works on the knowledge base and nothing else: reads and writes
-        entries (conditions, tests, assessments, exercises, protocols, notes),
-        uploads their media, maintains sources, tags and body regions - and has **no**
-        access to patients, assessments, appointments, billing or administration.
-      - Completes the role set next to `admin`, therapist (`user`) and reception:
-        `admin` -> `therapist` -> `reception` / `editor`. Each role gets a fixed set of
-        routes, enforced server-side and listed in the route matrix test; the
-        navigation only shows what the role may open.
-      - Useful for practices that let students, guests or a colleague maintain the
-        knowledge base without exposing health data.
+- [x] ~~**Knowledge base & practice-organisation editor role (`editor`)** *(delivered in 0.30.0)* –
+      fourth role next to `admin`, therapist (`user`) and `reception`. Maintains the
+      knowledge base (entries, media, sources) and has scoped access under `/admin`
+      to the full patient master-data directory (`/admin/patienten`, without clinical
+      export) and live website quick-push announcements/opening hours
+      (`/admin/website/aktuelles`), while clinical records, appointments, billing
+      and all other admin areas return 404. Enforced server-side and verified in
+      `roles_test.go` and `routes_matrix_test.go` (migration 30).~~
 - [ ] **Public website for patients** *(mid term; core delivered in 0.29.0–0.29.1, remaining items below)*
       - **Delivered in 0.29.0–0.29.1:** separate public listener with its own router/templates and no application middleware; nine pages with draft/preview/publish/withdraw; 16 Markdown content modules; Imprint and Privacy templates with placeholder and review guards; website image library with per-page hero images and banner layout; design editor with colour, typography, layout controls and safe custom CSS; SMTP contact form with honeypot and rate limit; opt-in statistics with admin SVG page, 30-day purge and demo seed; per-page descriptions, canonical/OG tags, `robots.txt` and `sitemap.xml`; generated privacy text.
       - One extra listener in the same binary and container
@@ -285,52 +267,32 @@ Guiding principles for every decision:
       - 404 for unpublished pages, soft-delete for pages, "preview" in the admin
         while a page is still a draft.
       - **Still open:** custom page slugs and menu ordering, soft-delete/trash for pages, and the later links to the appointment request ("Patient self-booking") and the questionnaire instead of building them into the site.
-- [ ] **Therapists, treatment types and licences** *(next)*
-      - Own admin page listing every therapist with the treatment types they are
-        licensed for (matrix of therapists × treatment types).
-      - Treatment types are maintained by the admin, not hardcoded: name,
-        abbreviation (MT, PNF, Bobath, MLD …), whether a licence is required, and
-        whether it is a group therapy. Common German GKV qualifications are
-        pre-filled (see below).
-      - Optional per licence: certificate number and valid-until date, so an
-        expiring qualification is visible in time. Expired licences can still be
-        recorded but are shown as expired.
-      - **The licence requirement is a property of the payer/contract, not of the
-        therapist.** Verified against the current rules:
-        | Payer | Licence required? | Basis |
-        |---|---|---|
-        | GKV (statutory) | **yes** | GKV Rahmenvertrag § 125 SGB V; certificate positions for MT, MLD, KG-ZNS … |
-        | BG / gesetzliche Unfallversicherung | **yes** | UV-Vereinbarung: own positions 8101–8107, but the same certificate positions (MT 260 h, Bobath/Vojta/PNF 120 h for 8103). Missing qualification = no claim to payment. |
-        | Bundeswehr (Heilfürsorge) | **yes** | Truppenarzt prescription, billed at the uniform federal rates (vdek rates) to the Heilfürsorge office; vdek admission and the GKV catalogue apply, so certificate positions count. |
-        | Private patients, self-payers, Beihilfe | **no** | no Rahmenvertrag binding |
-        The admin can flip the flag per payer, because the contracts change.
-      - Booking: choosing the treatment type filters the therapist list to those
-        licensed for it (also in the prescription form when the treatment method is
-        set per appointment); an expired licence does not count. If nobody is
-        licensed, the form says so instead of silently offering everyone. Bookings
-        for payers without licence requirement keep the full list, and the
-        therapist's licences are shown as information.
-      - Existing appointments keep their therapist; nothing is rewritten in
-        hindsight.
-      - Seed list (admin can edit all of it): Manuelle Therapie (MT), Manuelle
-        Lymphdrainage (MLD), Komplexe physikalische Entstauungstherapie (KPE),
-        KG-ZNS (Bobath, PNF, Vojta), KG-ZNS Kinder / Kinder-Bobath, Atemtherapie,
-        Physio-Akupunktmassage (APM), Funktionelle Bewegungslehre (FBL),
-        Rückenschule/KGG (group), plus licence-free positions such as klassische
-        Massage, Wärme-/Kältetherapie, Elektrotherapie and Inhalation. Private
-        extras (osteopathy, craniosacral, sports physiotherapy) are added by the
-        practice itself.
-- [ ] **Recall list** - due follow-up assessments already appear on the dashboard;
-      a dedicated list with a reminder function is still open *(next)*
+- [x] ~~**Therapists, treatment types and licences** *(implemented on `master`)* –
+      `/admin/team` lists all therapists with individual profile pages (master
+      data, weekly hours, annual vacation entitlement, yearly vacation/absence
+      overview with optional automatic calendar blocks, uploaded qualification
+      certificates), a therapist × treatment-type matrix, editable treatment
+      types seeded with the common German GKV qualifications and licence-free
+      positions, and configurable per-payer licence rules (GKV, BG, Bundeswehr
+      vs. private, self-payer, Beihilfe). Appointment booking filters to
+      therapists with valid non-expired licences for licence-requiring payers
+      (and warns clearly when none is licensed), keeps all therapists available
+      with licence info for other payers, and never rewrites existing
+      appointments.~~
+- [x] ~~**Recall list** *(delivered in 0.30.0)* – dedicated `/recall` view with
+      configurable follow-up interval for due assessments, open prescriptions with
+      approaching/overdue start deadlines or ≤ 2 remaining units, and – for admins –
+      expired or soon-expiring therapist certificates.~~
 - [ ] **Consents and signatures** - capture forms digitally and store them in the
       prescription *(mid term)*
 - [ ] **Appointment reminders** - e-mail reminder before the appointment, only
       with documented consent *(mid term)*
 - [ ] **Patient self-booking** - public calendar link for appointment requests,
       confirmed by the practice *(mid term)*
-- [ ] **Dashboard** - the day plan, due follow-ups and recently seen patients are
-      there; open are case numbers, utilisation, open prescriptions and the no-show
-      rate *(mid term)*
+- [ ] **Dashboard** - the day plan, KPI strip (appointments today, open
+      prescriptions, open billing total, due recalls), due follow-ups and recently
+      seen patients are there; still open are utilisation charts and no-show rate
+      *(mid term)*
 
 ## Interoperability
 
@@ -411,13 +373,6 @@ product and code-quality items.
       - The body chart, the test search and keyboard handling are only tested at HTTP
         level. A small Playwright (or chrome-devtools) suite for those three flows
         catches JavaScript regressions before a practice does.
-- [ ] **Concurrent editing (optimistic locking)** *(next)*
-      - Today the last save wins. With several therapists per patient (locum,
-        handover, shared front desk) that silently loses work.
-      - A version counter per patient, assessment, prescription and summary; a save
-        on an outdated version is refused with a clear "someone else changed this,
-        reload and merge" instead of overwriting.
-      - Tested with two sessions editing the same record.
 - [ ] **Guided first start** *(next)*
       - A setup wizard on the very first start instead of `.env` editing: language,
         admin account (password or passkey), practice data and logo, time zone,

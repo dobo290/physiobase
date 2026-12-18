@@ -8,7 +8,7 @@ import "context"
 func (s *Store) ResetDemo(ctx context.Context) error {
 	tables := []string{
 		"entry_links", "sources", "media", "handout_items", "handouts", "patient_entries",
-		"patient_docs", "appointments", "summaries", "mail_log", "sessions", "befunde",
+		"patient_docs", "prescription_invoices", "appointments", "summaries", "mail_log", "sessions", "befunde",
 		"patients", "therapists", "entries", "website_pages", "website_images", "website_themes", "website_settings", "website_pageviews", "website_consents",
 	}
 	for _, t := range tables {

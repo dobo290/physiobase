@@ -73,10 +73,13 @@
     row.querySelectorAll("[data-gkv-field]").forEach((el) => {
       el.hidden = kind?.value !== "gkv";
     });
+    row.querySelectorAll("[data-private-field]").forEach((el) => {
+      el.hidden = kind?.value !== "private";
+    });
     list.append(row);
   });
   list?.addEventListener("change", (event) => {
-    const select = event.target.closest("[data-gkv-rate]");
+    const select = event.target.closest("[data-gkv-rate], [data-private-rate]");
     if (!select || !select.value) return;
     setMeasureFields(select, "measure_");
   });

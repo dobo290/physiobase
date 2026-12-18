@@ -1,0 +1,177 @@
+{{define "title"}}Team &amp; Qualifikationen{{end}}
+{{define "content"}}
+<nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li>Team</li></ul></nav>
+<header class="cal-head">
+  <h1>Team, Urlaub &amp; Qualifikationen</h1>
+  <div class="seg" role="group" aria-label="Urlaubsjahr">
+    <a href="/admin/team?jahr={{.PrevYear}}">← {{.PrevYear}}</a>
+    <a href="/admin/team?jahr={{.Year}}" aria-current="page">{{.Year}}</a>
+    <a href="/admin/team?jahr={{.NextYear}}">{{.NextYear}} →</a>
+  </div>
+</header>
+
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+
+<article>
+  <h2>Behandelnde ({{len .Members}})</h2>
+  {{if .Members}}
+  <div class="tablewrap">
+  <table class="list">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Beruf / Funktion</th>
+        <th>Kontakt</th>
+        <th>Std./Woche</th>
+        <th>Urlaub {{.Year}}</th>
+        <th>Zertifikate</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {{range .Members}}
+      <tr>
+        <td>
+          <a href="/admin/team/{{.Profile.ID}}"><strong>{{.Profile.Name}}</strong></a>
+          {{if not .Profile.Active}}<br><small class="muted">inaktiv</small>{{end}}
+        </td>
+        <td>{{if .Profile.Profession}}{{.Profile.Profession}}{{else}}<span class="muted">—</span>{{end}}</td>
+        <td class="muted">{{.Profile.Email}}{{if and .Profile.Email .Profile.Phone}}<br>{{end}}{{.Profile.Phone}}</td>
+        <td>{{if gt .Profile.WeeklyHours 0.0}}{{fmtNum .Profile.WeeklyHours}} h{{else}}—{{end}}</td>
+        <td>
+          <strong>{{fmtNum .Vacation.VacationUsed}}</strong> / {{.Vacation.Entitlement}} Tage<br>
+          <small class="muted">Rest: {{fmtNum .Vacation.VacationLeft}} T.{{if gt .Vacation.TrainingDays 0.0}} · Fortb. {{fmtNum .Vacation.TrainingDays}}{{end}}</small>
+        </td>
+        <td>
+          {{.ValidCount}} gültig
+          {{if gt .ExpiringCount 0}}<br><small class="warn">{{.ExpiringCount}} läuft bald ab</small>{{end}}
+          {{if gt .ExpiredCount 0}}<br><small class="error">{{.ExpiredCount}} abgelaufen</small>{{end}}
+        </td>
+        <td class="nowrap"><a href="/admin/team/{{.Profile.ID}}?jahr={{$.Year}}">Profil öffnen</a></td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}
+  <p class="muted">Noch keine Behandelnden angelegt.</p>
+  {{end}}
+
+  <details{{if not .Members}} open{{end}}>
+    <summary>+ Teammitglied anlegen</summary>
+    <form method="post" action="/admin/team">
+      <div class="grid">
+        <label>Name <input name="name" required placeholder="z. B. Anna Schmidt"></label>
+        <label>Beruf / Funktion <input name="profession" placeholder="z. B. Physiotherapeutin"></label>
+        <label>Eintrittsdatum <input type="date" name="hired_at"></label>
+      </div>
+      <div class="grid">
+        <label>E-Mail <input type="email" name="email" placeholder="optional"></label>
+        <label>Telefon <input name="phone" placeholder="optional"></label>
+        <label>Wochenstunden <input name="weekly_hours" inputmode="decimal" placeholder="z. B. 38,5"></label>
+        <label>Urlaubsanspruch (Tage/Jahr) <input type="number" name="annual_vacation_days" value="30" min="0" max="365"></label>
+      </div>
+      <label>Adresse <input name="address" placeholder="optional"></label>
+      <label>Notizen <textarea name="notes" rows="2" placeholder="intern, optional"></textarea></label>
+      <button type="submit">Teammitglied anlegen</button>
+    </form>
+  </details>
+</article>
+
+{{if and .Members .Types}}
+<article id="matrix">
+  <h2>Qualifikations-Matrix (Behandler × Behandlungsarten)</h2>
+  <p class="muted">Zeigt gültige (✓), bald ablaufende (⚠) und abgelaufene Qualifikationen. Zertifikatspflichtige Positionen sind mit <strong>*</strong> gekennzeichnet.</p>
+  <div class="tablewrap">
+  <table class="list matrix-table">
+    <thead>
+      <tr>
+        <th>Behandler</th>
+        {{range .Types}}<th title="{{.Name}}">{{if .Abbr}}{{.Abbr}}{{else}}{{.Name}}{{end}}{{if .LicenceRequired}}*{{end}}</th>{{end}}
+      </tr>
+    </thead>
+    <tbody>
+    {{range .Members}}
+      {{if .Profile.Active}}
+      {{$row := index $.Matrix .Profile.ID}}
+      <tr>
+        <td><a href="/admin/team/{{.Profile.ID}}#zertifikate"><strong>{{.Profile.Name}}</strong></a></td>
+        {{range $.Types}}
+          {{$cell := index $row .ID}}
+          <td class="matrix-cell matrix-{{$cell.Status}}" title="{{.Name}}">{{$cell.Label}}</td>
+        {{end}}
+      </tr>
+      {{end}}
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+</article>
+{{end}}
+
+<article id="kostentraeger">
+  <h2>Zertifikatspflicht je Kostenträger</h2>
+  <p class="muted">Bei Kostenträgern mit Zertifikatspflicht werden beim Buchen zertifikatspflichtiger Behandlungsarten nur Behandelnde mit gültiger (nicht abgelaufener) Qualifikation angeboten.</p>
+  <form method="post" action="/admin/kostentraeger">
+    <div class="tablewrap">
+    <table class="list">
+      <thead><tr><th>Kostenträger</th><th>Zertifikat erforderlich?</th><th>Grundlage</th></tr></thead>
+      <tbody>
+      {{range .PayerRules}}
+        <tr>
+          <td><strong>{{.Label}}</strong></td>
+          <td><label class="checkline"><input type="checkbox" name="payer_{{.PayerKind}}" value="1"{{if .LicenceRequired}} checked{{end}}> Pflicht</label></td>
+          <td class="muted">{{.Basis}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+    </div>
+    <button type="submit" class="secondary">Kostenträger-Regeln speichern</button>
+  </form>
+</article>
+
+<article id="behandlungsarten">
+  <h2>Behandlungsarten verwalten</h2>
+  <p class="muted">Alle Behandlungsarten lassen sich anpassen oder um Privatleistungen (z. B. Osteopathie, Sportphysiotherapie) ergänzen.</p>
+  <div class="tablewrap">
+  <table class="list">
+    <thead><tr><th>Bezeichnung</th><th>Kürzel</th><th>Zertifikat</th><th>Gruppe</th><th>Dauer (Min.)</th><th></th></tr></thead>
+    <tbody>
+    {{range .Types}}
+      <tr>
+        <td>
+          <form method="post" action="/admin/behandlungsarten/{{.ID}}" id="tt-{{.ID}}" class="inline">
+            <input name="name" value="{{.Name}}" aria-label="Bezeichnung" required>
+          </form>
+        </td>
+        <td><input name="abbr" value="{{.Abbr}}" form="tt-{{.ID}}" aria-label="Kürzel" class="abbr-input"></td>
+        <td><label class="checkline"><input type="checkbox" name="licence_required" value="1" form="tt-{{.ID}}"{{if .LicenceRequired}} checked{{end}}> Pflicht</label></td>
+        <td><label class="checkline"><input type="checkbox" name="is_group" value="1" form="tt-{{.ID}}"{{if .IsGroup}} checked{{end}}> Gruppe</label></td>
+        <td><input type="number" name="default_duration" value="{{.DefaultDuration}}" form="tt-{{.ID}}" min="0" max="480" class="num" aria-label="Standarddauer"></td>
+        <td class="nowrap">
+          <button type="submit" form="tt-{{.ID}}" class="secondary outline small">Speichern</button>
+          <form method="post" action="/admin/behandlungsarten/{{.ID}}/loeschen" class="inline">
+            <button type="submit" class="link small-link" title="Löschen">✕</button>
+          </form>
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  <form method="post" action="/admin/behandlungsarten">
+    <div class="grid">
+      <label>Neue Behandlungsart <input name="name" required placeholder="z. B. Osteopathie oder Sportphysiotherapie"></label>
+      <label>Kürzel <input name="abbr" placeholder="z. B. OST"></label>
+      <label>Standarddauer (Min.) <input type="number" name="default_duration" value="30" min="0" max="480"></label>
+    </div>
+    <div class="checkrow">
+      <label class="checkline"><input type="checkbox" name="licence_required" value="1"> Zertifikat erforderlich (bei zertifikatspflichtigen Kostenträgern)</label>
+      <label class="checkline"><input type="checkbox" name="is_group" value="1"> Gruppentherapie</label>
+    </div>
+    <button type="submit" class="secondary">+ Behandlungsart anlegen</button>
+  </form>
+</article>
+{{end}}

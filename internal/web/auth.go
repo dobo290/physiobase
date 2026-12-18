@@ -137,40 +137,60 @@ func (s *Server) setCookie(w http.ResponseWriter, value string, maxAge int) {
 	})
 }
 
+func (s *Server) currentTime() time.Time {
+	if s.now != nil {
+		return s.now()
+	}
+	return time.Now()
+}
+
+func (s *Server) sessionDuration() time.Duration {
+	if s.cfg != nil && s.cfg.IdleTimeout > 0 {
+		return s.cfg.IdleTimeout
+	}
+	return sessionTTL
+}
+
+func (s *Server) issueSessionCookie(w http.ResponseWriter, u store.User) {
+	ttl := s.sessionDuration()
+	exp := s.currentTime().Add(ttl).Unix()
+	maxAge := max(int(ttl.Seconds()), 1)
+	s.setCookie(w, fmt.Sprintf("%d.%d.%d.%s", u.ID, u.SessionVersion, exp, s.mac(u.ID, u.SessionVersion, exp)), maxAge)
+}
+
 func (s *Server) startSession(w http.ResponseWriter, r *http.Request, u store.User) {
-	exp := time.Now().Add(sessionTTL).Unix()
-	s.setCookie(w, fmt.Sprintf("%d.%d.%d.%s", u.ID, u.SessionVersion, exp, s.mac(u.ID, u.SessionVersion, exp)), int(sessionTTL.Seconds()))
+	s.issueSessionCookie(w, u)
 	if err := s.st.TouchLogin(r.Context(), u.ID); err != nil {
 		s.log.Warn("letzte anmeldung", "err", err)
 	}
 	s.log.Info("anmeldung", "benutzer", u.Username)
 }
 
-// sessionUser prüft das Cookie und lädt den Benutzer.
-func (s *Server) sessionUser(r *http.Request) (store.User, bool) {
+// sessionUserExp prüft das Cookie und lädt Benutzer samt Ablaufzeitpunkt.
+func (s *Server) sessionUserExp(r *http.Request) (store.User, int64, bool) {
 	c, err := r.Cookie(sessionCookie)
 	if err != nil {
-		return store.User{}, false
+		return store.User{}, 0, false
 	}
 	parts := strings.Split(c.Value, ".")
 	if len(parts) != 4 {
-		return store.User{}, false
+		return store.User{}, 0, false
 	}
 	var n [3]int64
 	for i := range 3 {
 		if n[i], err = strconv.ParseInt(parts[i], 10, 64); err != nil {
-			return store.User{}, false
+			return store.User{}, 0, false
 		}
 	}
 	uid, ver, exp := n[0], n[1], n[2]
-	if time.Now().Unix() >= exp || !hmac.Equal([]byte(parts[3]), []byte(s.mac(uid, ver, exp))) {
-		return store.User{}, false
+	if s.currentTime().Unix() >= exp || !hmac.Equal([]byte(parts[3]), []byte(s.mac(uid, ver, exp))) {
+		return store.User{}, 0, false
 	}
 	u, err := s.st.User(r.Context(), uid)
 	if err != nil || !u.Active || u.SessionVersion != ver {
-		return store.User{}, false
+		return store.User{}, 0, false
 	}
-	return u, true
+	return u, exp, true
 }
 
 func publicPath(p string) bool {
@@ -196,7 +216,14 @@ func adminFactorSetupPath(path string) bool {
 
 func (s *Server) requireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if u, ok := s.sessionUser(r); ok {
+		if u, exp, ok := s.sessionUserExp(r); ok {
+			// Gleitendes Leerlauf-Zeitlimit (PHYSIOBASE_IDLE_TIMEOUT): bei Aktivität
+			// Sitzungs-Cookie erneuern, außer beim Abmelden.
+			if s.cfg.IdleTimeout > 0 && r.URL.Path != "/logout" {
+				if nextExp := s.currentTime().Add(s.cfg.IdleTimeout).Unix(); nextExp > exp {
+					s.issueSessionCookie(w, u)
+				}
+			}
 			if s.cfg.AdminStrongAuth && u.IsAdmin() && !s.hasRecentAdminAuth(r, u) && !adminFactorSetupPath(r.URL.Path) {
 				http.Redirect(w, r, "/admin/auth", http.StatusSeeOther)
 				return
@@ -318,9 +345,70 @@ func bcryptOK(hash, pw string) bool {
 
 const minPasswordLen = 10
 
+// commonWeakPasswords sperrt häufig geleakte oder triviale Passwörter (ASVS V6.2.11).
+var commonWeakPasswords = map[string]struct{}{
+	"1234567890":     {},
+	"12345678901":    {},
+	"123456789012":   {},
+	"0987654321":     {},
+	"0123456789":     {},
+	"password123":    {},
+	"password1234":   {},
+	"passwort123":    {},
+	"passwort1234":   {},
+	"passwort12":     {},
+	"qwertzuiop":     {},
+	"qwertyuiop":     {},
+	"asdfghjklö":     {},
+	"asdfghjkl;":     {},
+	"abcdefghij":     {},
+	"admin12345":     {},
+	"admin123456":    {},
+	"administrator":  {},
+	"physiobase":     {},
+	"physiobase1":    {},
+	"physiobase123":  {},
+	"physiotherapie": {},
+	"willkommen":     {},
+	"willkommen1":    {},
+	"deutschland":    {},
+	"geheimwort":     {},
+	"sicherheit":     {},
+	"testpasswort":   {},
+	"start12345":     {},
+	"sommer2025":     {},
+	"sommer2026":     {},
+	"winter2025":     {},
+	"winter2026":     {},
+	"fruehling1":     {},
+	"1111111111":     {},
+	"0000000000":     {},
+	"aaaaaaaaaa":     {},
+	"iloveyou123":    {},
+	"letmein123":     {},
+	"welcome123":     {},
+	"changeme123":    {},
+}
+
 func checkPassword(pw string) error {
-	if len([]rune(pw)) < minPasswordLen {
+	runes := []rune(pw)
+	if len(runes) < minPasswordLen {
 		return fmt.Errorf("das Passwort muss mindestens %d Zeichen haben", minPasswordLen)
+	}
+	norm := strings.ToLower(strings.TrimSpace(pw))
+	if _, blocked := commonWeakPasswords[norm]; blocked {
+		return errors.New("dieses Passwort ist zu häufig oder zu einfach – bitte ein anderes wählen")
+	}
+	// Einfache Zeichenwiederholungen (z. B. "xxxxxxxxxx") ablehnen.
+	allSame := true
+	for _, r := range runes[1:] {
+		if r != runes[0] {
+			allSame = false
+			break
+		}
+	}
+	if allSame {
+		return errors.New("das Passwort darf nicht nur aus einem wiederholten Zeichen bestehen")
 	}
 	return nil
 }

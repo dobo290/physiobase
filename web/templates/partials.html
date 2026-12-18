@@ -4,17 +4,18 @@
 {{if $f.Prescriptions}}
 <div class="grid appointment-prescription-link">
   <label>Verordnung für diese Termine
-    <select name="prescription" data-rx-select><option value="0">Keine Verordnung</option>{{range $f.Prescriptions}}<option value="{{.ID}}"{{if eq .ID $f.PrescriptionID}} selected{{end}}>{{profLabel .Profession}} · {{if eq .Kind "gkv"}}GKV{{else if eq .Kind "private"}}Privat{{else}}frei{{end}} #{{.ID}} · {{de .Date}}</option>{{end}}</select>
+    <select name="prescription" data-rx-select data-rx-prefill><option value="0">Keine Verordnung</option>{{range $f.Prescriptions}}<option value="{{.ID}}"{{if eq .ID $f.PrescriptionID}} selected{{end}} data-title="{{rxTitle .}}" data-duration="{{rxDuration . $f.Duration}}" data-payer="{{rxPayer . $f.Patient}}" data-house-visit="{{if .HouseVisit}}1{{else}}0{{end}}">{{profLabel .Profession}} · {{if eq .Kind "gkv"}}GKV{{else if eq .Kind "private"}}Privat{{else}}frei{{end}} #{{.ID}} · {{de .Date}}</option>{{end}}</select>
   </label>
   <div class="wide measure-picker" data-measure-picker><strong>Abrechenbare Maßnahmen für jeden Termin</strong>
-    {{range $f.Prescriptions}}{{range .Measures}}<label class="measure-choice" data-prescription="{{.PrescriptionID}}"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $f.HasMeasure .ID}} checked{{end}}> {{.Name}}{{if .Code}} · {{.Code}}{{end}} · Rezept #{{.PrescriptionID}}{{if .UnitPriceCents}} · {{money .UnitPriceCents}} je Einheit{{end}}</label>{{end}}{{end}}
-    <small class="muted">Mehrere Maßnahmen sind möglich; die Einheitenzahl gilt für jede ausgewählte Maßnahme.</small>
+    {{range $f.Prescriptions}}{{range .Measures}}<div class="measure-choice" data-prescription="{{.PrescriptionID}}"><label class="measure-choice-main"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $f.HasMeasure .ID}} checked{{end}}> <span>{{.Name}}{{if .Code}} · {{.Code}}{{end}} · Rezept #{{.PrescriptionID}}{{if .UnitPriceCents}} · {{money .UnitPriceCents}} je Einheit{{end}}</span></label><label class="measure-units-wrap"><span>Einh.</span><input type="number" name="measure_units_{{.ID}}" value="1" min="1" max="20" class="measure-units" data-measure-units aria-label="Einheiten für {{.Name}}"></label></div>{{end}}{{end}}
+    <small class="muted">Pro Maßnahme kann eine eigene Einheitenzahl angegeben werden (z. B. 2× KG + 1× Wärme). Die Verordnungs-Einheiten zählen das Kontingent der Verordnung.</small>
   </div>
-  <label>Einheiten je Termin <input type="number" name="treatment_units" value="1" min="1" max="20"></label>
+  <label>Verordnungs-Einheiten je Termin <input type="number" name="treatment_units" value="1" min="1" max="20"></label>
 </div>
 <small class="muted">Termine werden erst nach Durchführung gezählt. Einzelpreise werden beim Anlegen als Snapshot gespeichert.</small>
 {{end}}
-<div class="tablewrap">
+<div class="tablewrap"{{with $f.LicenceMetaJSON}} data-licence-meta="{{.}}"{{end}}>
+  <p class="licence-hint" data-licence-hint hidden role="alert"></p>
   <table class="etable appt-rows" data-table="appt" data-step-days="7">
     <thead><tr><th>Datum</th><th>Uhrzeit</th><th>Min.</th><th>Behandler</th><th>Art</th><th>Hinweis für den Patienten</th></tr></thead>
     <tbody>
@@ -22,7 +23,7 @@
       <td><input type="date" name="t.appt.{{$i}}.date" value="{{if eq $i 0}}{{$f.Today}}{{end}}" aria-label="Datum"></td>
       <td><input type="time" name="t.appt.{{$i}}.time" value="{{$f.Time}}" step="300" aria-label="Uhrzeit"></td>
       <td><input type="number" name="t.appt.{{$i}}.duration" value="{{$f.Duration}}" min="5" max="480" step="5" aria-label="Dauer in Minuten" class="num"></td>
-      <td><select name="t.appt.{{$i}}.therapist" aria-label="Behandler"><option value="0">—</option>{{range $f.Therapists}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></td>
+      <td><select name="t.appt.{{$i}}.therapist" aria-label="Behandler"><option value="0">—</option>{{range $f.Therapists}}<option value="{{.ID}}"{{if eq .ID $f.TherapistID}} selected{{end}}>{{.Name}}</option>{{end}}</select></td>
       <td><input name="t.appt.{{$i}}.title" value="{{$f.Type}}" list="dl-appttypes" aria-label="Art"></td>
       <td><input name="t.appt.{{$i}}.note" value="{{$f.Note}}" placeholder="optional" aria-label="Hinweis"></td>
     </tr>{{end}}
@@ -32,7 +33,8 @@
 <input type="hidden" name="t.appt.n" value="{{len $f.Rows}}">
 <div class="row appt-bulk-actions">
   <button type="button" class="addrow js-only secondary outline small" data-table="appt">+ Zeile (eine Woche später)</button>
-  <label class="small-label">Ort <input name="location" placeholder="{{if $f.Address}}{{$f.Address}}{{else}}Praxis / Hausbesuch{{end}}"></label>
+  <label class="small-label">Kostenträger <input name="payer" value="{{$f.Payer}}" placeholder="z. B. GKV, Privat, Selbstzahler"></label>
+  <label class="small-label">Ort <input name="location" value="{{$f.Location}}" placeholder="{{if $f.Address}}{{$f.Address}}{{else}}Praxis / Hausbesuch{{end}}"></label>
 </div>
 <small class="muted">Leere Zeilen werden ignoriert. „+ Zeile“ übernimmt Uhrzeit, Dauer, Behandler und Art der letzten Zeile und setzt das Datum eine Woche später.</small>
 {{end}}

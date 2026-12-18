@@ -1,0 +1,58 @@
+{{define "title"}}Website-Schnellmeldungen{{end}}
+{{define "content"}}
+<nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li>{{if .Me.IsAdmin}}<li><a href="/admin/website">Praxiswebsite</a></li>{{end}}<li>Schnellmeldungen &amp; Öffnungszeiten</li></ul></nav>
+<h1>Website-Schnellmeldungen &amp; Öffnungszeiten</h1>
+<p class="muted">Veröffentlicht kurzfristige Praxis-Hinweise (z. B. Betriebsurlaub, geänderte Öffnungszeiten, Vertretung) direkt als Hinweisbanner auf der öffentlichen Praxiswebsite – ohne den vollständigen Seiten- oder Design-Editor öffnen zu müssen.</p>
+{{if not .Enabled}}<p class="muted">Hinweis: Der öffentliche Website-Port (<code>PHYSIOBASE_SITE_PORT</code>) ist derzeit nicht aktiv; Änderungen werden gespeichert und sind sofort sichtbar, sobald die Website aktiviert wird.</p>{{end}}
+
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+
+<article>
+  <h2>Aktueller Website-Hinweis (Banner)</h2>
+  {{if .Notice.Active}}
+  <div class="confirm-box">
+    <p><strong>Aktiv: {{.Notice.Title}}</strong>{{if not .NoticeVisible}} <small class="muted">(außerhalb des eingestellten Zeitraums)</small>{{end}}</p>
+    <p>{{.Notice.Body}}</p>
+    {{if or .Notice.ValidFrom .Notice.ValidUntil}}<p class="muted small">Zeitraum: {{if .Notice.ValidFrom}}ab {{de .Notice.ValidFrom}}{{end}}{{if and .Notice.ValidFrom .Notice.ValidUntil}} · {{end}}{{if .Notice.ValidUntil}}bis {{de .Notice.ValidUntil}}{{end}}</p>{{end}}
+    <form method="post" action="/admin/website/aktuelles" class="inline">
+      <input type="hidden" name="aktion" value="zurueckziehen">
+      <button type="submit" class="danger outline small">Meldung sofort zurückziehen</button>
+    </form>
+  </div>
+  {{else}}
+  <p class="muted">Derzeit ist kein Hinweisbanner auf der Website aktiv.</p>
+  {{end}}
+
+  <form method="post" action="/admin/website/aktuelles">
+    <div class="grid">
+      <label>Art der Meldung
+        <select name="kind">
+          <option value="vacation"{{if eq .Notice.Kind "vacation"}} selected{{end}}>Betriebsurlaub / Praxis geschlossen</option>
+          <option value="hours"{{if eq .Notice.Kind "hours"}} selected{{end}}>Geänderte Öffnungszeiten</option>
+          <option value="info"{{if eq .Notice.Kind "info"}} selected{{end}}>Aktueller Praxishinweis</option>
+        </select>
+      </label>
+      <label>Titel <input name="title" value="{{.Notice.Title}}" required maxlength="160" placeholder="z. B. Betriebsurlaub vom 23.12. bis 02.01."></label>
+    </div>
+    <label>Meldungstext <textarea name="body" rows="3" required maxlength="2000" placeholder="z. B. Unsere Praxis bleibt vom 23.12. bis einschließlich 02.01. geschlossen. Ab dem 03.01. sind wir wieder wie gewohnt für Sie da.">{{.Notice.Body}}</textarea></label>
+    <div class="grid">
+      <label>Anzeigen ab (optional) <input type="date" name="valid_from" value="{{.Notice.ValidFrom}}"></label>
+      <label>Anzeigen bis einschließlich (optional) <input type="date" name="valid_until" value="{{.Notice.ValidUntil}}"></label>
+    </div>
+    <label class="checkline"><input type="checkbox" name="also_aktuelles" value="1"> Zusätzlich als neuen Eintrag auf der Seite „Aktuelles“ veröffentlichen</label>
+    <button type="submit">Auf Website veröffentlichen</button>
+  </form>
+</article>
+
+<article id="oeffnungszeiten">
+  <h2>Öffnungszeiten auf der Website</h2>
+  <p class="muted">Wird auf der Start- und Kontaktseite der öffentlichen Website als übersichtlicher Öffnungszeiten-Block eingeblendet. Leer lassen, um den Block auszublenden.</p>
+  <form method="post" action="/admin/website/aktuelles/oeffnungszeiten">
+    <label>Öffnungszeiten (eine Zeile pro Tag/Block)
+      <textarea name="opening_hours" rows="5" maxlength="2000" placeholder="Mo – Do: 08:00 – 18:00 Uhr&#10;Fr: 08:00 – 14:00 Uhr&#10;Termine nach Vereinbarung">{{.OpeningHours}}</textarea>
+    </label>
+    <button type="submit" class="secondary">Öffnungszeiten live aktualisieren</button>
+  </form>
+</article>
+{{end}}

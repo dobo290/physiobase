@@ -1,0 +1,86 @@
+{{define "title"}}Abrechnung{{end}}
+{{define "content"}}
+<header class="cal-head">
+  <h1>Abrechnung &amp; Rechnungen</h1>
+  <div class="seg" role="group" aria-label="Statusfilter">
+    <a href="/abrechnung?status=alle"{{if eq .Filter "alle"}} aria-current="page"{{end}}>Alle ({{.TotalCount}})</a>
+    <a href="/abrechnung?status=offen"{{if eq .Filter "offen"}} aria-current="page"{{end}}>Offen ({{.OpenCount}})</a>
+    <a href="/abrechnung?status=abgerechnet"{{if eq .Filter "abgerechnet"}} aria-current="page"{{end}}>Abgerechnet ({{.BilledCount}})</a>
+    <a href="/abrechnung?status=bezahlt"{{if eq .Filter "bezahlt"}} aria-current="page"{{end}}>Bezahlt ({{.PaidCount}})</a>
+  </div>
+</header>
+
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+
+<div class="grid billing-kpis">
+  <article><strong>Offen (erbrachte Leistungen)</strong><p>{{money .OpenGross}} <small class="muted">({{.OpenCount}} Verordnungen)</small></p></article>
+  <article><strong>Abgerechnet (Zahlung offen)</strong><p>{{money .BilledGross}} <small class="muted">({{.BilledCount}} Verordnungen)</small></p></article>
+  <article><strong>Bezahlt</strong><p>{{money .PaidGross}} <small class="muted">({{.PaidCount}} Verordnungen)</small></p></article>
+</div>
+
+<article>
+  {{if .Items}}
+  <div class="tablewrap">
+  <table class="list">
+    <thead>
+      <tr>
+        <th>Verordnung</th>
+        <th>Patient</th>
+        <th>Einheiten</th>
+        <th>Erbracht (brutto)</th>
+        <th>Zuzahlung</th>
+        <th>Rechnung / Status</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {{range .Items}}
+      {{$rx := .Prescription}}
+      <tr>
+        <td>
+          <a href="/rezept/{{$rx.ID}}#abrechnung"><strong>#{{$rx.ID}} · {{profLabel $rx.Profession}}</strong></a><br>
+          <small class="muted">{{if eq $rx.Kind "gkv"}}GKV{{else if eq $rx.Kind "private"}}Privat{{else}}Frei{{end}}{{with $rx.InsurerName}} · {{.}}{{end}} · {{de $rx.Date}}</small>
+        </td>
+        <td><a href="/patient/{{$rx.PatientID}}">{{$rx.PatientName}}</a></td>
+        <td>
+          {{$rx.CompletedUnits}}{{if not $rx.Blanko}} / {{$rx.PrescribedUnits}}{{else}} (Blanko){{end}}<br>
+          <small class="muted">{{if eq $rx.Status "open"}}Rezept offen{{else}}abgeschlossen{{end}}</small>
+        </td>
+        <td>
+          <strong>{{money .ActualGrossCents}}</strong>
+          {{if .FirstTreatmentDate}}<br><small class="muted">1. Beh. {{de .FirstTreatmentDate}}</small>{{end}}
+        </td>
+        <td>
+          {{if eq $rx.Kind "gkv"}}
+            {{if $rx.CopayExempt}}<span class="muted">befreit</span>{{else}}{{money .TotalCopayCents}}<br><small class="muted">inkl. {{money .FixedFeeCents}} Geb.</small>{{end}}
+          {{else}}—{{end}}
+        </td>
+        <td>
+          {{if .LatestInvoice}}
+            <strong>{{if .LatestInvoice.InvoiceNumber}}{{.LatestInvoice.InvoiceNumber}}{{else}}Rechnung #{{.LatestInvoice.ID}}{{end}}</strong> · {{billingStatusLabel .LatestInvoice.Status}}<br>
+            <small class="muted">{{de .LatestInvoice.InvoiceDate}} · {{money .LatestInvoice.GrossCents}}{{with .LatestInvoice.PaidAt}} · bez. {{de .}}{{end}}</small>
+          {{else}}
+            <span class="muted">noch nicht abgerechnet</span>
+          {{end}}
+        </td>
+        <td class="nowrap">
+          <a href="/rezept/{{$rx.ID}}#abrechnung">Öffnen</a><br>
+          <a href="/rezept/{{$rx.ID}}/abrechnung/druck" target="_blank" rel="noopener">Druck</a>
+          {{if and .LatestInvoice (eq .LatestInvoice.Status "billed")}}
+          <form method="post" action="/rechnung/{{.LatestInvoice.ID}}/bezahlt" class="inline">
+            <input type="hidden" name="back" value="abrechnung">
+            <button type="submit" class="link small-link">Als bezahlt</button>
+          </form>
+          {{end}}
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}
+  <p class="muted">Keine Verordnungen für diesen Filter vorhanden.</p>
+  {{end}}
+</article>
+{{end}}

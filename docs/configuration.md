@@ -31,6 +31,8 @@ are embedded in the binary.
 | `PHYSIOBASE_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 | `PHYSIOBASE_LOG_FORMAT` | `text` | `text` or `json`; logs go to stderr |
 | `PHYSIOBASE_ADMIN_STRONG_AUTH` | `0` | Require a fresh TOTP or passkey confirmation before Admin accounts can access the application (account setup remains available) |
+| `PHYSIOBASE_IDLE_TIMEOUT` | `0` (off) | Optional sliding session idle timeout as a Go duration (for example `30m` or `2h`); when unset or `0`, sessions remain valid for 30 days until logout |
+| `PHYSIOBASE_FORM_HOSTS` | built-in list | Extra comma-separated HTTPS hostnames allowed when importing modular assessment forms by URL |
 | `PHYSIOBASE_RETENTION_YEARS` | `10` | Retention period for patient records in years (§ 630f Abs. 3 BGB). `0` disables the deletion guard – only for tests or throw-away instances |
 
 Users live in the database. On first start, `PHYSIOBASE_USERNAME` and

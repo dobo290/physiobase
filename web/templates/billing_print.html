@@ -1,0 +1,71 @@
+{{define "billing_print"}}<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abrechnungsübersicht Verordnung #{{.RX.ID}} – {{.P.Name}}</title>
+<link rel="stylesheet" href="/static/print.css">
+</head>
+<body class="summary">
+<p class="hint">Drucken oder als PDF speichern: <kbd>Strg</kbd>+<kbd>P</kbd>. · <a href="/rezept/{{.RX.ID}}#abrechnung">zurück zur Verordnung</a></p>
+<header>
+  <div>
+    <h1>Abrechnungsübersicht</h1>
+    <p class="for">Verordnung #{{.RX.ID}} · {{.P.Name}}{{with dobLabel .P}} ({{.}}){{end}}</p>
+  </div>
+  <div class="meta"><img src="{{.Logo}}" alt="" class="logo"><br>{{.Practice}}{{with .Address}}<br>{{.}}{{end}}{{with .Contact}}<br>{{.}}{{end}}<br>Stand {{date .Today}}</div>
+</header>
+
+<section>
+  <p>
+    <strong>Art:</strong> {{if eq .RX.Kind "gkv"}}GKV{{else if eq .RX.Kind "private"}}Privatverordnung{{else}}Freie Verordnung{{end}} ({{profLabel .RX.Profession}}) ·
+    <strong>Ausgestellt:</strong> {{de .RX.Date}}
+    {{with .RX.InsurerName}} · <strong>Kostenträger:</strong> {{.}}{{end}}
+    {{with .RX.Diagnosis}}<br><strong>Diagnose:</strong> {{.}}{{with $.RX.ICD10}} ({{.}}){{end}}{{end}}
+    {{if .Billing.LatestInvoice}}
+      <br><strong>Rechnung:</strong> {{if .Billing.LatestInvoice.InvoiceNumber}}{{.Billing.LatestInvoice.InvoiceNumber}}{{else}}#{{.Billing.LatestInvoice.ID}}{{end}}
+      vom {{de .Billing.LatestInvoice.InvoiceDate}} · Status: {{billingStatusLabel .Billing.LatestInvoice.Status}}
+      {{with .Billing.LatestInvoice.PaidAt}} (bezahlt am {{de .}}){{end}}
+    {{end}}
+  </p>
+</section>
+
+{{if .Billing.CompletedAppointments}}
+<table class="appt-print">
+  <thead><tr><th>Leistungsdatum</th><th>Maßnahmen &amp; Einheiten</th><th>Behandler</th><th>Brutto</th><th>Zuzahlung</th></tr></thead>
+  <tbody>
+  {{range .Billing.CompletedAppointments}}
+    <tr>
+      <td>{{day .Start}}</td>
+      <td>
+        {{if .Measures}}
+          {{range $i, $m := .Measures}}{{if $i}}<br>{{end}}{{$m.Units}}× {{$m.Name}}{{with $m.Code}} ({{.}}){{end}} à {{money $m.UnitPriceCents}}{{end}}
+        {{else}}
+          {{.Title}} ({{.TreatmentUnits}} Einh.)
+        {{end}}
+      </td>
+      <td>{{.TherapistName}}</td>
+      <td>{{money .ChargeCents}}</td>
+      <td>{{if gt .CopayChargeCents 0}}{{money .CopayChargeCents}}{{else}}—{{end}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}
+<p>Noch keine durchgeführten Behandlungen auf dieser Verordnung dokumentiert.</p>
+{{end}}
+
+<section>
+  <p><strong>Summe erbrachte Leistungen (brutto):</strong> {{money .Billing.ActualGrossCents}}</p>
+  {{if eq .RX.Kind "gkv"}}
+    {{if .RX.CopayExempt}}
+      <p><strong>Zuzahlung:</strong> befreit</p>
+    {{else}}
+      <p><strong>Feste Verordnungsgebühr{{if .Billing.FirstTreatmentDate}} (1. Behandlung {{de .Billing.FirstTreatmentDate}}){{end}}:</strong> {{money .Billing.FixedFeeCents}}<br>
+      <strong>Anteilige Zuzahlung aus Behandlungen:</strong> {{money .Billing.ActualCopayUnitsCents}}<br>
+      <strong>Gesamtzuzahlung:</strong> {{money .Billing.TotalCopayCents}}</p>
+    {{end}}
+  {{end}}
+</section>
+</body>
+</html>{{end}}

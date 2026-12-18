@@ -14,6 +14,11 @@ const setupValid = 24 * time.Hour
 // ---------- /admin ----------
 
 func (s *Server) adminHome(w http.ResponseWriter, r *http.Request) {
+	u, _ := currentUser(r)
+	if !u.IsAdmin() {
+		s.render(w, r, "admin", http.StatusOK, map[string]any{"Passkeys": s.wa != nil})
+		return
+	}
 	us, err := s.st.Users(r.Context())
 	if err != nil {
 		s.fail(w, r, err)

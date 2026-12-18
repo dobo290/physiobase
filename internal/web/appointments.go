@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html/template"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -38,26 +39,39 @@ func (s *Server) parseAppt(r *http.Request, p string) (store.Appointment, error)
 	if loc == "" {
 		loc = formText(r, "location")
 	}
+	payer := formText(r, p+"payer")
+	if payer == "" {
+		payer = formText(r, "payer")
+	}
 	a := store.Appointment{
 		Start: start, Duration: dur, AllDay: allDay,
-		Title: formText(r, p+"title"), Location: loc, Note: formText(r, p+"note"),
+		Title: formText(r, p+"title"), Location: loc, Note: formText(r, p+"note"), Payer: payer,
 	}
 	if a.Title == "" {
 		a.Title = s.text("appt_default_type")
 	}
 	a.TherapistID, _ = formID(r, p+"therapist")
 	a.PrescriptionID, _ = formID(r, "prescription")
+	if units, err := strconv.Atoi(formText(r, "treatment_units")); err == nil && units > 0 {
+		a.TreatmentUnits = min(units, 20)
+	} else {
+		a.TreatmentUnits = 1
+	}
 	for _, raw := range r.Form["measures"] {
 		id, err := strconv.ParseInt(raw, 10, 64)
 		if err != nil || id < 1 {
 			return store.Appointment{}, errors.New("ungültige Maßnahme")
 		}
 		a.MeasureIDs = append(a.MeasureIDs, id)
-	}
-	if units, err := strconv.Atoi(formText(r, "treatment_units")); err == nil && units > 0 {
-		a.TreatmentUnits = min(units, 20)
-	} else {
-		a.TreatmentUnits = 1
+		mUnits := a.TreatmentUnits
+		if rawUnits := formText(r, "measure_units_"+raw); rawUnits != "" {
+			u, err := strconv.Atoi(rawUnits)
+			if err != nil || u < 1 || u > 20 {
+				return store.Appointment{}, errors.New("einheiten je Maßnahme müssen zwischen 1 und 20 liegen")
+			}
+			mUnits = u
+		}
+		a.Measures = append(a.Measures, store.AppointmentMeasure{MeasureID: id, Units: mUnits})
 	}
 	return a, nil
 }
@@ -73,12 +87,124 @@ func (s *Server) defaultDuration() int {
 type apptFormData struct {
 	Rows                             []struct{}
 	Therapists                       []store.Therapist
+	TherapistID                      int64
 	Prescriptions                    []store.Prescription
 	PrescriptionID                   int64
 	MeasureIDs                       []int64
+	Patient                          store.Patient
+	AutoOpen                         bool
 	Types                            []string
 	Today, Time, Type, Note, Address string
+	Payer, Location                  string
+	LicenceMetaJSON                  string
 	Duration                         int
+}
+
+var minutesPattern = regexp.MustCompile(`(?i)(\d{2,3})\s*(?:Minuten|Min\.?)`)
+
+// inferMeasureDuration leitet eine sinnvolle Termindauer aus den Maßnahmen einer
+// Verordnung ab (z. B. MLD 45/60 Min., KG-Gerät/D1 60 Min., Logo 45 Min.).
+func inferMeasureDuration(measures []store.PrescriptionMeasure, fallback int) int {
+	if fallback < 5 {
+		fallback = 30
+	}
+	best := 0
+	for _, m := range measures {
+		d := 0
+		if match := minutesPattern.FindStringSubmatch(m.Name); len(match) == 2 {
+			if n, err := strconv.Atoi(match[1]); err == nil && n >= 5 && n <= 480 {
+				d = n
+			}
+		}
+		if d == 0 {
+			switch m.Code {
+			case "20205", "54102", "54122", "54104", "54124", "20708", "20728", "20709", "20710", "20720", "20711", "20712":
+				d = 30
+			case "20201", "54103", "54123":
+				d = 45
+			case "20202", "20507", "22001", "54105", "54125":
+				d = 60
+			}
+		}
+		if d > best {
+			best = d
+		}
+	}
+	if best > 0 {
+		return best
+	}
+	return fallback
+}
+
+// prescriptionAppointmentTitle erzeugt eine knappe Behandlungsart aus den
+// Verordnungsmaßnahmen (z. B. „Krankengymnastik + Wärmetherapie“).
+func prescriptionAppointmentTitle(rx store.Prescription) string {
+	var names []string
+	for _, m := range rx.Measures {
+		if n := strings.TrimSpace(m.Name); n != "" {
+			names = append(names, n)
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	return strings.Join(names, " + ")
+}
+
+// patientPayerLabel fasst den Kostenträger aus den Patientenstammdaten zusammen.
+func patientPayerLabel(p store.Patient) string {
+	var parts []string
+	if p.PayerBG {
+		parts = append(parts, "BG")
+	}
+	if p.PayerPrivate {
+		parts = append(parts, "Privat")
+	}
+	if p.PayerBeihilfe {
+		parts = append(parts, "Beihilfe")
+	}
+	if p.PayerSelf {
+		parts = append(parts, "Selbstzahler")
+	}
+	if len(parts) > 0 {
+		if p.Insurance != "" && !p.PayerSelf {
+			return strings.Join(parts, " / ") + " (" + p.Insurance + ")"
+		}
+		return strings.Join(parts, " / ")
+	}
+	if p.Insurance != "" {
+		return "GKV (" + p.Insurance + ")"
+	}
+	return ""
+}
+
+// prescriptionPayerLabel bestimmt den Kostenträger für Termine aus einer Verordnung.
+func prescriptionPayerLabel(rx store.Prescription, p store.Patient) string {
+	switch rx.Kind {
+	case "gkv":
+		insurer := strings.TrimSpace(rx.InsurerName)
+		if insurer == "" {
+			insurer = strings.TrimSpace(p.Insurance)
+		}
+		if insurer != "" {
+			return "GKV (" + insurer + ")"
+		}
+		return "GKV"
+	case "private":
+		if p.PayerBeihilfe {
+			return "Privat / Beihilfe"
+		}
+		if insurer := strings.TrimSpace(rx.InsurerName); insurer != "" {
+			return "Privat (" + insurer + ")"
+		}
+		return "Privat"
+	case "free":
+		if label := patientPayerLabel(p); label != "" {
+			return label
+		}
+		return "Selbstzahler"
+	}
+	return patientPayerLabel(p)
 }
 
 func (f apptFormData) HasMeasure(id int64) bool {
@@ -380,7 +506,15 @@ func (s *Server) completeAppointment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.st.CompleteAppointment(r.Context(), id, true); err != nil {
+		if r.FormValue("back") == "kalender" {
+			redirect(w, r, "/kalender?tag=%s&termin=%d&fehler=%s", startOfDay(a.Start).Format("2006-01-02"), id, urlPathEscape(err.Error()))
+			return
+		}
 		redirect(w, r, "/patient/%d?fehler=%s#termine", a.PatientID, urlPathEscape(err.Error()))
+		return
+	}
+	if r.FormValue("back") == "kalender" {
+		redirect(w, r, "/kalender?tag=%s&termin=%d&gespeichert=1", startOfDay(a.Start).Format("2006-01-02"), id)
 		return
 	}
 	redirect(w, r, "/patient/%d#termine", a.PatientID)
@@ -607,8 +741,9 @@ func (s *Server) printAppointments(w http.ResponseWriter, r *http.Request) {
 }
 
 // patientAppointmentData für die Patientenseite.
-func (s *Server) patientAppointmentData(r *http.Request, pid int64) (map[string]any, error) {
+func (s *Server) patientAppointmentData(r *http.Request, p store.Patient) (map[string]any, error) {
 	ctx := r.Context()
+	pid := p.ID
 	all, err := s.st.PatientAppointments(ctx, pid, time.Time{})
 	if err != nil {
 		return nil, err
@@ -630,21 +765,62 @@ func (s *Server) patientAppointmentData(r *http.Request, pid int64) (map[string]
 		return nil, err
 	}
 	af := s.apptForm(therapists)
+	af.Patient = p
+	af.Payer = patientPayerLabel(p)
+	if metaJSON, tts, _ := s.buildLicenceBookingMeta(ctx); metaJSON != "" {
+		af.LicenceMetaJSON = metaJSON
+		seenType := map[string]bool{}
+		for _, t := range af.Types {
+			seenType[strings.ToLower(t)] = true
+		}
+		for _, tt := range tts {
+			if !seenType[strings.ToLower(tt.Name)] {
+				af.Types = append(af.Types, tt.Name)
+				seenType[strings.ToLower(tt.Name)] = true
+			}
+		}
+	}
+	if u, ok := currentUser(r); ok && u.TherapistID > 0 {
+		af.TherapistID = u.TherapistID
+	}
 	af.Prescriptions, err = s.st.PrescriptionOptions(ctx, pid)
 	if err != nil {
 		return nil, err
+	}
+	for _, raw := range r.URL.Query()["massnahme"] {
+		if id, err := strconv.ParseInt(raw, 10, 64); err == nil && id > 0 {
+			af.MeasureIDs = append(af.MeasureIDs, id)
+		}
 	}
 	if id, ok := formID(r, "rezept"); ok {
 		for _, rx := range af.Prescriptions {
 			if rx.ID == id {
 				af.PrescriptionID = id
+				af.AutoOpen = true
+				if title := prescriptionAppointmentTitle(rx); title != "" {
+					af.Type = title
+				}
+				af.Duration = inferMeasureDuration(rx.Measures, af.Duration)
+				af.Payer = prescriptionPayerLabel(rx, p)
+				if rx.HouseVisit {
+					if p.Address != "" {
+						af.Location = p.Address + " (Hausbesuch)"
+					} else {
+						af.Location = "Hausbesuch"
+					}
+				}
+				if tid, err := s.st.LastTherapistForPrescription(ctx, rx.ID); err == nil && tid > 0 {
+					af.TherapistID = tid
+				} else if tid, err := s.st.LastTherapistForPatient(ctx, pid); err == nil && tid > 0 {
+					af.TherapistID = tid
+				}
+				if len(af.MeasureIDs) == 0 {
+					for _, m := range rx.Measures {
+						af.MeasureIDs = append(af.MeasureIDs, m.ID)
+					}
+				}
 				break
 			}
-		}
-	}
-	for _, raw := range r.URL.Query()["massnahme"] {
-		if id, err := strconv.ParseInt(raw, 10, 64); err == nil && id > 0 {
-			af.MeasureIDs = append(af.MeasureIDs, id)
 		}
 	}
 	tok, err := s.st.CalToken(ctx, pid)

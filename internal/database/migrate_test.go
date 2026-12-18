@@ -82,13 +82,21 @@ func TestMigrateFromEveryVersion(t *testing.T) {
 				{"patients", "payer_bg"},
 				{"users", "totp_secret"},
 				{"users", "totp_enabled"},
+				{"appointments", "payer"},
+				{"appointment_prescription_measures", "units"},
+				{"therapists", "annual_vacation_days"},
 			} {
 				if !hasColumn(t, db2, col.table, col.column) {
 					t.Errorf("Spalte %s.%s fehlt", col.table, col.column)
 				}
 			}
-			if !hasTable(t, db2, "totp_recovery") {
-				t.Error("Tabelle totp_recovery fehlt")
+			for _, tbl := range []string{
+				"totp_recovery", "tariff_versions", "tariff_rates", "copay_rules", "prescription_invoices",
+				"treatment_types", "payer_licence_rules", "therapist_licences", "therapist_absences",
+			} {
+				if !hasTable(t, db2, tbl) {
+					t.Errorf("Tabelle %s fehlt", tbl)
+				}
 			}
 
 			// Die migrierte Datenbank ist benutzbar (Foreign Keys aktiv, Schreibzugriff).

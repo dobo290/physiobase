@@ -73,5 +73,5 @@ cd tests/instance && cp .env.example .env && podman-compose up -d
 cd ../.. && tests/run-zap.sh                   # passive baseline
 ```
 
-The test instance listens on `127.0.0.1:9918` only. Never point an active scan at
-the live instance (port 9914) or at the public demo (port 9916).
+The test instance listens on loopback only. Never point an active scan at
+a production instance or at a public demo.

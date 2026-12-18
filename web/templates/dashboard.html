@@ -13,6 +13,25 @@
   </div>
 </header>
 
+<section class="kpi-grid" aria-label="Praxis-Kennzahlen">
+  <a class="kpi-card" href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}">
+    <span class="kpi-val">{{.KPI.AppointmentsToday}}</span>
+    <span class="kpi-label">Termine heute</span>
+  </a>
+  <a class="kpi-card" href="/abrechnung?status=offen">
+    <span class="kpi-val">{{.KPI.OpenPrescriptions}}</span>
+    <span class="kpi-label">Offene Verordnungen</span>
+  </a>
+  <a class="kpi-card" href="/abrechnung?status=offen">
+    <span class="kpi-val">{{money .KPI.OpenBillingCents}}</span>
+    <span class="kpi-label">Offene Abrechnung</span>
+  </a>
+  <a class="kpi-card" href="/recall">
+    <span class="kpi-val">{{.KPI.DueRecalls}}</span>
+    <span class="kpi-label">Fällige Recalls</span>
+  </a>
+</section>
+
 <form method="get" action="/wissen" role="search" class="search dash-search">
   <input type="search" name="q" placeholder="Wissen durchsuchen: Knie, Sehne, Lachman …" aria-label="Suche" autofocus>
   <button type="submit">Suchen</button>
@@ -39,7 +58,10 @@
   </article>
 
   <article>
-    <h2>Nachkontrolle fällig</h2>
+    <div class="dash-cal-head">
+      <h2>Nachkontrolle fällig</h2>
+      <a href="/recall">Alle Recalls →</a>
+    </div>
     <p class="muted small">Letzte Messung älter als 14 Tage, kein Folgetermin vereinbart.</p>
     {{if .Open}}
     <ul class="plain">

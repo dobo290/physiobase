@@ -95,6 +95,8 @@ type calView struct {
 	MineOK                bool
 	Selected              *store.Appointment
 	SelectedPrescriptions []store.Prescription
+	LatestBefund          map[int64]store.Befund
+	IsReception           bool
 	QuickDay              time.Time // Vorbelegung für „+ Termin“ im Kopf
 	Conflicts             []string
 	Empty                 bool
@@ -169,8 +171,11 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	if v.EndMin <= v.StartMin {
 		v.StartMin, v.EndMin = 8*60, 20*60
 	}
-	if u, ok := currentUser(r); ok && u.TherapistID > 0 {
-		v.MineOK = true
+	if u, ok := currentUser(r); ok {
+		if u.TherapistID > 0 {
+			v.MineOK = true
+		}
+		v.IsReception = u.IsReception()
 	}
 	// Behandler-Zuordnung: "nur meine Spalte" wirkt nur, wenn ein Behandler hinterlegt ist.
 	if p.Mine && v.MineOK {
@@ -266,6 +271,27 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 				return nil, err
 			}
 			v.Conflicts = conflicts
+		}
+	}
+	// Letzten Befund je Patient laden, damit Therapeuten aus dem Kalender direkt
+	// in den aktuellen Befund springen können. Die Empfangsrolle sieht keine Befunde.
+	v.LatestBefund = map[int64]store.Befund{}
+	if !v.IsReception {
+		var pids []int64
+		for _, a := range v.Appts {
+			if a.Kind == "termin" && a.PatientID > 0 {
+				pids = append(pids, a.PatientID)
+			}
+		}
+		if v.Selected != nil && v.Selected.PatientID > 0 {
+			pids = append(pids, v.Selected.PatientID)
+		}
+		if len(pids) > 0 {
+			latest, err := s.st.LatestBefundByPatients(ctx, pids)
+			if err != nil {
+				return nil, err
+			}
+			v.LatestBefund = latest
 		}
 	}
 	// Überschneidungen sichtbar machen (rote Umrandung), nicht nur beim Speichern.
@@ -704,19 +730,33 @@ func (s *Server) moveAppointment(w http.ResponseWriter, r *http.Request) {
 		}
 		a.PrescriptionID = id
 	}
+	if units, err := strconv.Atoi(formText(r, "treatment_units")); err == nil && units > 0 {
+		a.TreatmentUnits = min(units, 20)
+	}
 	if formText(r, "measure_selection_present") == "1" {
 		a.MeasureIDs = nil
+		a.Measures = nil
 		for _, raw := range r.Form["measures"] {
 			measureID, err := strconv.ParseInt(raw, 10, 64)
 			if err != nil || measureID < 1 {
 				back("Ungültige Maßnahme.")
 				return
 			}
+			mUnits := max(1, a.TreatmentUnits)
+			if rawUnits := formText(r, "measure_units_"+raw); rawUnits != "" {
+				u, err := strconv.Atoi(rawUnits)
+				if err != nil || u < 1 || u > 20 {
+					back("Einheiten je Maßnahme müssen zwischen 1 und 20 liegen.")
+					return
+				}
+				mUnits = u
+			}
 			a.MeasureIDs = append(a.MeasureIDs, measureID)
+			a.Measures = append(a.Measures, store.AppointmentMeasure{MeasureID: measureID, Units: mUnits})
 		}
 	}
-	if units, err := strconv.Atoi(formText(r, "treatment_units")); err == nil && units > 0 {
-		a.TreatmentUnits = min(units, 20)
+	if formText(r, "payer") != "" {
+		a.Payer = formText(r, "payer")
 	}
 	conflicts, err := s.appointmentConflicts(r.Context(), a)
 	if err != nil {
@@ -749,6 +789,8 @@ func wantsJSON(r *http.Request) bool {
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("Pragma", "no-cache")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)
 }
@@ -886,8 +928,16 @@ func calendarSVG(v *calView) template.HTML {
 					href += "&behandler=" + strconv.FormatInt(v.Filter.Therapist, 10)
 				}
 			}
-			fmt.Fprintf(&b, `<a class="cal-link" href="%s" data-kind="%s" data-appt="%d" data-patient="%d" data-tag="%s" data-who="%s" data-startmin="%d" data-duration="%d" data-therapist="%d" data-col="%d">`,
-				href, a.Kind, a.ID, a.PatientID, v.Day.Format("2006-01-02"), html.EscapeString(c.Name),
+			befundAttr := ""
+			var latestBefund store.Befund
+			if a.Kind == "termin" && !v.IsReception {
+				if lb, ok := v.LatestBefund[a.PatientID]; ok && lb.ID > 0 {
+					latestBefund = lb
+					befundAttr = fmt.Sprintf(` data-befund="%d"`, lb.ID)
+				}
+			}
+			fmt.Fprintf(&b, `<a class="cal-link" href="%s" data-kind="%s" data-appt="%d" data-patient="%d"%s data-tag="%s" data-who="%s" data-startmin="%d" data-duration="%d" data-therapist="%d" data-col="%d">`,
+				href, a.Kind, a.ID, a.PatientID, befundAttr, v.Day.Format("2006-01-02"), html.EscapeString(c.Name),
 				a.Start.Hour()*60+a.Start.Minute(), a.Duration, a.TherapistID, c.TherapistID)
 			if a.Kind == "notiz" {
 				fmt.Fprintf(&b, `<title>Notiz bearbeiten: %s</title>`, html.EscapeString(a.Title))
@@ -925,6 +975,14 @@ func calendarSVG(v *calView) template.HTML {
 					fmt.Fprintf(&b, `<text x="%.1f" y="%.1f" text-anchor="middle">↗</text>`, right, blk.Y+13)
 					b.WriteString(`</a>`)
 					right -= 17
+					if latestBefund.ID > 0 && blk.W >= 74 {
+						fmt.Fprintf(&b, `<a class="cal-befund" href="/befund/%d" target="_blank" rel="noopener">`, latestBefund.ID)
+						fmt.Fprintf(&b, `<title>Aktueller Befund: %s</title>`, html.EscapeString(latestBefund.Title))
+						fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="7"/>`, right, blk.Y+10)
+						fmt.Fprintf(&b, `<text x="%.1f" y="%.1f" text-anchor="middle">B</text>`, right, blk.Y+13)
+						b.WriteString(`</a>`)
+						right -= 17
+					}
 				}
 				if blk.W >= 58 || (isBlock && blk.W >= 40) {
 					fallback := fmt.Sprintf("/kalender?tag=%s&amp;termin=%d#loeschen", v.Day.Format("2006-01-02"), a.ID)

@@ -20,6 +20,14 @@ type openAssessment struct {
 	Days      int
 }
 
+// dashboardKPI bündelt die wichtigsten Praxis-Kennzahlen auf der Startseite.
+type dashboardKPI struct {
+	AppointmentsToday int
+	OpenPrescriptions int
+	OpenBillingCents  int64
+	DueRecalls        int
+}
+
 // dashboard ist die Startseite: Tagesplan, zuletzt gesehene Patienten, fällige
 // Nachkontrollen, zuletzt geänderte Wissenseinträge, Suche und Schnellzugriffe.
 func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
@@ -51,8 +59,20 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	kpi := dashboardKPI{DueRecalls: len(open)}
+	for _, a := range cal.Appts {
+		if a.Kind == "termin" && !a.Cancelled {
+			kpi.AppointmentsToday++
+		}
+	}
+	if openBilling, err := s.st.BillingOverview(ctx, "open"); err == nil {
+		kpi.OpenPrescriptions = len(openBilling)
+		for _, b := range openBilling {
+			kpi.OpenBillingCents += b.ActualGrossCents
+		}
+	}
 	s.render(w, r, "dashboard", http.StatusOK, map[string]any{
-		"Cal": cal, "Recent": recent, "Open": open, "Entries": entries, "Today": now,
+		"Cal": cal, "Recent": recent, "Open": open, "Entries": entries, "Today": now, "KPI": kpi,
 	})
 }
 
@@ -60,8 +80,15 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 // zurückliegt und für die kein künftiger Termin eingetragen ist. Reine Auswertung
 // über die jüngsten Daten, damit die Startseite nicht die ganze Datenbank liest.
 func (s *Server) openAssessments(ctx context.Context, now time.Time) ([]openAssessment, error) {
-	const followUpDays = 14
-	since := now.AddDate(0, 0, -120)
+	return s.openAssessmentsWithDays(ctx, now, 14, 8)
+}
+
+func (s *Server) openAssessmentsWithDays(ctx context.Context, now time.Time, followUpDays, limit int) ([]openAssessment, error) {
+	if followUpDays < 1 {
+		followUpDays = 14
+	}
+	sinceDays := max(followUpDays+120, 120)
+	since := now.AddDate(0, 0, -sinceDays)
 	runs, err := s.st.RecentTestRuns(ctx, since, 500)
 	if err != nil {
 		return nil, err
@@ -129,8 +156,8 @@ func (s *Server) openAssessments(ctx context.Context, now time.Time) ([]openAsse
 		}
 		return out[i].Patient < out[j].Patient
 	})
-	if len(out) > 8 {
-		out = out[:8]
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
 	}
 	return out, nil
 }
@@ -179,6 +206,10 @@ func areaFor(r *http.Request) string {
 		return "termine"
 	case path == "/handouts" || strings.HasPrefix(path, "/handout/"):
 		return "handouts"
+	case path == "/abrechnung" || strings.HasPrefix(path, "/rezept/") || strings.HasPrefix(path, "/rechnung/"):
+		return "abrechnung"
+	case path == "/recall":
+		return "recall"
 	case path == "/hinweise" || strings.HasPrefix(path, "/hinweis"):
 		return "neuigkeiten"
 	case path == "/konto":

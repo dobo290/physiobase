@@ -80,27 +80,33 @@
     </div>
     <nav aria-label="Bereiche">
       <ul>
-{{if not .Me.IsReception}}        <li><a href="/"{{if eq .Area "dashboard"}} aria-current="page"{{end}}>
+{{if .Me.CanSeeClinical}}        <li><a href="/"{{if eq .Area "dashboard"}} aria-current="page"{{end}}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
           <span class="label">Übersicht</span></a></li>
-{{end}}        <li><a href="/patienten"{{if eq .Area "patienten"}} aria-current="page"{{end}}>
+{{end}}{{if not .Me.IsEditor}}        <li><a href="/patienten"{{if eq .Area "patienten"}} aria-current="page"{{end}}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.7-5 6-5s6 2 6 5"/><path d="M17 11a3 3 0 100-6"/><path d="M21 20c0-2.5-1.8-4-4-4"/></svg>
           <span class="label">Patienten</span></a></li>
-{{if not .Me.IsReception}}        <li><a href="/befunde"{{if eq .Area "befunde"}} aria-current="page"{{end}}>
+{{end}}{{if .Me.CanSeeClinical}}        <li><a href="/befunde"{{if eq .Area "befunde"}} aria-current="page"{{end}}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M8 10.5h5M10.5 8v5"/></svg>
           <span class="label">Befundsuche</span></a></li>
 {{end}}{{if not .Me.IsReception}}        <li><a href="/wissen"{{if eq .Area "wissen"}} aria-current="page"{{end}}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h12v18H6a2 2 0 01-2-2z"/><path d="M8 7h8M8 11h8"/></svg>
           <span class="label">Wissen</span></a></li>
-{{end}}{{if not .Me.IsReception}}        <li><a href="/wissen?art=test"{{if eq .Area "tests"}} aria-current="page"{{end}}>
+{{end}}{{if .Me.CanSeeClinical}}        <li><a href="/wissen?art=test"{{if eq .Area "tests"}} aria-current="page"{{end}}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 001.8 3h10.4A2 2 0 0019 18l-5-9V3"/></svg>
           <span class="label">Tests</span></a></li>
-{{end}}        <li><a href="/kalender"{{if eq .Area "termine"}} aria-current="page"{{end}}>
+{{end}}{{if not .Me.IsEditor}}        <li><a href="/kalender"{{if eq .Area "termine"}} aria-current="page"{{end}}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
           <span class="label">Termine</span></a></li>
-{{if not .Me.IsReception}}        <li><a href="/handouts"{{if eq .Area "handouts"}} aria-current="page"{{end}}>
+{{end}}{{if .Me.CanSeeClinical}}        <li><a href="/handouts"{{if eq .Area "handouts"}} aria-current="page"{{end}}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>
           <span class="label">Handouts</span></a></li>
+        <li><a href="/abrechnung"{{if eq .Area "abrechnung"}} aria-current="page"{{end}}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6M7 17h4"/></svg>
+          <span class="label">Abrechnung</span></a></li>
+        <li><a href="/recall"{{if eq .Area "recall"}} aria-current="page"{{end}}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span class="label">Recall</span></a></li>
 {{end}}        <li><a href="/hinweise"{{if eq .Area "neuigkeiten"}} aria-current="page"{{end}}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 10-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.3 20a2 2 0 003.4 0"/></svg>
           <span class="label">Neuigkeiten</span>{{if .UnreadNotifications}} <span class="notify-badge nav-badge">{{.UnreadNotifications}}</span>{{end}}</a></li>
@@ -113,18 +119,18 @@
       <summary>+ Neu</summary>
       <ul>
         {{if not .Me.IsReception}}{{range .Kinds}}<li><a href="/eintrag/neu?art={{.Key}}">{{.Label}}</a></li>{{end}}{{end}}
-        <li><a href="/patienten#neu">Patient</a></li>
+        {{if not .Me.IsEditor}}<li><a href="/patienten#neu">Patient</a></li>
         {{/* Ohne JavaScript führt der Link auf die Formulare der Terminseite. */}}
         <li><a href="/kalender#neu" data-quick="termin">Termin</a></li>
         <li><a href="/kalender#blocken" data-quick="block">Sperrzeit / Urlaub</a></li>
-        <li><a href="/kalender#notiz" data-quick="notiz">Notiz</a></li>
+        <li><a href="/kalender#notiz" data-quick="notiz">Notiz</a></li>{{end}}
       </ul>
     </details>
-    {{if .Me.IsAdmin}}
+    {{if or .Me.IsAdmin .Me.IsEditor}}
     <div class="sidebar-foot">
       <a class="sidebar-admin" href="/admin"{{if eq .Area "admin"}} aria-current="page"{{end}}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
-        <span class="label">Admin</span>
+        <span class="label">{{if .Me.IsAdmin}}Admin{{else}}Verwaltung{{end}}</span>
       </a>
     </div>
     {{end}}
@@ -135,82 +141,115 @@
 </div>
 {{/* Schnell-Anlage: ein Dialog für Termin, Sperrzeit und Notiz – auf jeder Seite. */}}
 <dialog id="quick" class="quick" aria-labelledby="quick-title">
-  <form method="dialog" class="quick-head">
-    <h2 id="quick-title">Schnell anlegen</h2>
-    <button class="icon-btn" value="schliessen" aria-label="Schließen">
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-  </form>
-  <div class="quick-tabs" role="tablist" aria-label="Art des Eintrags">
-    <button type="button" role="tab" data-quick-tab="termin" aria-selected="true">Termin</button>
-    <button type="button" role="tab" data-quick-tab="block" aria-selected="false">Sperrzeit</button>
-    <button type="button" role="tab" data-quick-tab="notiz" aria-selected="false">Notiz</button>
-  </div>
-  <p class="quick-hint" hidden role="alert"></p>
-
-  {{/* Termin: geht an /termine (Sammel-Eingabe mit einer Zeile). */}}
-  <form method="post" action="/termine" data-quick-pane="termin" class="quick-pane">
-    <input type="hidden" name="t.appt.n" value="1">
-    <input type="hidden" name="back" value="kalender">
-    <label class="wide">Patient
-      <select name="patient" data-quick="patients" required><option value="">wird geladen …</option></select>
-    </label>
-    <div class="quick-grid">
-      <label>Datum <input type="date" name="t.appt.0.date" data-quick="date" required></label>
-      <span data-when="allday" class="when-row"><label>Bis <input type="date" name="t.appt.0.date_to" data-quick="date_to"></label></span>
-      <label class="consent"><input type="checkbox" name="t.appt.0.allday" value="1" data-allday-toggle> ganztägig</label>
-      <span data-when="timed" class="when-row">
-        <label>Uhrzeit <input type="time" name="t.appt.0.time" data-quick="time" step="300"></label>
-        <label>Minuten <input type="number" name="t.appt.0.duration" data-quick="duration" min="5" max="480" step="5"></label>
-      </span>
-      <label>Behandler
-        <select name="t.appt.0.therapist" data-quick="therapist"><option value="0">—</option></select>
-      </label>
-      <label>Art <input name="t.appt.0.title" data-quick="type" placeholder="Physiotherapie"></label>
-      <label class="wide">Hinweis für den Patienten <input name="t.appt.0.note" placeholder="optional"></label>
+  <article class="quick-card">
+    <header class="quick-head">
+      <h2 id="quick-title">Schnell anlegen</h2>
+      <form method="dialog" class="inline">
+        <button class="icon-btn" value="schliessen" aria-label="Schließen">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </form>
+    </header>
+    <div class="quick-tabs" role="tablist" aria-label="Art des Eintrags">
+      <button type="button" role="tab" data-quick-tab="termin" aria-selected="true">Termin</button>
+      <button type="button" role="tab" data-quick-tab="block" aria-selected="false">Sperrzeit</button>
+      <button type="button" role="tab" data-quick-tab="notiz" aria-selected="false">Notiz</button>
     </div>
-    <div class="quick-actions"><button type="submit" data-quick-submit disabled>Termin speichern</button></div>
-  </form>
+    <p class="quick-hint" hidden role="alert"></p>
 
-  {{/* Sperrzeit: geht an /kalender/block. */}}
-  <form method="post" action="/kalender/block" data-quick-pane="block" class="quick-pane" hidden>
-    <div class="quick-grid">
-      <label class="wide">Titel <input name="title" value="Urlaub" required></label>
-      <label>Von <input type="date" name="date" data-quick="date" required></label>
-      <span data-when="allday" class="when-row"><label>Bis <input type="date" name="date_to" data-quick="date_to"></label></span>
-      <label class="consent"><input type="checkbox" name="allday" value="1" data-allday-toggle checked> ganztägig</label>
-      <span data-when="timed" class="when-row">
-        <label>Uhrzeit <input type="time" name="time" data-quick="time" step="300"></label>
-        <label>Minuten <input type="number" name="duration" data-quick="duration" min="5" max="480" step="5"></label>
-      </span>
-      <fieldset class="wide therapist-checklist">
-        <legend>Behandler</legend>
-        <div class="therapist-options" data-quick="therapists" data-shift-checklist aria-label="Behandler werden beim Öffnen geladen."></div>
-      </fieldset>
-      <label class="wide">Hinweis <input name="note" placeholder="optional"></label>
-    </div>
-    <p class="muted small">Behandler per Häkchen auswählen; Umschalt-Klick markiert einen Bereich. „Bis“ ist einschließlich.</p>
-    <div class="quick-actions"><button type="submit" data-quick-submit disabled>Sperrzeit speichern</button></div>
-  </form>
+    {{/* Termin: geht an /termine (Sammel-Eingabe mit einer Zeile). */}}
+    <form method="post" action="/termine" data-quick-pane="termin" class="quick-pane">
+      <input type="hidden" name="t.appt.n" value="1">
+      <input type="hidden" name="back" value="kalender">
+      <div class="quick-fields">
+        <label>Patient
+          <select name="patient" data-quick="patients" required><option value="">wird geladen …</option></select>
+        </label>
+        <label class="quick-check">
+          <input type="checkbox" name="t.appt.0.allday" value="1" data-allday-toggle>
+          <span>Ganztägiger Termin (z. B. Reha, Hausbesuchstag)</span>
+        </label>
+        <div class="quick-row">
+          <label>Datum <input type="date" name="t.appt.0.date" data-quick="date" required></label>
+          <label data-when="allday">Bis (einschließlich) <input type="date" name="t.appt.0.date_to" data-quick="date_to"></label>
+          <label data-when="timed">Uhrzeit <input type="time" name="t.appt.0.time" data-quick="time" step="300"></label>
+        </div>
+        <div class="quick-row">
+          <label data-when="timed">Dauer (Minuten) <input type="number" name="t.appt.0.duration" data-quick="duration" min="5" max="480" step="5"></label>
+          <label>Behandler
+            <select name="t.appt.0.therapist" data-quick="therapist"><option value="0">—</option></select>
+          </label>
+        </div>
+        <div class="quick-row">
+          <label>Behandlungsart <input name="t.appt.0.title" data-quick="type" placeholder="z. B. Krankengymnastik, MT"></label>
+          <label>Kostenträger <input name="payer" placeholder="optional (z. B. GKV, Privat)"></label>
+        </div>
+        <label>Hinweis für den Patienten <input name="t.appt.0.note" placeholder="optional"></label>
+      </div>
+      <div class="quick-actions">
+        <button type="button" class="secondary outline" data-quick-close>Abbrechen</button>
+        <button type="submit" data-quick-submit disabled>Termin speichern</button>
+      </div>
+    </form>
 
-  {{/* Notiz: geht an /kalender/notiz. */}}
-  <form method="post" action="/kalender/notiz" data-quick-pane="notiz" class="quick-pane" hidden>
-    <div class="quick-grid">
-      <label class="wide">Notiz <input name="note" placeholder="Was ist zu tun?" required></label>
-      <label>Titel <input name="title" placeholder="Notiz"></label>
-      <label>Von <input type="date" name="date" data-quick="date" required></label>
-      <span data-when="allday" class="when-row"><label>Bis <input type="date" name="date_to" data-quick="date_to"></label></span>
-      <label class="consent"><input type="checkbox" name="allday" value="1" data-allday-toggle> ganztägig</label>
-      <span data-when="timed" class="when-row">
-        <label>Uhrzeit <input type="time" name="time" data-quick="time" step="300"></label>
-        <label>Minuten <input type="number" name="duration" data-quick="duration" min="5" max="480" step="5"></label>
-      </span>
-      <label class="wide">Behandler (optional)
-        <select name="therapist" data-quick="therapist"><option value="0">— alle</option></select>
-      </label>
-    </div>
-    <div class="quick-actions"><button type="submit" data-quick-submit disabled>Notiz speichern</button></div>
-  </form>
+    {{/* Sperrzeit: geht an /kalender/block. */}}
+    <form method="post" action="/kalender/block" data-quick-pane="block" class="quick-pane" hidden>
+      <div class="quick-fields">
+        <label>Titel <input name="title" value="Urlaub" required></label>
+        <label class="quick-check">
+          <input type="checkbox" name="allday" value="1" data-allday-toggle checked>
+          <span>Ganztägig („Bis“ ist einschließlich)</span>
+        </label>
+        <div class="quick-row">
+          <label>Von <input type="date" name="date" data-quick="date" required></label>
+          <label data-when="allday">Bis <input type="date" name="date_to" data-quick="date_to"></label>
+          <label data-when="timed">Uhrzeit <input type="time" name="time" data-quick="time" step="300"></label>
+        </div>
+        <div class="quick-row" data-when="timed">
+          <label>Dauer (Minuten) <input type="number" name="duration" data-quick="duration" min="5" max="480" step="5"></label>
+        </div>
+        <fieldset class="therapist-checklist">
+          <legend>Behandler</legend>
+          <div class="therapist-options" data-quick="therapists" data-shift-checklist aria-label="Behandler werden beim Öffnen geladen."></div>
+          <small class="muted">Per Häkchen auswählen; Umschalt-Klick markiert einen Bereich.</small>
+        </fieldset>
+        <label>Hinweis <input name="note" placeholder="optional"></label>
+      </div>
+      <div class="quick-actions">
+        <button type="button" class="secondary outline" data-quick-close>Abbrechen</button>
+        <button type="submit" data-quick-submit disabled>Sperrzeit speichern</button>
+      </div>
+    </form>
+
+    {{/* Notiz: geht an /kalender/notiz. */}}
+    <form method="post" action="/kalender/notiz" data-quick-pane="notiz" class="quick-pane" hidden>
+      <div class="quick-fields">
+        <label>Notiz <input name="note" placeholder="Was ist zu tun?" required></label>
+        <div class="quick-row">
+          <label>Titel <input name="title" placeholder="Notiz"></label>
+          <label>Behandler (optional)
+            <select name="therapist" data-quick="therapist"><option value="0">— alle</option></select>
+          </label>
+        </div>
+        <label class="quick-check">
+          <input type="checkbox" name="allday" value="1" data-allday-toggle>
+          <span>Ganztägige Notiz</span>
+        </label>
+        <div class="quick-row">
+          <label>Von <input type="date" name="date" data-quick="date" required></label>
+          <label data-when="allday">Bis <input type="date" name="date_to" data-quick="date_to"></label>
+          <label data-when="timed">Uhrzeit <input type="time" name="time" data-quick="time" step="300"></label>
+        </div>
+        <div class="quick-row" data-when="timed">
+          <label>Dauer (Minuten) <input type="number" name="duration" data-quick="duration" min="5" max="480" step="5"></label>
+        </div>
+      </div>
+      <div class="quick-actions">
+        <button type="button" class="secondary outline" data-quick-close>Abbrechen</button>
+        <button type="submit" data-quick-submit disabled>Notiz speichern</button>
+      </div>
+    </form>
+  </article>
 </dialog>
 <footer class="site-footer">
   <span class="muted">PhysioBase {{.Version}}{{if .Demo}} · Demo{{end}}</span>

@@ -31,6 +31,7 @@
       </label>
       <label>Art <input name="title" value="{{$a.Title}}"></label>
       <label>Ort <input name="location" value="{{$a.Location}}"></label>
+      <label>Kostenträger <input name="payer" value="{{$a.Payer}}" placeholder="z. B. GKV, Privat, Selbstzahler"></label>
       <label class="wide">Hinweis für den Patienten <input name="note" value="{{$a.Note}}"></label>
       <label>Verordnung
         <select name="prescription" data-rx-select><option value="0">Keine Verordnung</option>
@@ -38,10 +39,10 @@
         </select>
       </label>
       <div class="wide measure-picker" data-measure-picker><strong>Abrechenbare Maßnahmen</strong>
-        {{range .Prescriptions}}{{range .Measures}}<label class="measure-choice" data-prescription="{{.PrescriptionID}}"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $a.HasMeasure .ID}} checked{{end}}> {{.Name}}{{if .Code}} · {{.Code}}{{end}} · Rezept #{{.PrescriptionID}}{{if .UnitPriceCents}} · {{money .UnitPriceCents}} je Einheit{{end}}</label>{{end}}{{end}}
-        <small class="muted">Mehrere Maßnahmen pro Termin sind möglich; die Einheitenzahl gilt für jede ausgewählte Maßnahme.</small>
+        {{range .Prescriptions}}{{range .Measures}}<div class="measure-choice" data-prescription="{{.PrescriptionID}}"><label class="measure-choice-main"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $a.HasMeasure .ID}} checked{{end}}> <span>{{.Name}}{{if .Code}} · {{.Code}}{{end}} · Rezept #{{.PrescriptionID}}{{if .UnitPriceCents}} · {{money .UnitPriceCents}} je Einheit{{end}}</span></label><label class="measure-units-wrap"><span>Einh.</span><input type="number" name="measure_units_{{.ID}}" value="{{$a.MeasureUnits .ID}}" min="1" max="20" class="measure-units" data-measure-units aria-label="Einheiten für {{.Name}}"></label></div>{{end}}{{end}}
+        <small class="muted">Pro Maßnahme kann eine eigene Einheitenzahl angegeben werden (z. B. 2× KG + 1× Wärme). Die Verordnungs-Einheiten zählen das Kontingent der Verordnung.</small>
       </div>
-      <label>Verbrauchte Einheiten <input type="number" name="treatment_units" value="{{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}}" min="1" max="20"></label>
+      <label>Verordnungs-Einheiten <input type="number" name="treatment_units" value="{{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}}" min="1" max="20"></label>
     </div>
     {{if not $a.CompletedAt.IsZero}}<p class="ok">Durchgeführt am {{date $a.CompletedAt}} · Wert-Snapshot {{money $a.ChargeCents}}</p>{{end}}
     <label class="consent"><input type="checkbox" name="cancelled" value="1"{{if $a.Cancelled}} checked{{end}}{{if not $a.CompletedAt.IsZero}} disabled{{end}}> Abgesagt</label>

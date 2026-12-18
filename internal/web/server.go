@@ -40,6 +40,7 @@ type Server struct {
 	// pause ist die künstliche Verzögerung bei fehlgeschlagenen Versuchen
 	// (Brute-Force-Bremse). In Tests über PHYSIOBASE_TEST_NO_DELAY abschaltbar.
 	pause func(time.Duration)
+	now   func() time.Time   // Uhrzeitquelle (in Tests überschreibbar)
 	wa    *webauthn.WebAuthn // nil = Passkeys aus (keine HTTPS-Adresse)
 	pk    passkeyState
 	demo  *demoStats // nur im Demo-Modus genutzt
@@ -54,6 +55,7 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 		cfg: cfg, st: st, log: log, pages: map[string]*template.Template{},
 		loginSem: make(chan struct{}, maxConcurrentLogins),
 		pause:    time.Sleep, // Standard: echte Pause
+		now:      time.Now,
 	}
 	// Künstliche Verzögerungen (Brute-Force-Bremse) in Tests abschaltbar halten.
 	if os.Getenv("PHYSIOBASE_TEST_NO_DELAY") == "1" {
@@ -81,7 +83,7 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 	for _, p := range []string{
 		"index", "entry", "edit", "handouts", "handout", "login", "login_2fa", "patients", "patient", "befund", "compare", "summary", "appointments", "appointment", "settings",
 		"admin", "admin_users", "admin_user", "admin_symbols", "admin_auth", "admin_patients", "admin_audit", "admin_forms", "admin_notifications", "notifications", "retention_block", "befund_revision", "patient_export", "account", "setup", "patient_test", "test_history", "assessment_search",
-		"admin_website", "admin_website_stats", "calendar", "dashboard", "block", "note", "prescription",
+		"admin_website", "admin_website_push", "admin_website_stats", "admin_tariffs", "admin_team", "admin_therapist", "admin_backup", "billing", "recall", "calendar", "dashboard", "block", "note", "prescription",
 	} {
 		t, err := template.New("").Funcs(funcs).ParseFS(physiobase.TemplatesFS, "web/templates/layout.html", "web/templates/partials.html", "web/templates/"+p+".html")
 		if err != nil {
@@ -89,7 +91,7 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 		}
 		s.pages[p] = t
 	}
-	for _, p := range []string{"print", "befund_print", "summary_print", "appointments_print", "calendar_print"} {
+	for _, p := range []string{"print", "befund_print", "summary_print", "appointments_print", "calendar_print", "billing_print"} {
 		t, err := template.New("").Funcs(funcs).ParseFS(physiobase.TemplatesFS, "web/templates/"+p+".html")
 		if err != nil {
 			return nil, fmt.Errorf("template %s: %w", p, err)
@@ -159,6 +161,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /rezept/{id}", s.showPrescription)
 	mux.HandleFunc("POST /rezept/{id}", s.updatePrescription)
 	mux.HandleFunc("POST /rezept/{id}/abschliessen", s.closePrescription)
+	mux.HandleFunc("POST /rezept/{id}/rechnung", s.createPrescriptionInvoice)
+	mux.HandleFunc("GET /rezept/{id}/abrechnung/druck", s.printPrescriptionBilling)
+	mux.HandleFunc("GET /abrechnung", s.billingOverviewPage)
+	mux.HandleFunc("GET /recall", s.recallPage)
+	mux.HandleFunc("POST /rechnung/{id}/bezahlt", s.markInvoicePaid)
+	mux.HandleFunc("POST /rechnung/{id}/storno", s.cancelInvoice)
 	mux.HandleFunc("POST /patient/{id}/befund", s.newBefund)
 	mux.HandleFunc("POST /patient/{id}/test", s.linkPatientTest)
 	mux.HandleFunc("GET /patient/{id}/test/{eid}", s.runTestForm)
@@ -209,14 +217,17 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /patient/{id}/termine/druck", s.printAppointments)
 	mux.HandleFunc("GET /kalender/{file}", s.calendarFeed)
 
-	// Verwaltung: nur für Admins – sonst 404.
-	mux.HandleFunc("GET /admin", s.adminOnly(s.adminHome))
+	// Verwaltung: Admins vollständig; 4. Rolle (editor) nur freigegebene Teilbereiche.
+	mux.HandleFunc("GET /admin", s.adminOrEditor(s.adminHome))
 	mux.HandleFunc("GET /admin/auth", s.adminAuthPage)
 	mux.HandleFunc("POST /admin/auth/totp", s.adminAuthTOTP)
 	mux.HandleFunc("POST /admin/auth/passkey/start", s.adminAuthPasskeyStart)
 	mux.HandleFunc("POST /admin/auth/passkey/finish", s.adminAuthPasskeyFinish)
-	mux.HandleFunc("GET /admin/patienten", s.adminOnly(s.adminAllPatients))
+	mux.HandleFunc("GET /admin/patienten", s.adminOrEditor(s.adminAllPatients))
 	mux.HandleFunc("GET /admin/protokoll", s.adminOnly(s.adminAuditLog))
+	mux.HandleFunc("GET /admin/backup", s.adminOnly(s.adminBackupPage))
+	mux.HandleFunc("POST /admin/backup", s.adminOnly(s.adminBackupCreate))
+	mux.HandleFunc("GET /admin/backup/{file}", s.adminOnly(s.adminBackupDownload))
 	mux.HandleFunc("GET /admin/patient/{id}/export", s.adminOnly(s.adminPatientExport))
 	mux.HandleFunc("POST /admin/patient/{id}/export", s.adminOnly(s.downloadPatientExport))
 	mux.HandleFunc("GET /admin/einstellungen", s.adminOnly(s.settingsPage))
@@ -227,6 +238,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /hinweise/gelesen", s.notificationsReadAll)
 	mux.HandleFunc("POST /hinweise/{id}/gelesen", s.notificationRead)
 	mux.HandleFunc("GET /admin/website", s.adminOnly(s.websiteEditor))
+	mux.HandleFunc("GET /admin/website/aktuelles", s.adminOrEditor(s.adminWebsitePushPage))
+	mux.HandleFunc("POST /admin/website/aktuelles", s.adminOrEditor(s.adminWebsitePushNotice))
+	mux.HandleFunc("POST /admin/website/aktuelles/oeffnungszeiten", s.adminOrEditor(s.adminWebsitePushHours))
 	mux.HandleFunc("POST /admin/website/kontakt", s.adminOnly(s.saveWebsiteContact))
 	mux.HandleFunc("GET /admin/website/statistics", s.adminOnly(s.websiteStatisticsPage))
 	mux.HandleFunc("POST /admin/website", s.adminOnly(s.saveWebsite))
@@ -246,6 +260,27 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/formulare", s.adminOnly(s.formAction))
 	mux.HandleFunc("POST /admin/formulare/upload", s.adminOnly(s.formUpload))
 	mux.HandleFunc("POST /admin/formulare/url", s.adminOnly(s.formFromURL))
+	mux.HandleFunc("GET /admin/tarife", s.adminOnly(s.adminTariffsPage))
+	mux.HandleFunc("POST /admin/tarife", s.adminOnly(s.adminCreateTariff))
+	mux.HandleFunc("POST /admin/tarife/{id}/aktiv", s.adminOnly(s.adminToggleTariff))
+	mux.HandleFunc("POST /admin/tarife/{id}/position", s.adminOnly(s.adminAddTariffRate))
+	mux.HandleFunc("POST /admin/tarife/position/{rid}/loeschen", s.adminOnly(s.adminDeleteTariffRate))
+	mux.HandleFunc("POST /admin/tarife/{id}/loeschen", s.adminOnly(s.adminDeleteTariff))
+	mux.HandleFunc("POST /admin/tarife/zuzahlung", s.adminOnly(s.adminSaveCopayRule))
+	mux.HandleFunc("POST /admin/tarife/zuzahlung/{id}/loeschen", s.adminOnly(s.adminDeleteCopayRule))
+	mux.HandleFunc("GET /admin/team", s.adminOnly(s.adminTeamPage))
+	mux.HandleFunc("POST /admin/team", s.adminOnly(s.adminCreateTherapist))
+	mux.HandleFunc("GET /admin/team/{id}", s.adminOnly(s.adminTherapistPage))
+	mux.HandleFunc("POST /admin/team/{id}", s.adminOnly(s.adminUpdateTherapist))
+	mux.HandleFunc("POST /admin/team/{id}/abwesenheit", s.adminOnly(s.adminAddTherapistAbsence))
+	mux.HandleFunc("POST /admin/team/{id}/zertifikat", s.adminOnly(s.adminAddTherapistLicence))
+	mux.HandleFunc("POST /admin/abwesenheit/{aid}/loeschen", s.adminOnly(s.adminDeleteTherapistAbsence))
+	mux.HandleFunc("GET /admin/zertifikat/{lid}", s.adminOnly(s.adminServeCertificate))
+	mux.HandleFunc("POST /admin/zertifikat/{lid}/loeschen", s.adminOnly(s.adminDeleteTherapistLicence))
+	mux.HandleFunc("POST /admin/behandlungsarten", s.adminOnly(s.adminCreateTreatmentType))
+	mux.HandleFunc("POST /admin/behandlungsarten/{tid}", s.adminOnly(s.adminUpdateTreatmentType))
+	mux.HandleFunc("POST /admin/behandlungsarten/{tid}/loeschen", s.adminOnly(s.adminDeleteTreatmentType))
+	mux.HandleFunc("POST /admin/kostentraeger", s.adminOnly(s.adminSavePayerLicenceRules))
 	mux.HandleFunc("GET /admin/symbole", s.adminOnly(s.symbolsPage))
 	mux.HandleFunc("POST /admin/symbole", s.adminOnly(s.addSymbol))
 	mux.HandleFunc("POST /admin/symbole/{key}", s.adminOnly(s.updateBuiltinSymbol))
@@ -370,8 +405,15 @@ func cacheForever(next http.Handler) http.Handler {
 var md = goldmark.New(goldmark.WithExtensions(extension.GFM)) // ohne WithUnsafe: kein rohes HTML
 
 var funcs = template.FuncMap{
-	"kindLabel": store.KindLabel,
-	"profLabel": store.ProfessionLabel,
+	"kindLabel":          store.KindLabel,
+	"profLabel":          store.ProfessionLabel,
+	"payerKindLabel":     payerKindLabel,
+	"rateCatLabel":       rateCategoryLabel,
+	"billingStatusLabel": billingStatusLabel,
+	"absenceKindLabel":   absenceKindLabel,
+	"rxTitle":            prescriptionAppointmentTitle,
+	"rxDuration":         func(rx store.Prescription, fallback int) int { return inferMeasureDuration(rx.Measures, fallback) },
+	"rxPayer":            prescriptionPayerLabel,
 	"md": func(src string) template.HTML {
 		var b bytes.Buffer
 		if err := md.Convert([]byte(src), &b); err != nil {
@@ -502,6 +544,8 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, sta
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("Pragma", "no-cache")
 	w.WriteHeader(status)
 	buf.WriteTo(w)
 }

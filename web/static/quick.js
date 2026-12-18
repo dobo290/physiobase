@@ -169,6 +169,13 @@
     t.addEventListener("click", () => selectTab(t.dataset.quickTab));
   }
 
+  for (const btn of dlg.querySelectorAll("[data-quick-close]")) {
+    btn.addEventListener("click", () => dlg.close("abbrechen"));
+  }
+  dlg.addEventListener("click", (evt) => {
+    if (evt.target === dlg) dlg.close("abbrechen");
+  });
+
   // Checkboxen lassen sich einzeln anklicken; Shift-Klick markiert zusätzlich
   // den Bereich zwischen der letzten und der aktuellen Auswahl.
   const lastCheck = new WeakMap();

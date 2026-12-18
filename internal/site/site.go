@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
@@ -32,6 +33,31 @@ type Options struct {
 	SecureCookies bool
 }
 
+// Notice ist ein kurzfristiges Hinweisbanner für die öffentliche Praxiswebsite
+// (z. B. Betriebsurlaub oder geänderte Öffnungszeiten).
+type Notice struct {
+	Active     bool   `json:"active"`
+	Kind       string `json:"kind"` // vacation, hours, info
+	Title      string `json:"title"`
+	Body       string `json:"body"`
+	ValidFrom  string `json:"valid_from"`
+	ValidUntil string `json:"valid_until"`
+}
+
+// VisibleOn meldet, ob der Hinweis am Tag today (YYYY-MM-DD) angezeigt werden soll.
+func (n Notice) VisibleOn(today string) bool {
+	if !n.Active || strings.TrimSpace(n.Title) == "" {
+		return false
+	}
+	if n.ValidFrom != "" && today < n.ValidFrom {
+		return false
+	}
+	if n.ValidUntil != "" && today > n.ValidUntil {
+		return false
+	}
+	return true
+}
+
 // View is the render state for one public page or the admin preview.
 type View struct {
 	Preview        bool
@@ -45,6 +71,8 @@ type View struct {
 	SiteName       string
 	HeroImageURL   string
 	Theme          store.WebsiteTheme
+	Notice         *Notice
+	OpeningHours   string
 }
 
 func Render(w http.ResponseWriter, p store.WebsitePage, section Section, live map[string]bool, view View) error {
@@ -179,6 +207,14 @@ func renderSection(w http.ResponseWriter, r *http.Request, reader Reader, opts O
 	if p.HeroImage > 0 {
 		heroURL = fmt.Sprintf("/praxisbilder/%d", p.HeroImage)
 	}
+	var liveNotice *Notice
+	if rawNotice, err := reader.WebsiteSetting(ctx, "live_notice"); err == nil && rawNotice != "" {
+		var n Notice
+		if json.Unmarshal([]byte(rawNotice), &n) == nil && n.VisibleOn(time.Now().Format("2006-01-02")) {
+			liveNotice = &n
+		}
+	}
+	openingHours, _ := reader.WebsiteSetting(ctx, "opening_hours")
 	contactEnabled := opts.SMTP.Enabled() && !opts.Demo && validEmail(contactTo)
 	view := View{
 		StatsEnabled:   opts.StatsEnabled,
@@ -191,6 +227,8 @@ func renderSection(w http.ResponseWriter, r *http.Request, reader Reader, opts O
 		SiteName:       opts.SiteName,
 		HeroImageURL:   heroURL,
 		Theme:          theme,
+		Notice:         liveNotice,
+		OpeningHours:   openingHours,
 	}
 	if opts.StatsEnabled && consent == "accepted" {
 		ensureStatsCookie(w, r, opts)

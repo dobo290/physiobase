@@ -17,7 +17,7 @@
   {{end}}
 </header>
 
-{{if not .Me.IsReception}}<article id="befunde">
+{{if .Me.CanSeeClinical}}<article id="befunde">
   <h3>Befunde</h3>
   {{if .Befunde}}
   <div class="tablewrap">
@@ -100,14 +100,14 @@
 {{end}}
 
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
-<article id="termine">
+{{if not .Me.IsEditor}}<article id="termine">
   <h3>Termine</h3>
   {{with .Appt.Upcoming}}
   <div class="appts">
   {{range .}}
     <div class="appt{{if .Cancelled}} cancelled{{end}}">
       <span class="appt-time">{{day .Start}} · {{hm .Start}}–{{hm .End}}</span>
-      <span>{{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{if .MeasureName}} · {{.MeasureName}} ({{.TreatmentUnits}} Einh.){{end}}{{if .Cancelled}} · <strong>abgesagt</strong>{{end}}{{if not .CompletedAt.IsZero}} · <strong>durchgeführt</strong>{{end}}</span>
+      <span>{{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{with .Payer}} · {{.}}{{end}}{{if .MeasureName}} · {{.MeasureName}} ({{.TreatmentUnits}} Einh.){{end}}{{if .Cancelled}} · <strong>abgesagt</strong>{{end}}{{if not .CompletedAt.IsZero}} · <strong>durchgeführt</strong>{{end}}</span>
       <span class="appt-actions">
         <a href="/termin/{{.ID}}" class="small-link">Bearbeiten</a>
         {{if not .CompletedAt.IsZero}}<span class="muted">brutto {{money .ChargeCents}}{{if gt .UnitCopayCents 0}} · Zuzahlung {{money .CopayChargeCents}}{{end}}</span>{{else if and (not .Cancelled) (isPast .End)}}<form method="post" action="/termin/{{.ID}}/durchgefuehrt" class="inline"><input type="hidden" name="complete" value="1"><button type="submit" class="link small-link">Durchgeführt</button></form>{{end}}
@@ -118,12 +118,12 @@
   </div>
   {{else}}<p class="muted">Keine anstehenden Termine.</p>{{end}}
   {{with .Appt.Past}}<details><summary>Vergangene Termine ({{len .}})</summary>
-    <ul class="past-appts">{{range .}}<li>{{day .Start}} {{hm .Start}} · {{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{if .MeasureName}} · {{.MeasureName}} ({{.TreatmentUnits}} Einh.){{end}}{{if .Cancelled}} · abgesagt{{end}}
+    <ul class="past-appts">{{range .}}<li>{{day .Start}} {{hm .Start}} · {{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{with .Payer}} · {{.}}{{end}}{{if .MeasureName}} · {{.MeasureName}} ({{.TreatmentUnits}} Einh.){{end}}{{if .Cancelled}} · abgesagt{{end}}
       {{if not .CompletedAt.IsZero}} · durchgeführt (brutto {{money .ChargeCents}}{{if gt .UnitCopayCents 0}}, Zuzahlung {{money .CopayChargeCents}}{{end}}){{else if not .Cancelled}} · <form method="post" action="/termin/{{.ID}}/durchgefuehrt" class="inline"><input type="hidden" name="complete" value="1"><button type="submit" class="link small-link">Als durchgeführt markieren</button></form>{{end}}
       · <a href="/termin/{{.ID}}">Bearbeiten</a></li>{{end}}</ul>
   </details>{{end}}
 
-  <details{{if not .Appt.Upcoming}} open{{end}}>
+  <details{{if or (not .Appt.Upcoming) .Appt.AF.AutoOpen}} open{{end}}>
     <summary>+ Termine anlegen</summary>
     <form method="post" action="/termine">
       <input type="hidden" name="patient" value="{{$p.ID}}"><input type="hidden" name="back" value="patient">
@@ -148,8 +148,9 @@
     </div>
   </div>
 </article>
+{{end}}
 
-{{if not .Me.IsReception}}
+{{if .Me.CanSeeClinical}}
 {{if .QHist}}
 <article id="frageboegen">
   <h3>Fragebögen im Verlauf</h3>
@@ -298,15 +299,24 @@
 <article id="handouts">
   <h3>Heimprogramme</h3>
   {{if .Handouts}}<ul>{{range .Handouts}}<li><a href="/handout/{{.ID}}">{{.Title}}</a> <small class="muted">{{.Count}} Übung(en) · {{date .Updated}}</small></li>{{end}}</ul>{{end}}
+  {{if .HandoutTemplates}}
   <form method="post" action="/patient/{{$p.ID}}/handout" class="row">
-    <input name="title" placeholder="Titel, z. B. Woche 1" aria-label="Titel">
-    <button type="submit" class="secondary">+ Handout</button>
+    <select name="template_id" aria-label="Vorlage wählen" required>
+      <option value="">Aus Vorlage übernehmen …</option>
+      {{range .HandoutTemplates}}<option value="{{.ID}}">{{.Title}} ({{.Count}} Übung(en))</option>{{end}}
+    </select>
+    <button type="submit" class="secondary">Übernehmen</button>
+  </form>
+  {{end}}
+  <form method="post" action="/patient/{{$p.ID}}/handout" class="row">
+    <input name="title" placeholder="Neues Handout, z. B. Woche 1" aria-label="Titel">
+    <button type="submit" class="secondary outline">+ Neu</button>
   </form>
 </article>
 </div>
 {{end}}
 
-<details>
+<details{{if .Me.IsEditor}} open{{end}}>
   <summary>Stammdaten bearbeiten</summary>
   <form method="post" action="/patient/{{$p.ID}}">
     <div class="grid">

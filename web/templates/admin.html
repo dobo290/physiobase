@@ -1,6 +1,7 @@
 {{define "title"}}Verwaltung{{end}}
 {{define "content"}}
 <h2>Verwaltung</h2>
+{{if .Me.IsAdmin}}
 <p class="muted">Nur für Admins. Wenn die starke Admin-Authentifizierung aktiviert ist, braucht es einen Passkey oder Zwei-Faktor-Code.</p>
 <div class="cards">
   <a class="card" href="/admin/patienten"><strong>Alle Patienten</strong>
@@ -9,15 +10,33 @@
     <span class="summary">Unveränderliches Protokoll der Änderungen und Löschungen</span></a>
   <a class="card" href="/admin/benutzer"><strong>Benutzer &amp; Passkeys</strong>
     <span class="summary">{{len .Users}} Benutzer · anlegen, Rollen, Passwörter, Einrichtungs-Links, Passkeys</span></a>
+  <a class="card" href="/admin/team"><strong>Team &amp; Qualifikationen</strong>
+    <span class="summary">Behandelnde, Stammdaten, Urlaubstage, Behandlungsarten &amp; Zertifikate</span></a>
   <a class="card" href="/admin/einstellungen"><strong>Einstellungen</strong>
     <span class="summary">Praxisname, Logo, alle Texte auf Ausdrucken und in E-Mails, Termin-Vorgaben</span></a>
-  <a class="card" href="/admin/website"><strong>Praxiswebsite</strong><span>Seiten, Praxisbilder und Design verwalten</span></a>
+  <a class="card" href="/admin/website"><strong>Praxiswebsite</strong>
+    <span class="summary">Seiten, Praxisbilder, Design, Kontaktformular und Statistik</span></a>
+  <a class="card" href="/admin/website/aktuelles"><strong>Website-Schnellmeldungen</strong>
+    <span class="summary">Betriebsurlaub, geänderte Öffnungszeiten und Hinweise live schalten</span></a>
   <a class="card" href="/admin/hinweise"><strong>Hinweise</strong>
     <span class="summary">Meldungen der Praxis, Glocke für alle Benutzer und RSS-Quellen</span></a>
   <a class="card" href="/admin/formulare"><strong>Befundbögen</strong>
     <span class="summary">{{len .Forms}} installiert · Standardbogen, weitere Bögen installieren, entfernen</span></a>
+  <a class="card" href="/admin/tarife"><strong>Tarife &amp; Preise</strong>
+    <span class="summary">GKV-Tarifupdates, Zusatzpositionen, Privatpreislisten und Zuzahlungsregeln pflegen</span></a>
+  <a class="card" href="/admin/backup"><strong>Datensicherung</strong>
+    <span class="summary">SQLite-Snapshots prüfen, sofort sichern und herunterladen</span></a>
   <a class="card" href="/admin/symbole"><strong>Symbole</strong>
     <span class="summary">Mitgelieferte Symbole anpassen und eigene Stempel-Symbole verwalten</span></a>
 </div>
 {{if not .Passkeys}}<p class="error">Passkeys sind aus, weil keine HTTPS-Adresse eingestellt ist (PHYSIOBASE_BASE_URL).</p>{{end}}
+{{else}}
+<p class="muted">Freigegebene Verwaltungsbereiche für die Redaktionsrolle (ohne klinische Akten oder Systemeinstellungen).</p>
+<div class="cards">
+  <a class="card" href="/admin/patienten"><strong>Alle Patienten</strong>
+    <span class="summary">Vollständiges Patientenverzeichnis einschließlich Archiv (Stammdaten)</span></a>
+  <a class="card" href="/admin/website/aktuelles"><strong>Website-Schnellmeldungen</strong>
+    <span class="summary">Betriebsurlaub, geänderte Öffnungszeiten und Hinweise live schalten</span></a>
+</div>
+{{end}}
 {{end}}

@@ -17,6 +17,12 @@
   {{if .Menu}}<nav aria-label="Hauptnavigation">{{range .Menu}}<a href="{{.Path}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
 </header>
 <main id="inhalt">
+{{with .View.Notice}}
+<aside class="site-notice site-notice-{{.Kind}}" role="status">
+  <strong>{{.Title}}</strong>
+  <p>{{.Body}}</p>
+</aside>
+{{end}}
 <header class="page-head{{if .View.HeroImageURL}} has-hero{{end}}">
 {{if .View.HeroImageURL}}<img class="page-hero" src="{{.View.HeroImageURL}}" alt="">{{end}}
 <div class="page-head-inner">
@@ -25,6 +31,12 @@
 </div>
 </header>
 {{.Body}}
+{{if and .View.OpeningHours (or (eq .Section.Slug "start") (eq .Section.Slug "kontakt"))}}
+<section class="site-panel site-hours">
+  <h2>Öffnungszeiten</h2>
+  <p class="site-hours-text">{{.View.OpeningHours}}</p>
+</section>
+{{end}}
 {{if eq .Section.Slug "kontakt"}}
 <section id="kontaktformular" class="site-panel">
 <h2>Kontaktformular</h2>

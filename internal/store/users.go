@@ -33,11 +33,20 @@ func (u User) IsAdmin() bool { return u.Role == "admin" }
 // IsReception: Empfang/Assistenz – Termine und Stammdaten, keine Befunde.
 func (u User) IsReception() bool { return u.Role == "reception" }
 
+// IsEditor: Redaktion / Praxis-Organisation – Wissensbasis, vollständige
+// Patientenliste (Stammdaten/Archiv) und Website-Schnellmeldungen (Betriebsurlaub,
+// Öffnungszeiten), ohne klinische Befunde oder volle Admin-Rechte.
+func (u User) IsEditor() bool { return u.Role == "editor" }
+
+// CanSeeClinical meldet, ob der Benutzer klinische Inhalte (Befunde, Verlauf,
+// Verordnungen, Dokumente, Abrechnung) sehen darf.
+func (u User) CanSeeClinical() bool { return u.Role == "admin" || u.Role == "user" }
+
 // normaliseRole bildet unbekannte Rollen auf „user“ ab, damit ein alter
 // Formularwert keine Rolle erfindet.
 func normaliseRole(role string) string {
 	switch role {
-	case "admin", "reception":
+	case "admin", "reception", "editor":
 		return role
 	default:
 		return "user"

@@ -228,6 +228,11 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	handoutTemplates, err := s.st.HandoutTemplates(ctx)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	docs, err := s.st.Docs(ctx, id)
 	if err != nil {
 		s.fail(w, r, err)
@@ -253,7 +258,7 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	appt, err := s.patientAppointmentData(r, id)
+	appt, err := s.patientAppointmentData(r, p)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -320,7 +325,7 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 		"MoreBefunde": moreBefunde, "MoreSessions": moreSessions, "AllHref": "/patient/" + strconv.FormatInt(id, 10) + "?alle=1",
 		"Linked": linked, "Linkable": linkable,
 		"RemoveTest": removeTest,
-		"Handouts":   handouts, "Trend": trend, "Today": time.Now().Format("2006-01-02"),
+		"Handouts":   handouts, "HandoutTemplates": handoutTemplates, "Trend": trend, "Today": time.Now().Format("2006-01-02"),
 		"Docs": docs, "DocCategories": s.lines("doc_categories"), "Summaries": summaries, "Appt": appt, "QHist": qhist, "Tests": ptests,
 		"TH":        seriesByEntry(histories),
 		"Retention": s.retentionInfo(r, id),
@@ -509,6 +514,15 @@ func (s *Server) createPatientHandout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	title := formText(r, "title")
+	if tid, ok := formID(r, "template_id"); ok {
+		hid, err := s.st.CopyHandoutForPatient(r.Context(), tid, p.ID, p.Name, title)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		redirect(w, r, "/handout/%d", hid)
+		return
+	}
 	if title == "" {
 		title = "Heimübungsprogramm"
 	}

@@ -1,0 +1,175 @@
+{{define "title"}}Tarife &amp; Preise{{end}}
+{{define "content"}}
+<nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li>Tarife &amp; Preise</li></ul></nav>
+<h1>Tarife, Preise &amp; Zuzahlungsregeln</h1>
+<p class="muted">Tarifänderungen, Zusatzpositionen (Hausbesuch, Berichte) und Privatpreise werden hier <strong>ausdrücklich durch den Admin</strong> gepflegt und aktiviert. Nichts wird automatisch heruntergeladen oder still ersetzt. Bestehende Verordnungen, Termine und historische Abrechnungen bleiben unverändert; für neu durchgeführte GKV-Termine zählt der am <strong>Leistungsdatum</strong> gültige Tarif.</p>
+
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+
+<article>
+  <h2>Neuen Tarif importieren / anlegen</h2>
+  <form method="post" action="/admin/tarife">
+    <div class="grid">
+      <label>Berufsgruppe
+        <select name="profession">
+          {{range .Professions}}<option value="{{.ID}}">{{.Label}}</option>{{end}}
+        </select>
+      </label>
+      <label>Kostenträger / Preisliste
+        <select name="payer_kind">
+          <option value="gkv">GKV (Heilmittelkatalog / Zusatzpositionen)</option>
+          <option value="private">Privat / Selbstzahler</option>
+          <option value="bundeswehr">Bundeswehr (Heilfürsorge)</option>
+          <option value="bg">BG / Unfallversicherung</option>
+        </select>
+      </label>
+      <label>Gültig ab <input type="date" name="valid_from" value="{{.Today}}" required></label>
+    </div>
+    <div class="grid">
+      <label>Versionsbezeichnung <input name="version" required placeholder="z. B. GKV Physiotherapie ab 01.07.2026 oder Privatliste 2026"></label>
+      <label>Standard-Kategorie für Import
+        <select name="default_category">
+          <option value="treatment">Heilmittel</option>
+          <option value="supplement">Zusatzposition (Hausbesuch, Bericht …)</option>
+          <option value="diagnostic">Diagnostik / Befundung</option>
+        </select>
+      </label>
+    </div>
+    <label>Quell-URL (optional) <input type="url" name="source_url" placeholder="https://www.gkv-spitzenverband.de/..."></label>
+    <label>Notiz (optional) <input name="notes" placeholder="z. B. Regionaler Stand oder Änderungshinweis"></label>
+    <label>Positionen einfügen (optional, eine Zeile je Position: <code>Code;Bezeichnung;Preis;Zuzahlung;Kategorie;Dauer</code>)
+      <textarea name="rates_csv" rows="5" placeholder="20501;Allgemeine Krankengymnastik (KG);31,20;3,12;treatment;20&#10;29901;Hausbesuch inkl. Wegegeld;22,50;2,25;supplement;0"></textarea>
+    </label>
+    <label class="checkline"><input type="checkbox" name="active" value="1" checked> Tarifversion sofort aktivieren</label>
+    <button type="submit">Tarifversion speichern</button>
+  </form>
+</article>
+
+<article>
+  <h2>Eigene &amp; importierte Tarifversionen</h2>
+  {{if .Versions}}
+  {{range .Versions}}
+  {{$v := .Version}}
+  <details class="tariff-version" open>
+    <summary>
+      <strong>{{$v.Version}}</strong> · {{profLabel $v.Profession}} · {{payerKindLabel $v.PayerKind}} · gültig ab {{de $v.ValidFrom}} · {{$v.RateCount}} Position(en)
+      {{if $v.Active}}<span class="ok">aktiv</span>{{else}}<span class="muted">inaktiv</span>{{end}}
+    </summary>
+    <p class="muted small">
+      {{with $v.SourceURL}}Quelle: <a href="{{.}}" target="_blank" rel="noopener">{{.}}</a> · {{end}}
+      Prüfsumme: <code>{{slice $v.Checksum 0 16}}…</code>{{with $v.Notes}} · {{.}}{{end}}
+    </p>
+    <div class="actions">
+      <form method="post" action="/admin/tarife/{{$v.ID}}/aktiv" class="inline">
+        <input type="hidden" name="active" value="{{if $v.Active}}0{{else}}1{{end}}">
+        <button type="submit" class="secondary outline small">{{if $v.Active}}Deaktivieren{{else}}Aktivieren{{end}}</button>
+      </form>
+      <form method="post" action="/admin/tarife/{{$v.ID}}/loeschen" class="inline">
+        <button type="submit" class="danger outline small">Tarifversion löschen</button>
+      </form>
+    </div>
+    {{if .Rates}}
+    <div class="tablewrap">
+    <table class="list">
+      <thead><tr><th>Code</th><th>Bezeichnung</th><th>Kategorie</th><th>Preis</th><th>Zuzahlung</th><th>Dauer</th><th></th></tr></thead>
+      <tbody>
+      {{range .Rates}}
+        <tr>
+          <td><code>{{.Code}}</code></td>
+          <td>{{.Name}}</td>
+          <td class="muted">{{rateCatLabel .Category}}</td>
+          <td>{{money .UnitPriceCents}}</td>
+          <td>{{money .CopayCents}}</td>
+          <td>{{if .DurationMin}}{{.DurationMin}} Min.{{else}}—{{end}}</td>
+          <td>
+            <form method="post" action="/admin/tarife/position/{{.ID}}/loeschen" class="inline">
+              <button type="submit" class="link small-link" title="Position entfernen">✕</button>
+            </form>
+          </td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+    </div>
+    {{else}}<p class="muted">Noch keine Positionen in dieser Version.</p>{{end}}
+    <form method="post" action="/admin/tarife/{{$v.ID}}/position" class="tariff-rate-add">
+      <div class="grid">
+        <label>Code <input name="code" placeholder="z. B. 29901"></label>
+        <label>Bezeichnung <input name="name" required placeholder="z. B. Hausbesuch oder Privat-MT"></label>
+        <label>Kategorie
+          <select name="category">
+            <option value="treatment">Heilmittel</option>
+            <option value="supplement">Zusatzposition</option>
+            <option value="diagnostic">Diagnostik</option>
+          </select>
+        </label>
+        <label>Preis (EUR) <input name="price" inputmode="decimal" placeholder="32,50" required></label>
+        <label>Zuzahlung (EUR) <input name="copay" inputmode="decimal" placeholder="0,00"></label>
+        <label>Dauer (Min.) <input type="number" name="duration" min="0" max="480" placeholder="0"></label>
+      </div>
+      <button type="submit" class="secondary small">+ Position hinzufügen</button>
+    </form>
+  </details>
+  {{end}}
+  {{else}}
+  <p class="muted">Noch keine eigenen Tarifversionen oder Privatpreislisten hinterlegt. Es gelten die mitgelieferten GKV-Basiskataloge unten.</p>
+  {{end}}
+</article>
+
+<article id="zuzahlung">
+  <h2>Zuzahlungsregeln (getrennt von Preislisten)</h2>
+  <p class="muted">Für die feste GKV-Rezeptgebühr je Verordnung gilt das Datum der <strong>ersten erbrachten Behandlung</strong> (z. B. 15,00 € ab 01.01.2027 auch für eine Verordnung vom Dezember 2026, wenn die Behandlung erst im Januar beginnt).</p>
+  {{if .CopayRules}}
+  <div class="tablewrap">
+  <table class="list">
+    <thead><tr><th>Gültig ab</th><th>Feste Rezeptgebühr</th><th>Anteil</th><th>Quelle / Hinweis</th><th></th></tr></thead>
+    <tbody>
+    {{range .CopayRules}}
+      <tr>
+        <td><strong>{{de .ValidFrom}}</strong></td>
+        <td>{{money .PrescriptionFeeCents}}</td>
+        <td>{{.Percent}} %</td>
+        <td class="muted">{{.Source}}</td>
+        <td>
+          <form method="post" action="/admin/tarife/zuzahlung/{{.ID}}/loeschen" class="inline">
+            <button type="submit" class="link small-link" title="Regel löschen">✕</button>
+          </form>
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{end}}
+  <form method="post" action="/admin/tarife/zuzahlung">
+    <div class="grid">
+      <label>Gültig ab <input type="date" name="valid_from" required placeholder="2027-01-01"></label>
+      <label>Rezeptgebühr (EUR) <input name="prescription_fee" inputmode="decimal" value="15,00" required></label>
+      <label>Prozentanteil (%) <input type="number" name="percent" value="10" min="0" max="100"></label>
+      <label>Quelle / Rechtsgrundlage <input name="source" placeholder="z. B. § 61 SGB V ab 01.01.2027"></label>
+    </div>
+    <button type="submit" class="secondary">Zuzahlungsregel speichern</button>
+  </form>
+</article>
+
+<article>
+  <h2>Mitgelieferte GKV-Basiskataloge</h2>
+  <p class="muted">Diese Kataloge sind fest im Programm enthalten und bleiben als Ausgangsstand erhalten, bis eine neuere Tarifversion aktiviert wird.</p>
+  <div class="tablewrap">
+  <table class="list">
+    <thead><tr><th>Berufsgruppe</th><th>Gültig ab</th><th>Positionen</th><th>Quelle</th></tr></thead>
+    <tbody>
+    {{range .Builtins}}
+      <tr>
+        <td><strong>{{.Label}}</strong></td>
+        <td>{{de .ValidFrom}}</td>
+        <td>{{.RateCount}}</td>
+        <td>{{if .URL}}<a href="{{.URL}}" target="_blank" rel="noopener">{{.Source}}</a>{{else}}{{.Source}}{{end}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+</article>
+{{end}}

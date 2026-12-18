@@ -26,13 +26,13 @@ func TestRouteMatrix(t *testing.T) {
 
 	admin := []string{
 		"/", "/patienten", "/patient/1", "/befunde", "/befund/1", "/termine", "/handouts",
-		"/handout/1", "/konto", "/admin", "/admin/patienten", "/admin/benutzer", "/admin/einstellungen", "/admin/symbole", "/admin/formulare", "/admin/hinweise", "/admin/website", "/admin/website/vorschau", "/admin/website/statistics",
+		"/handout/1", "/abrechnung", "/recall", "/konto", "/admin", "/admin/patienten", "/admin/benutzer", "/admin/team", "/admin/einstellungen", "/admin/symbole", "/admin/formulare", "/admin/tarife", "/admin/backup", "/admin/hinweise", "/admin/website", "/admin/website/aktuelles", "/admin/website/vorschau", "/admin/website/statistics",
 		"/eintrag/1", "/patient/1/vergleich", "/api/tests?q=Test", "/api/quick", "/api/patienten", "/hinweise",
 	}
 	// Seiten, die auch ein normaler Benutzer sehen darf.
 	shared := map[string]bool{
 		"/": true, "/patienten": true, "/patient/1": true, "/befunde": true, "/befund/1": true,
-		"/termine": true, "/handouts": true, "/handout/1": true, "/konto": true,
+		"/termine": true, "/handouts": true, "/handout/1": true, "/abrechnung": true, "/recall": true, "/konto": true,
 		"/eintrag/1": true, "/patient/1/vergleich": true, "/api/tests?q=Test": true, "/api/quick": true, "/api/patienten": true,
 		"/hinweise": true,
 	}

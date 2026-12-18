@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"forge.gpl-nas.de/physiobase/internal/mailer"
 	"forge.gpl-nas.de/physiobase/internal/site"
@@ -134,9 +135,15 @@ func (s *Server) previewWebsite(w http.ResponseWriter, r *http.Request) {
 	if p.HeroImage > 0 {
 		heroURL = fmt.Sprintf("/admin/website/bilder/%d", p.HeroImage)
 	}
+	hours, _ := s.st.WebsiteSetting(r.Context(), websiteOpeningHoursKey)
+	var noticePtr *site.Notice
+	if n := s.loadWebsiteNotice(r.Context()); n.VisibleOn(time.Now().Format("2006-01-02")) {
+		noticePtr = &n
+	}
 	if err := site.Render(w, p, sec, live, site.View{
 		Preview: true, StatsEnabled: s.cfg.SiteStats, ContactEnabled: contactReady,
 		Description: p.Description, SiteName: s.practice(), Theme: theme, HeroImageURL: heroURL,
+		Notice: noticePtr, OpeningHours: hours,
 	}); err != nil {
 		s.fail(w, r, err)
 	}

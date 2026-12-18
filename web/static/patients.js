@@ -1,20 +1,190 @@
-// Verordnungsabhängige Mehrfachauswahl abrechenbarer Maßnahmen.
+// Verordnungsabhängige Mehrfachauswahl abrechenbarer Maßnahmen, Einheiten je Maßnahme
+// und automatische Vorbelegung von Behandlungsart, Dauer, Kostenträger und Ort.
 (() => {
   document.querySelectorAll("[data-rx-select]").forEach((rx) => {
     const form = rx.closest("form");
     const picker = form?.querySelector("[data-measure-picker]");
     if (!picker) return;
-    const sync = () => {
-      picker.querySelectorAll(".measure-choice[data-prescription]").forEach((choice) => {
-        const input = choice.querySelector("[data-measure-choice]");
-        const hidden = choice.dataset.prescription !== rx.value;
-        choice.hidden = hidden;
+    const syncChoice = (choice, hidden) => {
+      const input = choice.querySelector("[data-measure-choice]");
+      const units = choice.querySelector("[data-measure-units]");
+      choice.hidden = hidden;
+      if (input) {
         input.disabled = hidden;
         if (hidden) input.checked = false;
-      });
+      }
+      if (units) {
+        units.disabled = hidden || !(input && input.checked);
+      }
     };
-    rx.addEventListener("change", sync);
-    sync();
+    const sync = (prefill) => {
+      let visibleCount = 0;
+      let checkedVisible = 0;
+      picker.querySelectorAll(".measure-choice[data-prescription]").forEach((choice) => {
+        const hidden = choice.dataset.prescription !== rx.value;
+        syncChoice(choice, hidden);
+        if (!hidden) {
+          visibleCount++;
+          const input = choice.querySelector("[data-measure-choice]");
+          if (input && input.checked) checkedVisible++;
+        }
+      });
+      // Bei aktiver Vorbelegung (Termin-Neuanlage) alle Maßnahmen der neu gewählten
+      // Verordnung anhaken und Behandlungsart, Dauer, Kostenträger und Hausbesuch übernehmen.
+      if (prefill && rx.hasAttribute("data-rx-prefill") && rx.value !== "0") {
+        if (visibleCount > 0 && checkedVisible === 0) {
+          picker.querySelectorAll(".measure-choice[data-prescription]").forEach((choice) => {
+            if (choice.dataset.prescription === rx.value) {
+              const input = choice.querySelector("[data-measure-choice]");
+              if (input) input.checked = true;
+              syncChoice(choice, false);
+            }
+          });
+        }
+        const opt = rx.selectedOptions && rx.selectedOptions[0];
+        if (opt && form) {
+          if (opt.dataset.title) {
+            form.querySelectorAll('input[name$=".title"], input[name="title"]').forEach((el) => {
+              el.value = opt.dataset.title;
+            });
+          }
+          if (opt.dataset.duration) {
+            form.querySelectorAll('input[name$=".duration"], input[name="duration"]').forEach((el) => {
+              el.value = opt.dataset.duration;
+            });
+          }
+          if (opt.dataset.payer) {
+            const payerEl = form.querySelector('input[name="payer"]');
+            if (payerEl) payerEl.value = opt.dataset.payer;
+          }
+          if (opt.dataset.houseVisit === "1") {
+            const locEl = form.querySelector('input[name="location"]');
+            if (locEl && !locEl.value) locEl.value = "Hausbesuch";
+          }
+        }
+      }
+    };
+    picker.addEventListener("change", (evt) => {
+      const choice = evt.target.closest && evt.target.closest(".measure-choice[data-prescription]");
+      if (choice) syncChoice(choice, choice.hidden);
+    });
+    rx.addEventListener("change", () => sync(true));
+    sync(false);
+  });
+})();
+
+// Qualifikationsprüfung bei der Terminbuchung: zertifikatspflichtige Behandlungsarten
+// filtern bei zertifikatspflichtigen Kostenträgern (GKV, BG, Bundeswehr) auf Behandler
+// mit gültigem (nicht abgelaufenem) Zertifikat; bei Privat/Selbstzahler bleiben alle
+// wählbar und qualifizierte Behandler werden als Hinweis angezeigt.
+(() => {
+  "use strict";
+  document.querySelectorAll("[data-licence-meta]").forEach((wrap) => {
+    let meta = null;
+    try {
+      meta = JSON.parse(wrap.dataset.licenceMeta || "{}");
+    } catch {
+      return;
+    }
+    if (!meta || !Array.isArray(meta.types) || !meta.types.length) return;
+    const form = wrap.closest("form");
+    if (!form) return;
+    const hint = wrap.querySelector("[data-licence-hint]");
+
+    const detectPayerKind = () => {
+      const payerInput = form.querySelector('input[name="payer"]');
+      const raw = (payerInput ? payerInput.value : "").toLowerCase();
+      if (raw.includes("bg") || raw.includes("unfall")) return "bg";
+      if (raw.includes("bundeswehr") || raw.includes("heilfürsorge")) return "bundeswehr";
+      if (raw.includes("beihilfe")) return "beihilfe";
+      if (raw.includes("privat")) return "private";
+      if (raw.includes("selbstzahler")) return "self";
+      if (raw.includes("gkv")) return "gkv";
+      return "gkv";
+    };
+
+    const matchType = (text) => {
+      const lower = (text || "").toLowerCase();
+      if (!lower.trim()) return null;
+      for (const tt of meta.types) {
+        if (!tt.required) continue;
+        if (tt.name && lower.includes(tt.name.toLowerCase())) return tt;
+        if (tt.abbr && tt.abbr.length >= 2) {
+          const esc = tt.abbr.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          if (new RegExp("(^|[^a-zäöüß])" + esc.toLowerCase() + "([^a-zäöüß]|$)").test(lower)) return tt;
+        }
+      }
+      return null;
+    };
+
+    const applyFilter = () => {
+      const titleInputs = Array.from(form.querySelectorAll('input[name$=".title"], input[name="title"]'));
+      const firstTitle = titleInputs.length ? titleInputs[0].value : "";
+      const matched = matchType(firstTitle);
+      const payerKind = detectPayerKind();
+      const payerRequires = Boolean(meta.payers && meta.payers[payerKind]);
+      const selects = Array.from(form.querySelectorAll('select[name$=".therapist"], select[name="therapist"]'));
+
+      if (!matched) {
+        for (const sel of selects) {
+          for (const opt of sel.options) opt.disabled = false;
+        }
+        if (hint) {
+          hint.hidden = true;
+          hint.textContent = "";
+          hint.className = "licence-hint";
+        }
+        return;
+      }
+
+      const qualifiedNames = [];
+      let qualifiedCount = 0;
+      const firstSelect = selects[0];
+      if (firstSelect) {
+        for (const opt of firstSelect.options) {
+          if (!opt.value || opt.value === "0") continue;
+          const list = (meta.therapists && meta.therapists[opt.value]) || [];
+          if (list.includes(matched.id)) {
+            qualifiedCount++;
+            qualifiedNames.push(opt.textContent.trim());
+          }
+        }
+      }
+
+      for (const sel of selects) {
+        for (const opt of sel.options) {
+          if (!opt.value || opt.value === "0") {
+            opt.disabled = false;
+            continue;
+          }
+          const list = (meta.therapists && meta.therapists[opt.value]) || [];
+          const ok = list.includes(matched.id);
+          opt.disabled = payerRequires && !ok;
+          if (opt.disabled && opt.selected) sel.value = "0";
+        }
+      }
+
+      if (!hint) return;
+      hint.hidden = false;
+      if (payerRequires) {
+        if (qualifiedCount === 0) {
+          hint.className = "licence-hint error";
+          hint.textContent = "Kein aktiver Behandler mit gültiger Qualifikation für „" + matched.name + "“ hinterlegt (für diesen Kostenträger erforderlich).";
+        } else {
+          hint.className = "licence-hint muted";
+          hint.textContent = "Zertifikatspflichtig („" + matched.name + "“): Auswahl auf qualifizierte Behandler gefiltert (" + qualifiedNames.join(", ") + ").";
+        }
+      } else {
+        hint.className = "licence-hint muted";
+        hint.textContent = qualifiedCount > 0
+          ? "Keine Zertifikatspflicht für diesen Kostenträger. Qualifiziert für „" + matched.name + "“: " + qualifiedNames.join(", ") + "."
+          : "Keine Zertifikatspflicht für diesen Kostenträger (derzeit kein Zertifikat für „" + matched.name + "“ hinterlegt).";
+      }
+    };
+
+    form.addEventListener("input", applyFilter);
+    form.addEventListener("change", applyFilter);
+    applyFilter();
   });
 })();
 

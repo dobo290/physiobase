@@ -63,7 +63,16 @@
 {{with $c.Selected}}
 <aside class="cal-editor" id="editor">
   <h2>Termin bearbeiten</h2>
-  <p class="muted">{{$a := .}}{{$a.PatientName}} · {{day $a.Start}}</p>
+  {{$a := .}}
+  <p class="muted">{{$a.PatientName}} · {{day $a.Start}}{{with $a.Payer}} · {{.}}{{end}}</p>
+  <p class="cal-editor-links">
+    <a href="/patient/{{$a.PatientID}}">Patientenakte</a>
+    {{if not $c.IsReception}}
+      {{$lb := index $c.LatestBefund $a.PatientID}}
+      {{if $lb.ID}} · <a href="/befund/{{$lb.ID}}">Aktueller Befund ({{de $lb.Date}})</a>{{else}} · <a href="/patient/{{$a.PatientID}}#befunde">Befunde</a>{{end}}
+      {{if gt $a.PrescriptionID 0}} · <a href="/rezept/{{$a.PrescriptionID}}">Verordnung #{{$a.PrescriptionID}}</a>{{end}}
+    {{end}}
+  </p>
   <form method="post" action="/termin/{{.ID}}">
     <input type="hidden" name="back" value="kalender">
     <input type="hidden" name="prescription_selection_present" value="1">
@@ -83,6 +92,7 @@
       </label>
       <label>Art <input name="title" value="{{.Title}}"></label>
       <label>Ort <input name="location" value="{{.Location}}"></label>
+      <label>Kostenträger <input name="payer" value="{{.Payer}}" placeholder="z. B. GKV, Privat, Selbstzahler"></label>
       <label class="wide">Hinweis für den Patienten <input name="note" value="{{.Note}}"></label>
       <label>Verordnung
         <select name="prescription" data-rx-select><option value="0">Keine Verordnung</option>
@@ -90,12 +100,12 @@
         </select>
       </label>
       <div class="wide measure-picker" data-measure-picker><strong>Abrechenbare Maßnahmen</strong>
-        {{range $c.SelectedPrescriptions}}{{range .Measures}}<label class="measure-choice" data-prescription="{{.PrescriptionID}}"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $a.HasMeasure .ID}} checked{{end}}> {{.Name}}{{if .Code}} · {{.Code}}{{end}} · Rezept #{{.PrescriptionID}}{{if .UnitPriceCents}} · {{money .UnitPriceCents}} je Einheit{{end}}</label>{{end}}{{end}}
-        <small class="muted">Mehrere Maßnahmen pro Termin sind möglich; die Einheitenzahl gilt für jede ausgewählte Maßnahme.</small>
+        {{range $c.SelectedPrescriptions}}{{range .Measures}}<div class="measure-choice" data-prescription="{{.PrescriptionID}}"><label class="measure-choice-main"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $a.HasMeasure .ID}} checked{{end}}> <span>{{.Name}}{{if .Code}} · {{.Code}}{{end}} · Rezept #{{.PrescriptionID}}{{if .UnitPriceCents}} · {{money .UnitPriceCents}} je Einheit{{end}}</span></label><label class="measure-units-wrap"><span>Einh.</span><input type="number" name="measure_units_{{.ID}}" value="{{$a.MeasureUnits .ID}}" min="1" max="20" class="measure-units" data-measure-units aria-label="Einheiten für {{.Name}}"></label></div>{{end}}{{end}}
+        <small class="muted">Pro Maßnahme kann eine eigene Einheitenzahl angegeben werden (z. B. 2× KG + 1× Wärme). Die Verordnungs-Einheiten zählen das Kontingent der Verordnung.</small>
       </div>
-      <label>Verbrauchte Einheiten <input type="number" name="treatment_units" value="{{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}}" min="1" max="20"></label>
+      <label>Verordnungs-Einheiten <input type="number" name="treatment_units" value="{{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}}" min="1" max="20"></label>
     </div>
-    {{if not .CompletedAt.IsZero}}<p class="ok">Durchgeführt · brutto {{money .ChargeCents}}{{if gt .UnitCopayCents 0}} · Zuzahlung {{money .CopayChargeCents}}{{end}}</p>{{end}}
+    {{if not .CompletedAt.IsZero}}<p class="ok">Durchgeführt · brutto {{money .ChargeCents}}{{if gt .CopayChargeCents 0}} · Zuzahlung {{money .CopayChargeCents}}{{end}}</p>{{end}}
     <label class="consent"><input type="checkbox" name="cancelled" value="1"{{if .Cancelled}} checked{{end}}{{if not .CompletedAt.IsZero}} disabled{{end}}> Abgesagt</label>
     {{if $c.Conflicts}}
     <div class="confirm-box">
@@ -110,6 +120,13 @@
       <a href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}&amp;ansicht={{$c.Filter.View}}" class="secondary outline">Schließen</a>
     </div>
   </form>
+  {{if and (not $a.Cancelled) ($a.CompletedAt.IsZero) (isPast $a.End)}}
+  <form method="post" action="/termin/{{$a.ID}}/durchgefuehrt" class="cal-complete-form">
+    <input type="hidden" name="complete" value="1">
+    <input type="hidden" name="back" value="kalender">
+    <button type="submit" class="secondary small">Als durchgeführt markieren</button>
+  </form>
+  {{end}}
   <div class="cal-quick">
     <form method="post" action="/termin/{{.ID}}/verschieben" class="inline"><input type="hidden" name="delta_min" value="-15"><button type="submit" class="secondary outline small">−15 Min</button></form>
     <form method="post" action="/termin/{{.ID}}/verschieben" class="inline"><input type="hidden" name="delta_min" value="15"><button type="submit" class="secondary outline small">+15 Min</button></form>
@@ -170,6 +187,7 @@
         <span class="muted">{{.Title}}{{with .TherapistName}} · {{.}}{{end}}</span>
       </a>
       <a class="cal-card-patient" href="/patient/{{.PatientID}}#termine" target="_blank" rel="noopener" title="Patientenakte von {{.PatientName}}">↗</a>
+      {{if not $c.IsReception}}{{$lb := index $c.LatestBefund .PatientID}}{{if $lb.ID}}<a class="cal-card-befund" href="/befund/{{$lb.ID}}" target="_blank" rel="noopener" title="Aktueller Befund: {{$lb.Title}}">B</a>{{end}}{{end}}
       {{end}}
       {{if or (eq .Kind "block") .CompletedAt.IsZero}}<a class="cal-card-delete" href="{{if eq .Kind "block"}}/block/{{.ID}}#loeschen{{else}}/kalender?tag={{ymd .Start}}&amp;termin={{.ID}}#loeschen{{end}}" data-kind="{{.Kind}}" data-appt="{{.ID}}" data-tag="{{ymd .Start}}" data-who="{{.TherapistName}}" title="{{if eq .Kind "block"}}Sperrzeit{{else}}Termin{{end}} löschen">×</a>{{end}}
     </div>

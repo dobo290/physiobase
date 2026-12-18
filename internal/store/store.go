@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"forge.gpl-nas.de/physiobase/internal/database"
 )
 
 var ErrNotFound = errors.New("nicht gefunden")
@@ -18,6 +20,22 @@ type Store struct{ db *sql.DB }
 func New(db *sql.DB) *Store { return &Store{db: db} }
 
 func (s *Store) Ping(ctx context.Context) error { return s.db.PingContext(ctx) }
+
+// BackupSnapshot erstellt ein konsistentes SQLite-Backup (VACUUM INTO), prüft
+// es per PRAGMA integrity_check und bereinigt alte Sicherungen (wenn keep > 0).
+func (s *Store) BackupSnapshot(ctx context.Context, dir string, keep int) (string, error) {
+	name, err := database.Backup(ctx, s.db, dir)
+	if err != nil {
+		return "", err
+	}
+	if err := database.Verify(ctx, name); err != nil {
+		return name, err
+	}
+	if keep > 0 {
+		_ = database.Prune(dir, keep)
+	}
+	return name, nil
+}
 
 // ---------- Typen ----------
 
@@ -395,6 +413,57 @@ func (s *Store) CopyHandout(ctx context.Context, id int64) (int64, error) {
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO handout_items (handout_id, entry_id, pos, dosage, note)
 		SELECT ?, entry_id, pos, dosage, note FROM handout_items WHERE handout_id = ?`, nid, id); err != nil {
+		return 0, err
+	}
+	return nid, tx.Commit()
+}
+
+// HandoutTemplates liefert alle allgemeinen Handout-Vorlagen (ohne Patientenbindung).
+func (s *Store) HandoutTemplates(ctx context.Context) ([]Handout, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT h.id, h.title, h.recipient, h.notes, h.created_at, h.updated_at,
+		(SELECT COUNT(*) FROM handout_items WHERE handout_id = h.id)
+		FROM handouts h WHERE h.patient_id IS NULL ORDER BY h.title COLLATE NOCASE`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Handout
+	for rows.Next() {
+		var h Handout
+		var c, u int64
+		if err := rows.Scan(&h.ID, &h.Title, &h.Recipient, &h.Notes, &c, &u, &h.Count); err != nil {
+			return nil, err
+		}
+		h.Created, h.Updated = time.Unix(c, 0), time.Unix(u, 0)
+		out = append(out, h)
+	}
+	return out, rows.Err()
+}
+
+// CopyHandoutForPatient übernimmt eine allgemeine Handout-Vorlage mit allen
+// Übungen und Dosierungen direkt für einen Patienten.
+func (s *Store) CopyHandoutForPatient(ctx context.Context, templateID, patientID int64, recipient, customTitle string) (int64, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	var tmplTitle, tmplNotes string
+	if err := tx.QueryRowContext(ctx, `SELECT title, notes FROM handouts WHERE id = ? AND patient_id IS NULL`, templateID).
+		Scan(&tmplTitle, &tmplNotes); err != nil {
+		return 0, notFound(err)
+	}
+	title := strings.TrimSpace(customTitle)
+	if title == "" {
+		title = tmplTitle
+	}
+	var nid int64
+	if err := tx.QueryRowContext(ctx, `INSERT INTO handouts (title, recipient, notes, patient_id)
+		VALUES (?, ?, ?, ?) RETURNING id`, title, recipient, tmplNotes, nullID(patientID)).Scan(&nid); err != nil {
+		return 0, err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO handout_items (handout_id, entry_id, pos, dosage, note)
+		SELECT ?, entry_id, pos, dosage, note FROM handout_items WHERE handout_id = ?`, nid, templateID); err != nil {
 		return 0, err
 	}
 	return nid, tx.Commit()

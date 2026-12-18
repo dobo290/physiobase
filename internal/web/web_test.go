@@ -54,7 +54,7 @@ func newServerPair(t *testing.T, mod func(*config.Config)) (*httptest.Server, *h
 	}
 	t.Cleanup(func() { database.Close(db) })
 	hash, _ := HashPassword("geheim123")
-	cfg := &config.Config{Username: "admin", PasswordHash: hash, PracticeName: "Test", MediaDir: dir, DocsDir: filepath.Join(dir, "docs")}
+	cfg := &config.Config{Username: "admin", PasswordHash: hash, PracticeName: "Test", DataDir: dir, MediaDir: dir, DocsDir: filepath.Join(dir, "docs"), BackupDir: filepath.Join(dir, "backup")}
 	if mod != nil {
 		mod(cfg)
 	}

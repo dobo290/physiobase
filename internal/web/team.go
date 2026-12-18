@@ -1,0 +1,637 @@
+package web
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"forge.gpl-nas.de/physiobase/internal/store"
+)
+
+const maxCertUpload = 50 << 20 // 50 MB für Zertifikats-Scans/PDFs
+
+func (s *Server) certsDir() string {
+	if s.cfg.DataDir != "" {
+		return filepath.Join(s.cfg.DataDir, "zertifikate")
+	}
+	if s.cfg.DBPath != "" {
+		return filepath.Join(filepath.Dir(s.cfg.DBPath), "zertifikate")
+	}
+	return "zertifikate"
+}
+
+func absenceKindLabel(k string) string {
+	switch k {
+	case "vacation":
+		return "Urlaub"
+	case "training":
+		return "Fortbildung"
+	case "sick":
+		return "Krankheit"
+	case "other":
+		return "Sonstiges"
+	}
+	return k
+}
+
+func parseGermanFloat(raw string) (float64, error) {
+	s := strings.TrimSpace(strings.ReplaceAll(raw, ",", "."))
+	if s == "" {
+		return 0, nil
+	}
+	return strconv.ParseFloat(s, 64)
+}
+
+type teamMemberRow struct {
+	Profile       store.TherapistProfile
+	Vacation      store.VacationSummary
+	Licences      []store.TherapistLicence
+	ValidCount    int
+	ExpiredCount  int
+	ExpiringCount int
+}
+
+// matrixCell beschreibt den Qualifikationsstatus eines Behandlers für eine Behandlungsart.
+type matrixCell struct {
+	Status string // "valid", "expiring", "expired", "none"
+	Label  string
+}
+
+func buildLicenceMatrix(members []teamMemberRow, types []store.TreatmentType, today string) map[int64]map[int64]matrixCell {
+	out := make(map[int64]map[int64]matrixCell, len(members))
+	for _, m := range members {
+		row := make(map[int64]matrixCell, len(types))
+		for _, tt := range types {
+			row[tt.ID] = matrixCell{Status: "none", Label: "—"}
+		}
+		for _, l := range m.Licences {
+			if l.TreatmentTypeID == 0 {
+				continue
+			}
+			cur := row[l.TreatmentTypeID]
+			switch {
+			case !l.Expired(today) && !l.ExpiringSoon(today):
+				row[l.TreatmentTypeID] = matrixCell{Status: "valid", Label: "✓"}
+			case l.ExpiringSoon(today):
+				if cur.Status != "valid" {
+					row[l.TreatmentTypeID] = matrixCell{Status: "expiring", Label: "⚠"}
+				}
+			case l.Expired(today):
+				if cur.Status == "none" {
+					row[l.TreatmentTypeID] = matrixCell{Status: "expired", Label: "abgel."}
+				}
+			}
+		}
+		out[m.Profile.ID] = row
+	}
+	return out
+}
+
+func parseYearParam(r *http.Request) int {
+	if y, err := strconv.Atoi(r.URL.Query().Get("jahr")); err == nil && y >= 2000 && y <= 2100 {
+		return y
+	}
+	return time.Now().Year()
+}
+
+func (s *Server) adminTeamPage(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	year := parseYearParam(r)
+	today := time.Now().Format("2006-01-02")
+
+	profiles, err := s.st.TherapistProfiles(ctx)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	allLicences, err := s.st.TherapistLicences(ctx, 0)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	licByTherapist := map[int64][]store.TherapistLicence{}
+	for _, l := range allLicences {
+		licByTherapist[l.TherapistID] = append(licByTherapist[l.TherapistID], l)
+	}
+	members := make([]teamMemberRow, 0, len(profiles))
+	for _, p := range profiles {
+		vac, _, err := s.st.VacationSummaryFor(ctx, p, year)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		lics := licByTherapist[p.ID]
+		var validN, expN, soonN int
+		for _, l := range lics {
+			switch {
+			case l.Expired(today):
+				expN++
+			case l.ExpiringSoon(today):
+				validN++
+				soonN++
+			default:
+				validN++
+			}
+		}
+		members = append(members, teamMemberRow{
+			Profile: p, Vacation: vac, Licences: lics,
+			ValidCount: validN, ExpiredCount: expN, ExpiringCount: soonN,
+		})
+	}
+	types, err := s.st.TreatmentTypes(ctx)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	payerRules, err := s.st.PayerLicenceRules(ctx)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, "admin_team", http.StatusOK, map[string]any{
+		"Members":    members,
+		"Types":      types,
+		"Matrix":     buildLicenceMatrix(members, types, today),
+		"PayerRules": payerRules,
+		"Year":       year,
+		"PrevYear":   year - 1,
+		"NextYear":   year + 1,
+		"Today":      today,
+		"Error":      r.URL.Query().Get("fehler"),
+		"Saved":      r.URL.Query().Get("gespeichert") == "1",
+	})
+}
+
+func (s *Server) adminCreateTherapist(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	hours, err := parseGermanFloat(formText(r, "weekly_hours"))
+	if err != nil {
+		redirect(w, r, "/admin/team?fehler=%s", urlPathEscape("Wochenstunden ungültig"))
+		return
+	}
+	vacDays := 30
+	if raw := formText(r, "annual_vacation_days"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 0 || n > 365 {
+			redirect(w, r, "/admin/team?fehler=%s", urlPathEscape("Urlaubstage ungültig"))
+			return
+		}
+		vacDays = n
+	}
+	p := store.TherapistProfile{
+		Name:               formText(r, "name"),
+		Active:             true,
+		Profession:         formText(r, "profession"),
+		Email:              formText(r, "email"),
+		Phone:              formText(r, "phone"),
+		Address:            formText(r, "address"),
+		HiredAt:            formText(r, "hired_at"),
+		WeeklyHours:        hours,
+		AnnualVacationDays: vacDays,
+		Notes:              formText(r, "notes"),
+	}
+	id, err := s.st.CreateTherapistProfile(r.Context(), p)
+	if err != nil {
+		redirect(w, r, "/admin/team?fehler=%s", urlPathEscape(err.Error()))
+		return
+	}
+	s.audit(r, "create", "therapist", id, 0, auditDetail("Teammitglied angelegt: %s", p.Name))
+	redirect(w, r, "/admin/team/%d?gespeichert=1", id)
+}
+
+func (s *Server) adminTherapistPage(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	profile, err := s.st.TherapistProfile(ctx, id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	year := parseYearParam(r)
+	today := time.Now().Format("2006-01-02")
+	vac, absences, err := s.st.VacationSummaryFor(ctx, profile, year)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	licences, err := s.st.TherapistLicences(ctx, id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	types, err := s.st.TreatmentTypes(ctx)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, "admin_therapist", http.StatusOK, map[string]any{
+		"TProf":    profile,
+		"Vacation": vac,
+		"Absences": absences,
+		"Licences": licences,
+		"Types":    types,
+		"Year":     year,
+		"PrevYear": year - 1,
+		"NextYear": year + 1,
+		"Today":    today,
+		"Error":    r.URL.Query().Get("fehler"),
+		"Saved":    r.URL.Query().Get("gespeichert") == "1",
+	})
+}
+
+func (s *Server) adminUpdateTherapist(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	hours, err := parseGermanFloat(formText(r, "weekly_hours"))
+	if err != nil {
+		redirect(w, r, "/admin/team/%d?fehler=%s", id, urlPathEscape("Wochenstunden ungültig"))
+		return
+	}
+	vacDays := 30
+	if raw := formText(r, "annual_vacation_days"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 0 || n > 365 {
+			redirect(w, r, "/admin/team/%d?fehler=%s", id, urlPathEscape("Urlaubstage ungültig"))
+			return
+		}
+		vacDays = n
+	}
+	p := store.TherapistProfile{
+		ID:                 id,
+		Name:               formText(r, "name"),
+		Active:             r.FormValue("active") == "1",
+		Profession:         formText(r, "profession"),
+		Email:              formText(r, "email"),
+		Phone:              formText(r, "phone"),
+		Address:            formText(r, "address"),
+		HiredAt:            formText(r, "hired_at"),
+		WeeklyHours:        hours,
+		AnnualVacationDays: vacDays,
+		Notes:              formText(r, "notes"),
+	}
+	if err := s.st.UpdateTherapistProfile(r.Context(), p); err != nil {
+		redirect(w, r, "/admin/team/%d?fehler=%s", id, urlPathEscape(err.Error()))
+		return
+	}
+	s.audit(r, "update", "therapist", id, 0, auditDetail("Teammitglied bearbeitet: %s", p.Name))
+	redirect(w, r, "/admin/team/%d?gespeichert=1", id)
+}
+
+func (s *Server) adminAddTherapistAbsence(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	workDays, err := parseGermanFloat(formText(r, "work_days"))
+	if err != nil || workDays < 0 || workDays > 365 {
+		redirect(w, r, "/admin/team/%d?fehler=%s#urlaub", id, urlPathEscape("Arbeitstage ungültig"))
+		return
+	}
+	a := store.TherapistAbsence{
+		TherapistID: id,
+		Kind:        formText(r, "kind"),
+		DateFrom:    formText(r, "date_from"),
+		DateTo:      formText(r, "date_to"),
+		WorkDays:    workDays,
+		Note:        formText(r, "note"),
+	}
+	if a.DateTo == "" {
+		a.DateTo = a.DateFrom
+	}
+	// Optional gleichzeitig eine ganztägige Sperrzeit im Kalender anlegen.
+	if r.FormValue("create_block") == "1" {
+		from, err1 := time.ParseInLocation("2006-01-02", a.DateFrom, time.Local)
+		to, err2 := time.ParseInLocation("2006-01-02", a.DateTo, time.Local)
+		if err1 == nil && err2 == nil && !to.Before(from) {
+			days := int(to.Sub(from).Hours()/24) + 1
+			blk := store.CalendarBlock{
+				Start:    from,
+				Duration: max(1, days) * store.MinutesPerDay,
+				AllDay:   true,
+				Title:    absenceKindLabel(a.Kind),
+				Note:     a.Note,
+			}
+			if group, err := s.st.CreateCalendarBlockGroup(r.Context(), blk, []int64{id}); err == nil {
+				a.BlockGroup = group
+			}
+		}
+	}
+	if _, err := s.st.CreateTherapistAbsence(r.Context(), a); err != nil {
+		redirect(w, r, "/admin/team/%d?fehler=%s#urlaub", id, urlPathEscape(err.Error()))
+		return
+	}
+	s.audit(r, "create", "absence", id, 0, auditDetail("Abwesenheit (%s) für Behandler #%d: %s bis %s",
+		a.Kind, id, a.DateFrom, a.DateTo))
+	redirect(w, r, "/admin/team/%d?gespeichert=1#urlaub", id)
+}
+
+func (s *Server) adminDeleteTherapistAbsence(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	aid, ok := pathID(r, "aid")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	a, err := s.st.DeleteTherapistAbsence(r.Context(), aid)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.audit(r, "delete", "absence", aid, 0, auditDetail("Abwesenheit gelöscht (Behandler #%d, %s bis %s)",
+		a.TherapistID, a.DateFrom, a.DateTo))
+	redirect(w, r, "/admin/team/%d?gespeichert=1#urlaub", a.TherapistID)
+}
+
+func (s *Server) adminAddTherapistLicence(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	if _, err := s.st.TherapistProfile(r.Context(), id); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxCertUpload)
+	if err := r.ParseMultipartForm(16 << 20); err != nil { //nolint:gosec // G120: Größe oben per MaxBytesReader begrenzt
+		redirect(w, r, "/admin/team/%d?fehler=%s#zertifikate", id, urlPathEscape("Upload fehlgeschlagen (max. 50 MB)"))
+		return
+	}
+	if r.MultipartForm != nil {
+		defer func() { _ = r.MultipartForm.RemoveAll() }()
+	}
+
+	ttID, _ := formID(r, "treatment_type_id")
+	lic := store.TherapistLicence{
+		TherapistID:     id,
+		TreatmentTypeID: ttID,
+		Title:           formText(r, "title"),
+		CertNumber:      formText(r, "cert_number"),
+		IssuedAt:        formText(r, "issued_at"),
+		ValidUntil:      formText(r, "valid_until"),
+		Notes:           formText(r, "notes"),
+	}
+
+	if r.MultipartForm != nil && len(r.MultipartForm.File["certificate"]) > 0 {
+		if s.cfg.Demo {
+			redirect(w, r, "/admin/team/%d?fehler=%s#zertifikate", id, urlPathEscape("Im Demo sind Datei-Uploads deaktiviert."))
+			return
+		}
+		fh := r.MultipartForm.File["certificate"][0]
+		ext := extOf(fh.Filename)
+		if !docExt[ext] {
+			redirect(w, r, "/admin/team/%d?fehler=%s#zertifikate", id, urlPathEscape("Dateityp nicht erlaubt (nur PDF oder Bild)."))
+			return
+		}
+		dir := s.certsDir()
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		stored := fmt.Sprintf("t%d-%s%s", id, randomHex(10), ext)
+		if err := saveUpload(dir, fh.Open, stored); err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		lic.Filename = stored
+		lic.OriginalName = filepath.Base(fh.Filename)
+		lic.FileSize = fh.Size
+	}
+
+	lid, err := s.st.CreateTherapistLicence(r.Context(), lic)
+	if err != nil {
+		if lic.Filename != "" {
+			_ = os.Remove(filepath.Join(s.certsDir(), lic.Filename)) //nolint:gosec // G703: Name vom Server erzeugt
+		}
+		redirect(w, r, "/admin/team/%d?fehler=%s#zertifikate", id, urlPathEscape(err.Error()))
+		return
+	}
+	s.audit(r, "create", "therapist_licence", lid, 0, auditDetail("Qualifikation/Zertifikat für Behandler #%d hinterlegt (%s)", id, lic.DisplayTitle()))
+	redirect(w, r, "/admin/team/%d?gespeichert=1#zertifikate", id)
+}
+
+func (s *Server) adminDeleteTherapistLicence(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	lid, ok := pathID(r, "lid")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	lic, err := s.st.DeleteTherapistLicence(r.Context(), lid)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if lic.Filename != "" {
+		err := os.Remove(filepath.Join(s.certsDir(), lic.Filename)) //nolint:gosec // G703: Name aus der Datenbank
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			s.log.Warn("zertifikat nicht gelöscht", "datei", lic.Filename, "err", err)
+		}
+	}
+	s.audit(r, "delete", "therapist_licence", lid, 0, auditDetail("Qualifikation/Zertifikat entfernt (Behandler #%d)", lic.TherapistID))
+	redirect(w, r, "/admin/team/%d?gespeichert=1#zertifikate", lic.TherapistID)
+}
+
+func (s *Server) adminServeCertificate(w http.ResponseWriter, r *http.Request) {
+	lid, ok := pathID(r, "lid")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	lic, err := s.st.TherapistLicenceByID(r.Context(), lid)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if lic.Filename == "" || lic.Filename != filepath.Base(lic.Filename) || strings.HasPrefix(lic.Filename, ".") {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	disposition := "inline"
+	if !isPreviewable(lic.Filename) && extOf(lic.Filename) != ".pdf" {
+		disposition = "attachment"
+	}
+	orig := lic.OriginalName
+	if orig == "" {
+		orig = lic.Filename
+	}
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`%s; filename*=UTF-8''%s`, disposition, urlPathEscape(orig)))
+	http.ServeFile(w, r, filepath.Join(s.certsDir(), lic.Filename)) //nolint:gosec // G703: Name geprüft und aus der DB
+}
+
+func (s *Server) adminCreateTreatmentType(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	dur, _ := strconv.Atoi(formText(r, "default_duration"))
+	tt := store.TreatmentType{
+		Name:            formText(r, "name"),
+		Abbr:            formText(r, "abbr"),
+		LicenceRequired: r.FormValue("licence_required") == "1",
+		IsGroup:         r.FormValue("is_group") == "1",
+		DefaultDuration: dur,
+		SortOrder:       200,
+	}
+	if _, err := s.st.CreateTreatmentType(r.Context(), tt); err != nil {
+		redirect(w, r, "/admin/team?fehler=%s#behandlungsarten", urlPathEscape(err.Error()))
+		return
+	}
+	redirect(w, r, "/admin/team?gespeichert=1#behandlungsarten")
+}
+
+func (s *Server) adminUpdateTreatmentType(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	tid, ok := pathID(r, "tid")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	dur, _ := strconv.Atoi(formText(r, "default_duration"))
+	tt := store.TreatmentType{
+		ID:              tid,
+		Name:            formText(r, "name"),
+		Abbr:            formText(r, "abbr"),
+		LicenceRequired: r.FormValue("licence_required") == "1",
+		IsGroup:         r.FormValue("is_group") == "1",
+		DefaultDuration: dur,
+	}
+	if err := s.st.UpdateTreatmentType(r.Context(), tt); err != nil {
+		redirect(w, r, "/admin/team?fehler=%s#behandlungsarten", urlPathEscape(err.Error()))
+		return
+	}
+	redirect(w, r, "/admin/team?gespeichert=1#behandlungsarten")
+}
+
+func (s *Server) adminDeleteTreatmentType(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	tid, ok := pathID(r, "tid")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	if err := s.st.DeleteTreatmentType(r.Context(), tid); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	redirect(w, r, "/admin/team?gespeichert=1#behandlungsarten")
+}
+
+func (s *Server) adminSavePayerLicenceRules(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	rules, err := s.st.PayerLicenceRules(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	for _, rule := range rules {
+		req := r.FormValue("payer_"+rule.PayerKind) == "1"
+		if err := s.st.SetPayerLicenceRequired(r.Context(), rule.PayerKind, req); err != nil {
+			s.fail(w, r, err)
+			return
+		}
+	}
+	s.audit(r, "update", "payer_licence_rules", 0, 0, "Zertifikatspflicht je Kostenträger aktualisiert")
+	redirect(w, r, "/admin/team?gespeichert=1#kostentraeger")
+}
+
+// licenceBookingMeta liefert die kompakten Qualifikationsdaten für die
+// Terminvergabe (Filter nach gültigen Lizenzen je Kostenträger).
+type licenceBookingMeta struct {
+	Types      []licenceTypeMeta `json:"types"`
+	Payers     map[string]bool   `json:"payers"`
+	Therapists map[int64][]int64 `json:"therapists"`
+	Labels     map[int64]string  `json:"labels"`
+}
+
+type licenceTypeMeta struct {
+	ID       int64  `json:"id"`
+	Name     string `json:"name"`
+	Abbr     string `json:"abbr"`
+	Required bool   `json:"required"`
+}
+
+func (s *Server) buildLicenceBookingMeta(ctx context.Context) (string, []store.TreatmentType, map[int64][]int64) {
+	types, err := s.st.TreatmentTypes(ctx)
+	if err != nil {
+		return "", nil, nil
+	}
+	rules, err := s.st.PayerLicenceRules(ctx)
+	if err != nil {
+		return "", types, nil
+	}
+	today := time.Now().Format("2006-01-02")
+	byTherapist, err := s.st.ValidTreatmentTypesByTherapist(ctx, today)
+	if err != nil {
+		return "", types, nil
+	}
+	meta := licenceBookingMeta{
+		Types:      make([]licenceTypeMeta, 0, len(types)),
+		Payers:     make(map[string]bool, len(rules)),
+		Therapists: byTherapist,
+		Labels:     map[int64]string{},
+	}
+	abbrByID := map[int64]string{}
+	for _, tt := range types {
+		meta.Types = append(meta.Types, licenceTypeMeta{
+			ID: tt.ID, Name: tt.Name, Abbr: tt.Abbr, Required: tt.LicenceRequired,
+		})
+		if tt.Abbr != "" {
+			abbrByID[tt.ID] = tt.Abbr
+		} else {
+			abbrByID[tt.ID] = tt.Name
+		}
+	}
+	for _, r := range rules {
+		meta.Payers[r.PayerKind] = r.LicenceRequired
+	}
+	for tid, ttIDs := range byTherapist {
+		var parts []string
+		for _, id := range ttIDs {
+			if lbl := abbrByID[id]; lbl != "" {
+				parts = append(parts, lbl)
+			}
+		}
+		if len(parts) > 0 {
+			meta.Labels[tid] = strings.Join(parts, ", ")
+		}
+	}
+	raw, err := json.Marshal(meta)
+	if err != nil {
+		return "", types, byTherapist
+	}
+	return string(raw), types, byTherapist
+}

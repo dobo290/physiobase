@@ -230,9 +230,14 @@ func (s *Server) newPrescriptionForm(w http.ResponseWriter, r *http.Request) {
 		kind = "free"
 	}
 	previousID, _ := strconv.ParseInt(r.URL.Query().Get("folgerezept"), 10, 64)
+	today := time.Now().Format("2006-01-02")
+	defaultFee := int64(1000)
+	if rule, err := s.st.CopayRuleOn(r.Context(), today); err == nil {
+		defaultFee = rule.PrescriptionFeeCents
+	}
 	rx := store.Prescription{
-		PatientID: patientID, Kind: kind, Profession: profession, Status: "open", Date: time.Now().Format("2006-01-02"),
-		PrescribedUnits: 6, PrescriptionFeeCents: 1000, PreviousID: previousID,
+		PatientID: patientID, Kind: kind, Profession: profession, Status: "open", Date: today,
+		PrescribedUnits: 6, PrescriptionFeeCents: defaultFee, PreviousID: previousID,
 		Measures: []store.PrescriptionMeasure{{}},
 	}
 	if previousID > 0 {
@@ -250,10 +255,12 @@ func (s *Server) newPrescriptionForm(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	cat := catalogFor(rx.Profession)
+	cat := s.effectiveCatalog(r.Context(), rx.Profession, rx.Date)
+	privTariff, privRates := s.effectivePrivateRates(r.Context(), rx.Profession, rx.Date)
 	s.render(w, r, "prescription", http.StatusOK, map[string]any{
 		"P": p, "RX": rx, "New": true, "Previous": previous, "Catalog": cat.Rates,
 		"BefundCatalog": cat.Diagnostics, "Professions": professions,
+		"PrivateTariff": privTariff, "PrivateRates": privRates,
 		"TariffSource": cat.Source, "TariffURL": cat.URL, "TariffValidFrom": cat.ValidFrom,
 		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
 	})
@@ -313,12 +320,22 @@ func (s *Server) showPrescription(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	cat := catalogFor(rx.Profession)
+	cat := s.effectiveCatalog(r.Context(), rx.Profession, rx.Date)
+	privTariff, privRates := s.effectivePrivateRates(r.Context(), rx.Profession, rx.Date)
+	billing, err := s.st.PrescriptionBilling(r.Context(), rx.ID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	s.render(w, r, "prescription", http.StatusOK, map[string]any{
 		"P": p, "RX": rx, "New": false, "Previous": previous, "Catalog": cat.Rates,
 		"BefundCatalog": cat.Diagnostics, "Professions": professions,
+		"PrivateTariff": privTariff, "PrivateRates": privRates,
+		"Billing": billing, "DefaultPayer": prescriptionPayerLabel(rx, p),
+		"Today":        time.Now().Format("2006-01-02"),
 		"TariffSource": cat.Source, "TariffURL": cat.URL, "TariffValidFrom": cat.ValidFrom,
 		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
+		"Saved": r.URL.Query().Get("gespeichert") == "1",
 	})
 }
 

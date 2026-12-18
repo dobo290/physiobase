@@ -761,10 +761,185 @@ CREATE TABLE website_consents (
 ALTER TABLE website_pages ADD COLUMN hero_image INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE website_pages ADD COLUMN live_hero_image INTEGER;
 `},
+	{29, `
+-- Kostenträger am Termin (aus Verordnung oder Patientenstammdaten vorbelegbar).
+ALTER TABLE appointments ADD COLUMN payer TEXT NOT NULL DEFAULT '';
+
+-- Eigene Einheitenzahl je Maßnahme auf einem Termin (z. B. 2x KG + 1x Wärme).
+ALTER TABLE appointment_prescription_measures ADD COLUMN units INTEGER NOT NULL DEFAULT 1 CHECK (units > 0);
+UPDATE appointment_prescription_measures
+SET units = COALESCE((SELECT treatment_units FROM appointments WHERE appointments.id = appointment_prescription_measures.appointment_id), 1);
+
+-- Versionierte Tarif- und Preislisten (GKV-Updates, Privatpreise, Zusatzpositionen, weitere Kostenträger).
+CREATE TABLE tariff_versions (
+    id          INTEGER PRIMARY KEY,
+    profession  TEXT NOT NULL DEFAULT 'physiotherapy',
+    payer_kind  TEXT NOT NULL DEFAULT 'gkv' CHECK (payer_kind IN ('gkv', 'private', 'bg', 'bundeswehr')),
+    version     TEXT NOT NULL,
+    valid_from  TEXT NOT NULL,
+    source_url  TEXT NOT NULL DEFAULT '',
+    checksum    TEXT NOT NULL DEFAULT '',
+    active      INTEGER NOT NULL DEFAULT 1,
+    notes       TEXT NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX idx_tariff_versions_lookup ON tariff_versions(profession, payer_kind, active, valid_from DESC, id DESC);
+
+CREATE TABLE tariff_rates (
+    id                INTEGER PRIMARY KEY,
+    tariff_version_id INTEGER NOT NULL REFERENCES tariff_versions(id) ON DELETE CASCADE,
+    code              TEXT NOT NULL DEFAULT '',
+    name              TEXT NOT NULL,
+    category          TEXT NOT NULL DEFAULT 'treatment' CHECK (category IN ('treatment', 'diagnostic', 'supplement')),
+    unit_price_cents  INTEGER NOT NULL DEFAULT 0 CHECK (unit_price_cents >= 0),
+    copay_cents       INTEGER NOT NULL DEFAULT 0 CHECK (copay_cents >= 0),
+    duration_min      INTEGER NOT NULL DEFAULT 0 CHECK (duration_min >= 0)
+);
+CREATE INDEX idx_tariff_rates_version ON tariff_rates(tariff_version_id, category, code, name);
+
+-- Getrennt versionierte Zuzahlungsregeln (feste Rezeptgebühr gilt ab Datum der ersten Behandlung).
+CREATE TABLE copay_rules (
+    id                     INTEGER PRIMARY KEY,
+    valid_from             TEXT NOT NULL UNIQUE,
+    prescription_fee_cents INTEGER NOT NULL DEFAULT 1000 CHECK (prescription_fee_cents >= 0),
+    percent                INTEGER NOT NULL DEFAULT 10 CHECK (percent >= 0 AND percent <= 100),
+    source                 TEXT NOT NULL DEFAULT '',
+    created_at             INTEGER NOT NULL DEFAULT (unixepoch())
+);
+INSERT OR IGNORE INTO copay_rules (valid_from, prescription_fee_cents, percent, source)
+VALUES ('2004-01-01', 1000, 10, '§ 61 SGB V (10,00 EUR je Verordnung + 10 % der Heilmittelkosten)');
+
+-- Rechnungen / Abrechnungsstatus je Verordnung.
+CREATE TABLE prescription_invoices (
+    id              INTEGER PRIMARY KEY,
+    prescription_id INTEGER NOT NULL REFERENCES prescriptions(id) ON DELETE CASCADE,
+    invoice_number  TEXT NOT NULL DEFAULT '',
+    invoice_date    TEXT NOT NULL DEFAULT '',
+    payer           TEXT NOT NULL DEFAULT '',
+    gross_cents     INTEGER NOT NULL DEFAULT 0 CHECK (gross_cents >= 0),
+    copay_cents     INTEGER NOT NULL DEFAULT 0 CHECK (copay_cents >= 0),
+    status          TEXT NOT NULL DEFAULT 'billed' CHECK (status IN ('open', 'billed', 'paid', 'cancelled')),
+    paid_at         TEXT NOT NULL DEFAULT '',
+    note            TEXT NOT NULL DEFAULT '',
+    created_at      INTEGER NOT NULL DEFAULT (unixepoch()),
+    updated_at      INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX idx_prescription_invoices_rx ON prescription_invoices(prescription_id, created_at DESC, id DESC);
+CREATE INDEX idx_prescription_invoices_status ON prescription_invoices(status, invoice_date DESC);
+
+-- Team / Behandler-Stammdaten, Urlaubsanspruch, Behandlungsarten, Qualifikationen & Zertifikate.
+ALTER TABLE therapists ADD COLUMN profession TEXT NOT NULL DEFAULT '';
+ALTER TABLE therapists ADD COLUMN email TEXT NOT NULL DEFAULT '';
+ALTER TABLE therapists ADD COLUMN phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE therapists ADD COLUMN address TEXT NOT NULL DEFAULT '';
+ALTER TABLE therapists ADD COLUMN hired_at TEXT NOT NULL DEFAULT '';
+ALTER TABLE therapists ADD COLUMN weekly_hours REAL NOT NULL DEFAULT 0;
+ALTER TABLE therapists ADD COLUMN annual_vacation_days INTEGER NOT NULL DEFAULT 30 CHECK (annual_vacation_days >= 0);
+ALTER TABLE therapists ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE treatment_types (
+    id               INTEGER PRIMARY KEY,
+    name             TEXT NOT NULL UNIQUE,
+    abbr             TEXT NOT NULL DEFAULT '',
+    licence_required INTEGER NOT NULL DEFAULT 0,
+    is_group         INTEGER NOT NULL DEFAULT 0,
+    default_duration INTEGER NOT NULL DEFAULT 0 CHECK (default_duration >= 0),
+    sort_order       INTEGER NOT NULL DEFAULT 0
+);
+
+INSERT OR IGNORE INTO treatment_types (name, abbr, licence_required, is_group, default_duration, sort_order) VALUES
+    ('Manuelle Therapie', 'MT', 1, 0, 20, 10),
+    ('Manuelle Lymphdrainage', 'MLD', 1, 0, 45, 20),
+    ('Komplexe physikalische Entstauungstherapie', 'KPE', 1, 0, 60, 30),
+    ('KG-ZNS (Bobath / PNF / Vojta)', 'KG-ZNS', 1, 0, 30, 40),
+    ('KG-ZNS Kinder / Kinder-Bobath', 'KG-ZNS-K', 1, 0, 30, 50),
+    ('Atemtherapie', 'AT', 1, 0, 30, 60),
+    ('Physio-Akupunktmassage', 'APM', 1, 0, 30, 70),
+    ('Funktionelle Bewegungslehre', 'FBL', 1, 0, 30, 80),
+    ('Rückenschule / KGG (Gruppe)', 'KGG', 1, 1, 60, 90),
+    ('Krankengymnastik (allgemein)', 'KG', 0, 0, 20, 100),
+    ('Klassische Massage', 'KMT', 0, 0, 20, 110),
+    ('Wärme- / Kältetherapie', 'WT/KT', 0, 0, 20, 120),
+    ('Elektrotherapie', 'ET', 0, 0, 15, 130),
+    ('Inhalation', 'INH', 0, 0, 15, 140);
+
+CREATE TABLE payer_licence_rules (
+    payer_kind       TEXT PRIMARY KEY CHECK (payer_kind IN ('gkv', 'bg', 'bundeswehr', 'private', 'self', 'beihilfe')),
+    label            TEXT NOT NULL,
+    licence_required INTEGER NOT NULL DEFAULT 0,
+    basis            TEXT NOT NULL DEFAULT ''
+) WITHOUT ROWID;
+
+INSERT OR IGNORE INTO payer_licence_rules (payer_kind, label, licence_required, basis) VALUES
+    ('gkv', 'GKV (gesetzliche Krankenkassen)', 1, 'GKV Rahmenvertrag § 125 SGB V'),
+    ('bg', 'BG / gesetzliche Unfallversicherung', 1, 'UV-Vereinbarung (Pos. 8101–8107)'),
+    ('bundeswehr', 'Bundeswehr (Heilfürsorge)', 1, 'vdek-Zulassung / GKV-Katalog'),
+    ('private', 'Privatpatienten', 0, 'kein Rahmenvertrag'),
+    ('self', 'Selbstzahler', 0, 'kein Rahmenvertrag'),
+    ('beihilfe', 'Beihilfe', 0, 'kein Rahmenvertrag');
+
+CREATE TABLE therapist_licences (
+    id                INTEGER PRIMARY KEY,
+    therapist_id      INTEGER NOT NULL REFERENCES therapists(id) ON DELETE CASCADE,
+    treatment_type_id INTEGER REFERENCES treatment_types(id) ON DELETE SET NULL,
+    title             TEXT NOT NULL DEFAULT '',
+    cert_number       TEXT NOT NULL DEFAULT '',
+    issued_at         TEXT NOT NULL DEFAULT '',
+    valid_until       TEXT NOT NULL DEFAULT '',
+    filename          TEXT NOT NULL DEFAULT '',
+    original_name     TEXT NOT NULL DEFAULT '',
+    file_size         INTEGER NOT NULL DEFAULT 0,
+    notes             TEXT NOT NULL DEFAULT '',
+    created_at        INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX idx_therapist_licences_therapist ON therapist_licences(therapist_id, valid_until);
+CREATE INDEX idx_therapist_licences_type ON therapist_licences(treatment_type_id, therapist_id);
+
+CREATE TABLE therapist_absences (
+    id           INTEGER PRIMARY KEY,
+    therapist_id INTEGER NOT NULL REFERENCES therapists(id) ON DELETE CASCADE,
+    kind         TEXT NOT NULL DEFAULT 'vacation' CHECK (kind IN ('vacation', 'training', 'sick', 'other')),
+    date_from    TEXT NOT NULL,
+    date_to      TEXT NOT NULL,
+    work_days    REAL NOT NULL DEFAULT 1 CHECK (work_days >= 0),
+    note         TEXT NOT NULL DEFAULT '',
+    block_group  TEXT NOT NULL DEFAULT '',
+    created_at   INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX idx_therapist_absences_therapist ON therapist_absences(therapist_id, date_from DESC);
+`},
+	{30, `
+-- Vierte Rolle „editor“ (Redaktion / Praxis-Organisation): Wissensbasis,
+-- vollständige Patientenliste (Stammdaten/Archiv) und Website-Schnellmeldungen,
+-- ohne klinische Befunde, Abrechnung oder volle Admin-Rechte.
+-- Tabellenumbau für CHECK-Constraint -> siehe fkOffMigrations.
+CREATE TABLE users_new (
+    id              INTEGER PRIMARY KEY,
+    username        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    display_name    TEXT NOT NULL DEFAULT '',
+    password_hash   TEXT NOT NULL DEFAULT '',
+    role            TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user', 'reception', 'editor')),
+    active          INTEGER NOT NULL DEFAULT 1,
+    session_version INTEGER NOT NULL DEFAULT 1,
+    webauthn_id     BLOB NOT NULL,
+    created_at      INTEGER NOT NULL DEFAULT (unixepoch()),
+    last_login_at   INTEGER,
+    totp_secret     TEXT NOT NULL DEFAULT '',
+    totp_enabled    INTEGER NOT NULL DEFAULT 0,
+    therapist_id    INTEGER REFERENCES therapists(id) ON DELETE SET NULL
+);
+INSERT INTO users_new (id, username, display_name, password_hash, role, active, session_version,
+    webauthn_id, created_at, last_login_at, totp_secret, totp_enabled, therapist_id)
+SELECT id, username, display_name, password_hash, role, active, session_version,
+    webauthn_id, created_at, last_login_at, totp_secret, totp_enabled, therapist_id
+FROM users;
+DROP TABLE users;
+ALTER TABLE users_new RENAME TO users;
+`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.
-var fkOffMigrations = map[int]bool{18: true, 21: true, 23: true}
+var fkOffMigrations = map[int]bool{18: true, 21: true, 23: true, 30: true}
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY)`); err != nil {

@@ -1,0 +1,80 @@
+{{define "title"}}Recall &amp; Nachkontrollen{{end}}
+{{define "content"}}
+<header class="dash-head">
+  <div>
+    <h1>Recall &amp; Nachkontrollen</h1>
+    <p class="muted">Fällige Wiederbefunde, Verordnungen mit Frist oder knappen Resteinheiten{{if .Me.IsAdmin}} und auslaufende Zertifikate{{end}}.</p>
+  </div>
+  <form method="get" action="/recall" class="row">
+    <label>Nachkontrolle ab
+      <select name="tage">
+        <option value="7"{{if eq .Days 7}} selected{{end}}>7 Tagen</option>
+        <option value="14"{{if eq .Days 14}} selected{{end}}>14 Tagen</option>
+        <option value="28"{{if eq .Days 28}} selected{{end}}>28 Tagen</option>
+        <option value="42"{{if eq .Days 42}} selected{{end}}>42 Tagen</option>
+        <option value="90"{{if eq .Days 90}} selected{{end}}>90 Tagen</option>
+      </select>
+    </label>
+    <button type="submit" class="secondary">Aktualisieren</button>
+  </form>
+</header>
+
+<article>
+  <h2>Fällige Nachkontrollen ({{len .Assessments}})</h2>
+  <p class="muted small">Letzte Messung oder Fragebogen mindestens {{.Days}} Tage her und kein künftiger Termin eingetragen.</p>
+  {{if .Assessments}}
+  <div class="tablewrap"><table class="list">
+    <thead><tr><th>Patient</th><th>Test / Fragebogen</th><th>Letzte Messung</th><th>Tage</th><th></th></tr></thead>
+    <tbody>{{range .Assessments}}
+      <tr>
+        <td><a href="/patient/{{.PatientID}}"><strong>{{.Patient}}</strong></a></td>
+        <td>{{.Test}}</td>
+        <td>{{de .Date}}</td>
+        <td>{{.Days}} Tage</td>
+        <td class="actions"><a role="button" class="secondary outline small" href="/patient/{{.PatientID}}#termine">Termin planen</a></td>
+      </tr>
+    {{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted">Keine fälligen Nachkontrollen im gewählten Zeitraum.</p>{{end}}
+</article>
+
+<article>
+  <h2>Verordnungen mit Handlungsbedarf ({{len .Prescriptions}})</h2>
+  <p class="muted small">Offene Verordnungen mit nahender/überschrittener Startfrist (≤ 7 Tage) oder höchstens 2 Resteinheiten.</p>
+  {{if .Prescriptions}}
+  <div class="tablewrap"><table class="list">
+    <thead><tr><th>Patient</th><th>Verordnung</th><th>Stand</th><th>Hinweis</th><th></th></tr></thead>
+    <tbody>{{range .Prescriptions}}
+      <tr>
+        <td><a href="/patient/{{.Billing.Prescription.PatientID}}"><strong>{{.Billing.Prescription.PatientName}}</strong></a></td>
+        <td><a href="/rezept/{{.Billing.Prescription.ID}}">{{de .Billing.Prescription.Date}} · {{.Billing.Prescription.DiagnosisGroup}}{{with .Billing.Prescription.ICD10}} ({{.}}){{end}}</a></td>
+        <td>{{.Billing.Prescription.CompletedUnits}} / {{if .Billing.Prescription.Blanko}}Blanko{{else}}{{.Billing.Prescription.PrescribedUnits}}{{end}}</td>
+        <td><strong{{if .Urgent}} class="error"{{end}}>{{.Reason}}</strong></td>
+        <td class="actions"><a role="button" class="secondary outline small" href="/rezept/{{.Billing.Prescription.ID}}">Öffnen</a></td>
+      </tr>
+    {{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted">Keine offenen Verordnungen mit dringendem Handlungsbedarf.</p>{{end}}
+</article>
+
+{{if .Me.IsAdmin}}
+<article>
+  <h2>Zertifikate &amp; Lizenzen ({{len .Licences}})</h2>
+  <p class="muted small">Abgelaufene oder innerhalb der nächsten 60 Tage auslaufende Qualifikationsnachweise.</p>
+  {{if .Licences}}
+  <div class="tablewrap"><table class="list">
+    <thead><tr><th>Behandler</th><th>Behandlungsart</th><th>Nachweis</th><th>Gültig bis</th><th></th></tr></thead>
+    <tbody>{{range .Licences}}
+      <tr>
+        <td><a href="/admin/team/{{.TherapistID}}"><strong>{{.TherapistName}}</strong></a></td>
+        <td>{{.TreatmentCode}} · {{.TreatmentName}}</td>
+        <td>{{if .Title}}{{.Title}}{{else}}—{{end}}</td>
+        <td><strong{{if .Expired}} class="error"{{end}}>{{de .ValidUntil}}{{if .Expired}} (abgelaufen){{end}}</strong></td>
+        <td class="actions"><a role="button" class="secondary outline small" href="/admin/team/{{.TherapistID}}#zertifikate">Team-Akte</a></td>
+      </tr>
+    {{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted">Alle erfassten Zertifikate sind noch länger als 60 Tage gültig.</p>{{end}}
+</article>
+{{end}}
+{{end}}

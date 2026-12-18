@@ -79,12 +79,14 @@
       if (!card) return false;
       const del = card.querySelector(".cal-card-delete");
       const pat = card.querySelector(".cal-card-patient");
+      const bef = card.querySelector(".cal-card-befund");
       const kind = kindOf(del);
       const items = [{
         label: kindWord(kind) + " bearbeiten",
         action: () => { window.location.href = body.getAttribute("href"); },
       }];
       if (pat) items.push({ label: "Patientenakte öffnen", action: () => window.open(pat.getAttribute("href"), "_blank", "noopener") });
+      if (bef) items.push({ label: "Aktuellen Befund öffnen", action: () => window.open(bef.getAttribute("href"), "_blank", "noopener") });
       if (del) items.push({
         label: kindWord(kind) + " löschen …",
         action: () => deleteItem(kind, del.dataset.appt, del.dataset.tag, del.dataset.who),
@@ -105,6 +107,12 @@
         label: "Patientenakte öffnen",
         action: () => window.open("/patient/" + link.dataset.patient + "#termine", "_blank", "noopener"),
       });
+      if (link.dataset.befund && link.dataset.befund !== "0") {
+        items.push({
+          label: "Aktuellen Befund öffnen",
+          action: () => window.open("/befund/" + link.dataset.befund, "_blank", "noopener"),
+        });
+      }
     }
     items.push({
       label: kindWord(kind) + " löschen …",

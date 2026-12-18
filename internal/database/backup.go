@@ -18,7 +18,14 @@ func Backup(ctx context.Context, db *sql.DB, dir string) (string, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
-	name := filepath.Join(dir, "physiobase-"+time.Now().Format("2006-01-02_150405")+".db")
+	base := "physiobase-" + time.Now().Format("2006-01-02_150405")
+	name := filepath.Join(dir, base+".db")
+	for i := 1; i < 100; i++ {
+		if _, err := os.Stat(name); os.IsNotExist(err) {
+			break
+		}
+		name = filepath.Join(dir, fmt.Sprintf("%s-%d.db", base, i))
+	}
 	if _, err := db.ExecContext(ctx, `VACUUM INTO ?`, name); err != nil {
 		os.Remove(name)
 		return "", fmt.Errorf("backup: %w", err)
@@ -27,6 +34,23 @@ func Backup(ctx context.Context, db *sql.DB, dir string) (string, error) {
 		return name, fmt.Errorf("backup rechte: %w", err)
 	}
 	return name, nil
+}
+
+// Verify prüft eine Backup-Datei mit SQLite PRAGMA integrity_check.
+func Verify(ctx context.Context, path string) error {
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		return fmt.Errorf("backup öffnen: %w", err)
+	}
+	defer db.Close()
+	var res string
+	if err := db.QueryRowContext(ctx, `PRAGMA integrity_check`).Scan(&res); err != nil {
+		return fmt.Errorf("integrity_check: %w", err)
+	}
+	if res != "ok" {
+		return fmt.Errorf("integrity_check fehlgeschlagen: %s", res)
+	}
+	return nil
 }
 
 // Prune behält die neuesten keep Backups.

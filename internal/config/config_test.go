@@ -1,9 +1,13 @@
 package config
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestLoadRequiresCredentials(t *testing.T) {
 	t.Setenv("PHYSIOBASE_ADMIN_STRONG_AUTH", "0")
+	t.Setenv("PHYSIOBASE_IDLE_TIMEOUT", "")
 	t.Setenv("PHYSIOBASE_USERNAME", "")
 	t.Setenv("PHYSIOBASE_PASSWORD_HASH", "")
 	if _, err := Load(); err != nil {
@@ -20,14 +24,20 @@ func TestLoadRequiresCredentials(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.DBPath != "/x/physiobase.db" || c.MediaDir != "/x/medien" || c.Port != 8080 || c.AdminStrongAuth {
+	if c.DBPath != "/x/physiobase.db" || c.MediaDir != "/x/medien" || c.Port != 8080 || c.AdminStrongAuth || c.IdleTimeout != 0 {
 		t.Errorf("Defaults falsch: %+v", c)
 	}
 	t.Setenv("PHYSIOBASE_ADMIN_STRONG_AUTH", "true")
+	t.Setenv("PHYSIOBASE_IDLE_TIMEOUT", "30m")
 	c, err = Load()
-	if err != nil || !c.AdminStrongAuth {
-		t.Errorf("Admin-Strong-Auth opt-in: config=%+v err=%v", c, err)
+	if err != nil || !c.AdminStrongAuth || c.IdleTimeout != 30*time.Minute {
+		t.Errorf("Admin-Strong-Auth / Idle-Timeout: config=%+v err=%v", c, err)
 	}
+	t.Setenv("PHYSIOBASE_IDLE_TIMEOUT", "invalid")
+	if _, err = Load(); err == nil {
+		t.Error("ungültiger Idle-Timeout akzeptiert")
+	}
+	t.Setenv("PHYSIOBASE_IDLE_TIMEOUT", "0")
 	t.Setenv("PHYSIOBASE_ADMIN_STRONG_AUTH", "invalid")
 	if _, err = Load(); err == nil {
 		t.Error("ungültiger Admin-Strong-Auth-Wert akzeptiert")

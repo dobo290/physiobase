@@ -2,6 +2,7 @@
 {{define "content"}}
 <nav aria-label="breadcrumb"><ul><li><a href="/patienten">Patienten</a></li><li><a href="/patient/{{.P.ID}}">{{.P.Name}}</a></li><li><a href="/patient/{{.P.ID}}#verordnungen">Verordnungen</a></li><li>{{if .New}}Neu{{else}}#{{.RX.ID}}{{end}}</li></ul></nav>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
 <header><h1>{{if .New}}Neue Verordnung für {{.P.Name}}{{else}}Verordnung #{{.RX.ID}}{{end}}</h1>
   <p class="muted">Berufsgruppe: <strong>{{profLabel .RX.Profession}}</strong></p></header>
 {{if not .New}}
@@ -23,6 +24,11 @@
   {{else if .RX.ValidUntil}}<p>Gültig bis {{de .RX.ValidUntil}}</p>{{end}}
   {{if .RX.ClosureReason}}<p><strong>Abschlussgrund:</strong> {{.RX.ClosureReason}}</p>{{end}}
   {{if .RX.PreviousID}}<p><a href="/rezept/{{.RX.PreviousID}}">Vorgängerverordnung #{{.RX.PreviousID}}</a></p>{{end}}
+  <div class="actions">
+    {{if eq .RX.Status "open"}}<a role="button" class="secondary small" href="/patient/{{.P.ID}}?rezept={{.RX.ID}}#termine">Termine planen</a>{{end}}
+    <a role="button" class="outline small" href="#abrechnung">Abrechnung &amp; Rechnungen</a>
+    <a role="button" class="secondary outline small" href="/rezept/{{.RX.ID}}/abrechnung/druck" target="_blank" rel="noopener">Abrechnung drucken</a>
+  </div>
 </article>
 {{end}}
 
@@ -173,6 +179,11 @@
           <label data-gkv-field>GKV-Tarifkatalog
             <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range $.Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
           </label>
+          {{if $.PrivateRates}}
+          <label data-private-field>Privatpreisliste ({{$.PrivateTariff.Version}})
+            <select data-private-rate><option value="">Manuell / Privatpreis wählen</option>{{range $.PrivateRates}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .UnitPriceCents}}" data-copay="0,00" data-source="{{$.PrivateTariff.Version}}" data-valid-from="{{$.PrivateTariff.ValidFrom}}">{{.Name}} ({{money .UnitPriceCents}})</option>{{end}}</select>
+          </label>
+          {{end}}
           <label>Positionscode <input name="measure_code" value="{{.Code}}"></label>
           <label>Maßnahme <input name="measure_name" value="{{.Name}}" required></label>
           <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="{{.Units}}" min="0" max="{{$.RX.PrescribedUnits}}"></label>
@@ -187,6 +198,11 @@
           <label data-gkv-field>GKV-Tarifkatalog
             <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range .Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
           </label>
+          {{if .PrivateRates}}
+          <label data-private-field>Privatpreisliste ({{.PrivateTariff.Version}})
+            <select data-private-rate><option value="">Manuell / Privatpreis wählen</option>{{range .PrivateRates}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .UnitPriceCents}}" data-copay="0,00" data-source="{{$.PrivateTariff.Version}}" data-valid-from="{{$.PrivateTariff.ValidFrom}}">{{.Name}} ({{money .UnitPriceCents}})</option>{{end}}</select>
+          </label>
+          {{end}}
           <label>Positionscode <input name="measure_code"></label>
           <label>Maßnahme <input name="measure_name" required></label>
           <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="0" min="0" max="{{.RX.PrescribedUnits}}"></label>
@@ -203,6 +219,11 @@
         <label data-gkv-field>GKV-Tarifkatalog
           <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range .Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
         </label>
+        {{if .PrivateRates}}
+        <label data-private-field>Privatpreisliste ({{.PrivateTariff.Version}})
+          <select data-private-rate><option value="">Manuell / Privatpreis wählen</option>{{range .PrivateRates}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .UnitPriceCents}}" data-copay="0,00" data-source="{{$.PrivateTariff.Version}}" data-valid-from="{{$.PrivateTariff.ValidFrom}}">{{.Name}} ({{money .UnitPriceCents}})</option>{{end}}</select>
+        </label>
+        {{end}}
         <label>Positionscode <input name="measure_code"></label>
         <label>Maßnahme <input name="measure_name"></label>
         <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="0" min="0" max="{{.RX.PrescribedUnits}}"></label>
@@ -233,6 +254,75 @@
   </dl>
   <p>Diese Verordnung wurde geschlossen. Sie kann nicht weiter bearbeitet oder für neue durchgeführte Termine verwendet werden.</p>
   <a role="button" class="secondary outline" href="/patient/{{.P.ID}}#verordnungen">Zum Patienten</a>
+</article>
+{{end}}
+
+{{if not .New}}
+{{$b := .Billing}}
+<article id="abrechnung">
+  <h2>Abrechnung &amp; Rechnungen</h2>
+  <div class="grid">
+    <p><strong>Durchgeführte Termine:</strong> {{len $b.CompletedAppointments}}</p>
+    <p><strong>Erbrachte Leistungen (brutto):</strong> {{money $b.ActualGrossCents}}</p>
+    {{if eq .RX.Kind "gkv"}}
+      {{if .RX.CopayExempt}}<p><strong>Zuzahlung:</strong> befreit</p>
+      {{else}}<p><strong>Zuzahlung gesamt:</strong> {{money $b.TotalCopayCents}} <small class="muted">(inkl. {{money $b.FixedFeeCents}} Rezeptgebühr{{if $b.FirstTreatmentDate}} ab 1. Beh. {{de $b.FirstTreatmentDate}}{{end}})</small></p>{{end}}
+    {{end}}
+    <p><strong>Abrechnungsstatus:</strong> {{billingStatusLabel $b.BillingStatus}}</p>
+  </div>
+  {{if $b.Invoices}}
+  <div class="tablewrap">
+  <table class="list">
+    <thead><tr><th>Rechnungsnr.</th><th>Datum</th><th>Kostenträger</th><th>Brutto</th><th>Zuzahlung</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {{range $b.Invoices}}
+      <tr>
+        <td><strong>{{if .InvoiceNumber}}{{.InvoiceNumber}}{{else}}#{{.ID}}{{end}}</strong>{{with .Note}}<br><small class="muted">{{.}}</small>{{end}}</td>
+        <td>{{de .InvoiceDate}}</td>
+        <td>{{.Payer}}</td>
+        <td>{{money .GrossCents}}</td>
+        <td>{{money .CopayCents}}</td>
+        <td>{{billingStatusLabel .Status}}{{with .PaidAt}} ({{de .}}){{end}}</td>
+        <td class="nowrap">
+          {{if eq .Status "billed"}}
+          <form method="post" action="/rechnung/{{.ID}}/bezahlt" class="inline"><button type="submit" class="link small-link">Als bezahlt</button></form>
+          {{end}}
+          {{if ne .Status "cancelled"}}
+          <form method="post" action="/rechnung/{{.ID}}/storno" class="inline"><button type="submit" class="link small-link">Stornieren</button></form>
+          {{end}}
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}<p class="muted">Noch keine Rechnung für diese Verordnung erfasst.</p>{{end}}
+  <details{{if not $b.Invoices}} open{{end}}>
+    <summary>+ Rechnung erfassen</summary>
+    <form method="post" action="/rezept/{{.RX.ID}}/rechnung">
+      <div class="grid">
+        <label>Rechnungsnummer <input name="invoice_number" placeholder="z. B. RE-2026-001"></label>
+        <label>Rechnungsdatum <input type="date" name="invoice_date" value="{{.Today}}" required></label>
+        <label>Kostenträger <input name="payer" value="{{.DefaultPayer}}" placeholder="z. B. GKV / Privat"></label>
+      </div>
+      <div class="grid">
+        <label>Bruttobetrag (EUR) <input name="gross" inputmode="decimal" value="{{moneyInput $b.ActualGrossCents}}" required></label>
+        <label>Zuzahlung (EUR) <input name="copay" inputmode="decimal" value="{{moneyInput $b.TotalCopayCents}}"></label>
+        <label>Status
+          <select name="status">
+            <option value="billed">abgerechnet (offen)</option>
+            <option value="paid">bezahlt</option>
+            <option value="open">Entwurf / offen</option>
+          </select>
+        </label>
+      </div>
+      <label>Hinweis / externe Referenz (z. B. Firefly III, DTA-Batch) <input name="note" placeholder="optional"></label>
+      <div class="actions">
+        <button type="submit">Rechnung speichern</button>
+        <a role="button" class="secondary outline" href="/rezept/{{.RX.ID}}/abrechnung/druck" target="_blank" rel="noopener">Abrechnungsübersicht drucken</a>
+      </div>
+    </form>
+  </details>
 </article>
 {{end}}
 

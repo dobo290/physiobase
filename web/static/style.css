@@ -256,8 +256,12 @@ label.consent input { flex: 0 0 auto; margin-top: .2rem; }
 .appt-fields label { font-size: .88em; }
 .measure-picker { display: grid; gap: .35rem; }
 .measure-picker > strong { margin-bottom: .15rem; }
-.measure-choice { display: flex; align-items: flex-start; gap: .45rem; padding: .3rem .4rem; border: 1px solid var(--pico-muted-border-color); border-radius: .35rem; }
-.measure-choice input { flex: 0 0 auto; margin: .2rem 0 0; }
+.measure-choice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .45rem; padding: .35rem .5rem; border: 1px solid var(--pico-muted-border-color); border-radius: .35rem; }
+.measure-choice[hidden] { display: none; }
+.measure-choice-main { display: flex; align-items: flex-start; gap: .45rem; margin: 0; flex: 1 1 14rem; }
+.measure-choice-main input { flex: 0 0 auto; margin: .2rem 0 0; }
+.measure-units-wrap { display: inline-flex; align-items: center; gap: .3rem; margin: 0; font-size: .85em; color: var(--pico-muted-color); }
+.measure-units { width: 4.2rem !important; margin: 0 !important; padding: .2rem .35rem !important; text-align: center; }
 .past-appts { font-size: .88em; }
 .cal-share { display: flex; gap: 1.2rem; align-items: flex-start; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--pico-muted-border-color); }
 .cal-share .qr { width: 9rem; height: 9rem; flex: 0 0 auto; background: #fff; border-radius: .3rem; }
@@ -504,14 +508,19 @@ body.sidebar-collapsed .sidebar-toggle-form button { justify-content: center; }
 .cal-svg .cal-link:focus-visible .cal-gutter-hl { opacity: .22; }
 /* Schnellzugriffe oben rechts, sichtbar beim Überfahren des Termins. */
 .cal-svg .cal-actions .cal-patient,
+.cal-svg .cal-actions .cal-befund,
 .cal-svg .cal-actions .cal-delete { opacity: 0; pointer-events: none; transition: opacity .12s ease; }
 .cal-svg .cal-link:hover + .cal-actions .cal-patient,
+.cal-svg .cal-link:hover + .cal-actions .cal-befund,
 .cal-svg .cal-link:hover + .cal-actions .cal-delete,
 .cal-svg .cal-actions .cal-patient:hover,
+.cal-svg .cal-actions .cal-befund:hover,
 .cal-svg .cal-actions .cal-delete:hover,
 .cal-svg .cal-actions .cal-patient:focus-visible,
+.cal-svg .cal-actions .cal-befund:focus-visible,
 .cal-svg .cal-actions .cal-delete:focus-visible { opacity: 1; pointer-events: all; }
 .cal-svg .cal-actions .cal-patient circle { fill: var(--pico-primary); stroke: var(--pico-primary-inverse); stroke-width: 1; }
+.cal-svg .cal-actions .cal-befund circle { fill: #2b7a5b; stroke: var(--pico-primary-inverse); stroke-width: 1; }
 .cal-svg .cal-actions .cal-delete circle { fill: var(--pico-del-color); stroke: var(--pico-primary-inverse); stroke-width: 1; }
 .cal-svg .cal-actions text { fill: var(--pico-primary-inverse); font-size: 9px; font-weight: 700; }
 .cal-svg .cal-colhead { font-size: 12px; font-weight: 600; fill: var(--pico-color); }
@@ -539,6 +548,8 @@ body.sidebar-collapsed .sidebar-toggle-form button { justify-content: center; }
 .cal-dot.conflict { border: 2px solid var(--pico-del-color); }
 .cal-editor { margin-top: 1rem; }
 .cal-editor h2 { font-size: 1.2rem; }
+.cal-editor-links { font-size: .92em; margin: -.3rem 0 .75rem; }
+.cal-complete-form { margin: .5rem 0; }
 .cal-quick { display: flex; flex-wrap: wrap; gap: .35rem; margin: .25rem 0 .75rem; }
 .cal-quick form { margin: 0; }
 .cal-week { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem; }
@@ -559,12 +570,14 @@ body.sidebar-collapsed .sidebar-toggle-form button { justify-content: center; }
 .admin-auth-actions label { flex: 1 1 12rem; }
 .cal-card-patient { position: absolute; top: .15rem; right: .25rem; padding: .1rem .25rem; border-radius: .25rem; text-decoration: none; font-size: .95em; line-height: 1; color: var(--pico-muted-color); }
 .cal-card-patient:hover, .cal-card-patient:focus-visible { background: var(--pico-primary-focus); color: var(--pico-primary); }
+.cal-card-befund { position: absolute; top: .15rem; right: 1.55rem; padding: .1rem .28rem; border-radius: .25rem; text-decoration: none; font-size: .82em; font-weight: 700; line-height: 1.1; color: #2b7a5b; }
+.cal-card-befund:hover, .cal-card-befund:focus-visible { background: var(--pico-primary-focus); color: var(--pico-primary); }
 .cal-card.blocked { border-style: dashed; }
 .block-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0 .8rem; margin-top: .6rem; }
 .block-fields .wide { grid-column: 1 / -1; }
 .block-fields label { font-size: .88em; }
 .block-fields select[multiple] { min-height: 5rem; }
-.cal-card-delete { position: absolute; top: .15rem; right: 1.6rem; padding: .1rem .25rem; border-radius: .25rem; text-decoration: none; font-size: .95em; line-height: 1; color: var(--pico-muted-color); }
+.cal-card-delete { position: absolute; top: .15rem; right: 2.85rem; padding: .1rem .25rem; border-radius: .25rem; text-decoration: none; font-size: .95em; line-height: 1; color: var(--pico-muted-color); }
 .cal-card-delete:hover, .cal-card-delete:focus-visible { background: var(--pico-card-background-color); color: var(--pico-del-color); }
 .cal-card .cal-card-time { color: var(--pico-muted-color); font-size: .85em; }
 
@@ -583,24 +596,55 @@ body.sidebar-collapsed .sidebar-toggle-form button { justify-content: center; }
 form:has([data-allday-toggle]:checked) [data-when="timed"] { display: none; }
 form:not(:has([data-allday-toggle]:checked)) [data-when="allday"] { display: none; }
 
-/* Schnell-Anlage („+ Neu“): Dialog auf jeder Seite */
-dialog.quick { width: min(38rem, 94vw); padding: 1rem 1.1rem 1.2rem; border: 1px solid var(--pico-muted-border-color); border-radius: .6rem; }
-dialog.quick::backdrop { background: rgb(0 0 0 / .45); }
-.quick-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 0 0 .6rem; }
-.quick-head h2 { margin: 0; font-size: 1.1rem; }
-.quick-tabs { display: flex; gap: .3rem; margin: 0 0 .9rem; }
-.quick-tabs button { flex: 1; padding: .4rem .5rem; font-size: .9rem; background: var(--pico-secondary-background); color: var(--pico-secondary-inverse, inherit); border: 1px solid transparent; }
-.quick-tabs button[aria-selected="true"] { background: var(--pico-primary); color: var(--pico-primary-inverse); }
+/* Schnell-Anlage („+ Neu“): sauber zentriertes Modal auf jeder Seite */
+dialog.quick { padding: 1rem; border: 0; background: transparent; width: 100%; max-width: none; height: 100%; max-height: none; }
+dialog.quick::backdrop { background: rgb(15 23 42 / .55); backdrop-filter: blur(2px); }
+dialog.quick > article.quick-card {
+  width: min(36rem, calc(100vw - 2rem));
+  max-width: 36rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  margin: 0;
+  padding: 1.25rem 1.35rem 1.35rem;
+  border-radius: .75rem;
+  border: 1px solid var(--pico-muted-border-color);
+  background: var(--pico-card-background-color);
+  box-shadow: 0 20px 50px rgb(0 0 0 / .28);
+}
+.quick-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 .9rem; padding: 0 0 .7rem; border-bottom: 1px solid var(--pico-muted-border-color); background: transparent; }
+.quick-head h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.quick-head form { margin: 0; }
+.quick-head .icon-btn { margin: 0; padding: .3rem; }
+.quick-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; padding: .25rem; margin: 0 0 1rem; background: var(--pico-code-background-color); border-radius: .5rem; }
+.quick-tabs button { margin: 0; padding: .45rem .5rem; font-size: .88rem; font-weight: 600; background: transparent; color: var(--pico-muted-color); border: 0; border-radius: .38rem; }
+.quick-tabs button:hover { color: var(--pico-color); }
+.quick-tabs button[aria-selected="true"] { background: var(--pico-primary); color: var(--pico-primary-inverse); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 .quick-pane[hidden] { display: none; }
 .quick-pane { margin: 0; }
-.quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem .8rem; align-items: end; }
-.quick-grid > label { margin: 0; font-size: .88em; }
-.quick-grid > label.wide, .quick-grid > .when-row.wide, .quick-grid > fieldset.wide { grid-column: 1 / -1; }
-.quick-grid input, .quick-grid select { margin-bottom: 0; }
-.quick-grid label.consent { display: flex; align-items: center; gap: .35rem; font-size: .88em; }
-.quick-actions { display: flex; justify-content: flex-end; margin-top: .9rem; }
-.quick-hint { color: var(--pico-del-color); font-size: .85em; margin: .4rem 0 0; }
-@media (max-width: 32rem) { .quick-grid { grid-template-columns: 1fr; } }
+.quick-fields { display: flex; flex-direction: column; gap: .8rem; }
+.quick-fields > label,
+.quick-fields > fieldset { margin: 0; min-width: 0; font-size: .88rem; }
+.quick-fields input:not([type="checkbox"]),
+.quick-fields select { width: 100%; min-width: 0; margin: .25rem 0 0; box-sizing: border-box; }
+.quick-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; align-items: start; }
+.quick-row > label { margin: 0; min-width: 0; font-size: .88rem; }
+.quick-row > label:only-child { grid-column: 1 / -1; }
+.quick-pane:has([data-allday-toggle]:checked) .quick-row:has(> [data-when="timed"]):not(:has(> [data-when="allday"])) { grid-template-columns: 1fr; }
+.quick-check { display: flex; align-items: center; gap: .5rem; padding: .45rem .65rem; border-radius: .45rem; background: var(--pico-code-background-color); font-size: .88rem; cursor: pointer; }
+.quick-check input[type="checkbox"] { margin: 0; flex: 0 0 auto; }
+.quick-fields fieldset.therapist-checklist { padding: .6rem .75rem; border: 1px solid var(--pico-muted-border-color); border-radius: .45rem; }
+.quick-fields fieldset.therapist-checklist legend { padding: 0 .3rem; font-size: .85rem; font-weight: 600; }
+.quick-fields .therapist-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .35rem .6rem; margin-bottom: .35rem; }
+.quick-fields .therapist-options label { display: flex; align-items: center; gap: .35rem; margin: 0; font-size: .88rem; }
+.quick-fields .therapist-options input { margin: 0; }
+.quick-actions { display: flex; justify-content: flex-end; align-items: center; gap: .6rem; margin-top: 1.15rem; padding-top: .85rem; border-top: 1px solid var(--pico-muted-border-color); }
+.quick-actions button { width: auto; margin: 0; }
+.quick-hint { color: var(--pico-del-color); font-size: .85rem; margin: 0 0 .75rem; }
+@media (max-width: 34rem) {
+  dialog.quick { padding: .5rem; }
+  dialog.quick > article.quick-card { width: calc(100vw - 1rem); max-height: calc(100vh - 1rem); padding: 1rem; }
+  .quick-row { grid-template-columns: 1fr; }
+}
 
 /* Verordnungen und abrechnungsfähige Wert-Snapshots */
 .prescription-summary .grid { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .25rem .8rem; }
@@ -611,6 +655,19 @@ dialog.quick::backdrop { background: rgb(0 0 0 / .45); }
 .prescription-details { display: grid; grid-template-columns: minmax(9rem, .35fr) 1fr; gap: .25rem .7rem; }
 .prescription-details dt { font-weight: 700; }
 .prescription-details dd { margin: 0; }
+.billing-kpis article { margin: 0; padding: .75rem 1rem; }
+.billing-kpis p { margin: .25rem 0 0; font-size: 1.15rem; font-weight: 600; }
+.tariff-version { padding: .6rem .8rem; border: 1px solid var(--pico-muted-border-color); border-radius: .45rem; margin-bottom: .75rem; }
+.tariff-rate-add { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--pico-muted-border-color); }
+.warn { color: #b45309; font-weight: 600; }
+.matrix-table th, .matrix-table td { text-align: center; white-space: nowrap; }
+.matrix-table th:first-child, .matrix-table td:first-child { text-align: left; }
+.matrix-valid { color: #15803d; font-weight: 700; }
+.matrix-expiring { color: #b45309; font-weight: 700; }
+.matrix-expired { color: var(--pico-del-color); font-size: .85em; font-weight: 600; }
+.matrix-none { color: var(--pico-muted-color); }
+.abbr-input { max-width: 6.5rem; }
+.licence-hint { font-size: .88em; margin: 0 0 .5rem; }
 
 /* ---------- Formulare: Checkbox-Zeilen und Spaltenbreiten ---------- */
 
@@ -747,3 +804,25 @@ form .grid.checkgrid {
 .news-day { margin: 1.2rem 0 0.3rem; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--pico-muted-color, #6b7280); }
 .news-tools { justify-content: space-between; align-items: flex-end; flex-wrap: wrap; }
 .nav-badge { position: static; margin-inline-start: 0.4rem; }
+
+/* ---------- Dashboard-KPIs ---------- */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--pico-muted-border-color, #d0d7de);
+  border-radius: var(--pico-border-radius, 0.5rem);
+  background: var(--pico-card-background-color, #fff);
+  text-decoration: none;
+  color: inherit;
+}
+.kpi-card:hover { border-color: var(--pico-primary, #1f3b57); }
+.kpi-val { font-size: 1.45rem; font-weight: 700; line-height: 1.2; }
+.kpi-label { font-size: 0.85rem; color: var(--pico-muted-color, #6b7280); }

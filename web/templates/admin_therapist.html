@@ -1,0 +1,167 @@
+{{define "title"}}{{.TProf.Name}} · Team{{end}}
+{{define "content"}}
+{{$t := .TProf}}
+<nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li><a href="/admin/team?jahr={{.Year}}">Team</a></li><li>{{$t.Name}}</li></ul></nav>
+<header class="cal-head">
+  <div>
+    <h1>{{$t.Name}}{{if not $t.Active}} <small class="muted">(inaktiv)</small>{{end}}</h1>
+    {{with $t.Profession}}<p class="muted">{{.}}</p>{{end}}
+  </div>
+  <div class="seg" role="group" aria-label="Urlaubsjahr">
+    <a href="/admin/team/{{$t.ID}}?jahr={{.PrevYear}}">← {{.PrevYear}}</a>
+    <a href="/admin/team/{{$t.ID}}?jahr={{.Year}}" aria-current="page">{{.Year}}</a>
+    <a href="/admin/team/{{$t.ID}}?jahr={{.NextYear}}">{{.NextYear}} →</a>
+  </div>
+</header>
+
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+
+<article id="stammdaten">
+  <h2>Stammdaten</h2>
+  <form method="post" action="/admin/team/{{$t.ID}}">
+    <div class="grid">
+      <label>Name <input name="name" value="{{$t.Name}}" required></label>
+      <label>Beruf / Funktion <input name="profession" value="{{$t.Profession}}" placeholder="z. B. Physiotherapeutin"></label>
+      <label>Eintrittsdatum <input type="date" name="hired_at" value="{{$t.HiredAt}}"></label>
+    </div>
+    <div class="grid">
+      <label>E-Mail <input type="email" name="email" value="{{$t.Email}}"></label>
+      <label>Telefon <input name="phone" value="{{$t.Phone}}"></label>
+      <label>Wochenstunden <input name="weekly_hours" inputmode="decimal" value="{{if gt $t.WeeklyHours 0.0}}{{fmtNum $t.WeeklyHours}}{{end}}" placeholder="z. B. 38,5"></label>
+      <label>Urlaubsanspruch (Tage/Jahr) <input type="number" name="annual_vacation_days" value="{{$t.AnnualVacationDays}}" min="0" max="365"></label>
+    </div>
+    <label>Adresse <input name="address" value="{{$t.Address}}"></label>
+    <label>Notizen <textarea name="notes" rows="2">{{$t.Notes}}</textarea></label>
+    <label class="checkline"><input type="checkbox" name="active" value="1"{{if $t.Active}} checked{{end}}> Aktiv (im Kalender und bei der Terminvergabe sichtbar)</label>
+    <button type="submit">Stammdaten speichern</button>
+  </form>
+</article>
+
+<article id="urlaub">
+  <h2>Urlaubstage-Übersicht {{.Year}}</h2>
+  <div class="grid billing-kpis">
+    <article><strong>Urlaubsanspruch</strong><p>{{.Vacation.Entitlement}} Tage</p></article>
+    <article><strong>Urlaub genommen / geplant</strong><p>{{fmtNum .Vacation.VacationUsed}} Tage</p></article>
+    <article><strong>Resturlaub {{.Year}}</strong><p>{{fmtNum .Vacation.VacationLeft}} Tage</p></article>
+    <article><strong>Fortbildung / Krank</strong><p>{{fmtNum .Vacation.TrainingDays}} / {{fmtNum .Vacation.SickDays}} Tage</p></article>
+  </div>
+
+  {{if .Absences}}
+  <div class="tablewrap">
+  <table class="list">
+    <thead><tr><th>Art</th><th>Zeitraum</th><th>Arbeitstage</th><th>Hinweis</th><th>Kalender</th><th></th></tr></thead>
+    <tbody>
+    {{range .Absences}}
+      <tr>
+        <td><strong>{{absenceKindLabel .Kind}}</strong></td>
+        <td>{{de .DateFrom}}{{if ne .DateFrom .DateTo}} – {{de .DateTo}}{{end}}</td>
+        <td>{{fmtNum .WorkDays}}</td>
+        <td class="muted">{{.Note}}</td>
+        <td>{{if .BlockGroup}}<span class="ok">gesperrt</span>{{else}}<span class="muted">—</span>{{end}}</td>
+        <td>
+          <form method="post" action="/admin/abwesenheit/{{.ID}}/loeschen" class="inline">
+            <button type="submit" class="link small-link" title="Eintrag löschen">✕</button>
+          </form>
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}
+  <p class="muted">Für {{.Year}} sind noch keine Urlaubs- oder Abwesenheitstage eingetragen.</p>
+  {{end}}
+
+  <details open>
+    <summary>+ Urlaub / Abwesenheit eintragen</summary>
+    <form method="post" action="/admin/team/{{$t.ID}}/abwesenheit">
+      <div class="grid">
+        <label>Art
+          <select name="kind">
+            <option value="vacation">Urlaub</option>
+            <option value="training">Fortbildung</option>
+            <option value="sick">Krankheit</option>
+            <option value="other">Sonstiges</option>
+          </select>
+        </label>
+        <label>Von <input type="date" name="date_from" value="{{.Today}}" required></label>
+        <label>Bis (einschließlich) <input type="date" name="date_to" value="{{.Today}}" required></label>
+        <label>Arbeitstage (leer = Mo–Fr) <input name="work_days" inputmode="decimal" placeholder="automatisch"></label>
+      </div>
+      <label>Hinweis <input name="note" placeholder="optional, z. B. Sommerurlaub oder MT-Kurs"></label>
+      <label class="checkline"><input type="checkbox" name="create_block" value="1" checked> Auch als ganztägige Sperrzeit im Kalender eintragen</label>
+      <button type="submit" class="secondary">Abwesenheit speichern</button>
+    </form>
+  </details>
+</article>
+
+<article id="zertifikate">
+  <h2>Qualifikationen &amp; Zertifikate</h2>
+  <p class="muted">Abgelaufene Zertifikate bleiben als Nachweis gespeichert, zählen aber bei der Terminvergabe für zertifikatspflichtige Kostenträger nicht mehr als gültig.</p>
+  {{if .Licences}}
+  <div class="tablewrap">
+  <table class="list">
+    <thead><tr><th>Qualifikation / Zertifikat</th><th>Zertifikatsnr.</th><th>Gültigkeit</th><th>Status</th><th>Nachweis (Datei)</th><th></th></tr></thead>
+    <tbody>
+    {{range .Licences}}
+      <tr>
+        <td>
+          <strong>{{.DisplayTitle}}</strong>
+          {{if and .Title .TreatmentTypeName}}<br><small class="muted">Behandlungsart: {{.TreatmentTypeName}}{{with .TreatmentTypeAbbr}} ({{.}}){{end}}</small>{{end}}
+          {{with .Notes}}<br><small class="muted">{{.}}</small>{{end}}
+        </td>
+        <td>{{if .CertNumber}}<code>{{.CertNumber}}</code>{{else}}<span class="muted">—</span>{{end}}</td>
+        <td>
+          {{if .IssuedAt}}ab {{de .IssuedAt}}{{end}}
+          {{if .ValidUntil}}{{if .IssuedAt}}<br>{{end}}bis {{de .ValidUntil}}{{else}}{{if .IssuedAt}}<br>{{end}}<span class="muted">unbefristet</span>{{end}}
+        </td>
+        <td>
+          {{if .Expired $.Today}}<span class="error">abgelaufen</span>
+          {{else if .ExpiringSoon $.Today}}<span class="warn">läuft bald ab</span>
+          {{else}}<span class="ok">gültig</span>{{end}}
+        </td>
+        <td>
+          {{if .Filename}}
+            <a href="/admin/zertifikat/{{.ID}}" target="_blank" rel="noopener">{{if .OriginalName}}{{.OriginalName}}{{else}}Zertifikat öffnen{{end}}</a>
+            <br><small class="muted">{{size .FileSize}}</small>
+          {{else}}<span class="muted">keine Datei</span>{{end}}
+        </td>
+        <td>
+          <form method="post" action="/admin/zertifikat/{{.ID}}/loeschen" class="inline">
+            <button type="submit" class="link small-link" title="Zertifikat entfernen">✕</button>
+          </form>
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}
+  <p class="muted">Noch keine Qualifikationen oder Zertifikate hinterlegt.</p>
+  {{end}}
+
+  <details open>
+    <summary>+ Qualifikation / Zertifikat hinzufügen</summary>
+    <form method="post" action="/admin/team/{{$t.ID}}/zertifikat" enctype="multipart/form-data">
+      <div class="grid">
+        <label>Behandlungsart (für Qualifikations-Matrix &amp; Buchung)
+          <select name="treatment_type_id">
+            <option value="0">— Allgemeines Zertifikat (ohne Behandlungsart) —</option>
+            {{range .Types}}<option value="{{.ID}}">{{.Name}}{{with .Abbr}} ({{.}}){{end}}{{if .LicenceRequired}} *{{end}}</option>{{end}}
+          </select>
+        </label>
+        <label>Zertifikatstitel (optional) <input name="title" placeholder="z. B. Manuelle Therapie oder Sekt. Heilpraktiker"></label>
+      </div>
+      <div class="grid">
+        <label>Zertifikatsnummer (optional) <input name="cert_number" placeholder="z. B. MT-2024-1234"></label>
+        <label>Ausgestellt am (optional) <input type="date" name="issued_at"></label>
+        <label>Gültig bis (optional, leer = unbefristet) <input type="date" name="valid_until"></label>
+      </div>
+      <label>Zertifikat hochladen (PDF oder Foto, optional) <input type="file" name="certificate" accept="application/pdf,image/*"></label>
+      <label>Notiz <input name="notes" placeholder="optional"></label>
+      <button type="submit">Qualifikation / Zertifikat speichern</button>
+    </form>
+  </details>
+</article>
+{{end}}
