@@ -18,11 +18,11 @@ type TeamProfession struct {
 
 // TeamProfessions ist die geordnete Liste der auswählbaren Grundberufe.
 var TeamProfessions = []TeamProfession{
-	{Key: "physiotherapeut", Label: "Physiotherapeut/in", Hint: "Grundausbildung: KG, KG-AT/Muko, KMT, BGM, WT/KT, ET, INH · Anlage-7-Zertifikate: MT, MLD/KPE, KGG, Bobath (E/K), Vojta (E/K), PNF"},
-	{Key: "masseur", Label: "Masseur/in und med. Bademeister/in", Hint: "Grundausbildung: KMT, BGM, WT/KT, ET, INH · Anlage-7-Zertifikat: nur Manuelle Lymphdrainage (MLD / KPE)"},
-	{Key: "ergotherapeut", Label: "Ergotherapeut/in", Hint: "Grundausbildung (GKV): MFB, SPB, HLT, PFB · keine Anlage-7-Zertifikatspositionen"},
-	{Key: "logopaede", Label: "Logopäde / Logopädin", Hint: "Grundausbildung (GKV): Stimm-, Sprech-, Sprach- und Schlucktherapie · keine Anlage-7-Zertifikatspositionen"},
-	{Key: "other", Label: "Weiterer Heilmittelberuf / Sonstiges", Hint: "z. B. Podologie, Ernährungstherapie, Heilpraktiker, Verwaltung (offen für weitere Berufsgruppen)"},
+	{Key: "physiotherapeut", Label: "Physiotherapeut*in", Hint: "Grundausbildung: KG, KG-AT/Muko, KMT, BGM, WT/KT, ET, INH · Anlage-7-Zertifikate: MT, MLD/KPE, KGG, Bobath (E/K), Vojta (E/K), PNF"},
+	{Key: "masseur", Label: "Masseur*in und med. Bademeister*in", Hint: "Grundausbildung: KMT, BGM, WT/KT, ET, INH · Anlage-7-Zertifikat: nur Manuelle Lymphdrainage (MLD / KPE)"},
+	{Key: "ergotherapeut", Label: "Ergotherapeut*in", Hint: "Grundausbildung (GKV): MFB, SPB, HLT, PFB · keine Anlage-7-Zertifikatspositionen"},
+	{Key: "logopaede", Label: "Logopäd*in", Hint: "Grundausbildung (GKV): Stimm-, Sprech-, Sprach- und Schlucktherapie · keine Anlage-7-Zertifikatspositionen"},
+	{Key: "other", Label: "Weiterer Heilmittelberuf / Sonstiges", Hint: "z. B. Podologie, Ernährungstherapie, Heilpraktiker*in, Verwaltung (offen für weitere Berufsgruppen)"},
 }
 
 // TeamProfessionLabel liefert die lesbare Bezeichnung eines Grundberufs.
@@ -49,11 +49,11 @@ var AllowedProfessionChoices = []struct {
 	Label string
 }{
 	{"", "Alle Berufe"},
-	{"physiotherapeut", "Nur Physiotherapeut/in"},
-	{"physiotherapeut,masseur", "Physiotherapeut/in & Masseur/med. Bademeister/in"},
-	{"masseur", "Nur Masseur/in & med. Bademeister/in"},
-	{"ergotherapeut", "Nur Ergotherapeut/in"},
-	{"logopaede", "Nur Logopäde / Logopädin"},
+	{"physiotherapeut", "Nur Physiotherapeut*in"},
+	{"physiotherapeut,masseur", "Physiotherapeut*in & Masseur*in / med. Bademeister*in"},
+	{"masseur", "Nur Masseur*in & med. Bademeister*in"},
+	{"ergotherapeut", "Nur Ergotherapeut*in"},
+	{"logopaede", "Nur Logopäd*in"},
 }
 
 // TherapistProfile enthält die erweiterten Stammdaten eines Teammitglieds.

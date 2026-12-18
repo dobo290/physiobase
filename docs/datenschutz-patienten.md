@@ -8,20 +8,20 @@
 ## 1. Verantwortliche Stelle
 
 **{{Name der Praxis}}**  
-{{Inhaber / Geschäftsführung}}  
+{{Inhaber\*in / Geschäftsführung}}  
 {{Straße und Hausnummer}}  
 {{PLZ Ort}}  
 Telefon: {{Telefonnummer}}  
 E-Mail: {{E-Mail-Adresse}}
 
-**Datenschutzbeauftragte/r** *(falls benannt, sonst Absatz entfernen)*:  
+**Datenschutzbeauftragte\*r** *(falls benannt, sonst Absatz entfernen)*:  
 {{Name / externe Stelle}}, {{Kontaktadresse / E-Mail}}
 
 ---
 
 ## 2. Zweck der Datenverarbeitung und Rechtsgrundlagen
 
-Wir verarbeiten Ihre personenbezogenen Daten – insbesondere Gesundheitsdaten – zur Durchführung Ihres Behandlungsvertrags und der damit verbundenen Pflichten. Dazu gehören Anamnese, Befunderhebung, Therapieplanung, Dokumentation des Behandlungsverlaufs, Terminverwaltung, Erstellung von Berichten an verordnende Ärztinnen/Ärzte sowie die Abrechnung der erbrachten Leistungen.
+Wir verarbeiten Ihre personenbezogenen Daten – insbesondere Gesundheitsdaten – zur Durchführung Ihres Behandlungsvertrags und der damit verbundenen Pflichten. Dazu gehören Anamnese, Befunderhebung, Therapieplanung, Dokumentation des Behandlungsverlaufs, Terminverwaltung, Erstellung von Berichten an verordnende Ärzt\*innen sowie die Abrechnung der erbrachten Leistungen.
 
 Rechtsgrundlagen sind:
 
@@ -47,7 +47,7 @@ Die Bereitstellung der für Behandlung und Abrechnung erforderlichen Daten ist v
 Wir übermitteln Ihre personenbezogenen Daten nur dann an Dritte, wenn dies gesetzlich erlaubt oder vorgeschrieben ist oder Sie ausdrücklich eingewilligt haben. Empfänger können insbesondere sein:
 
 - Ihre **gesetzliche oder private Krankenkasse**, Unfallversicherungsträger (BG) oder Beihilfestelle zur Abrechnung,
-- **verordnende Ärztinnen und Ärzte** (z. B. Therapieberichte, soweit auf der Verordnung angefordert oder vereinbart),
+- **verordnende Ärzt\*innen** (z. B. Therapieberichte, soweit auf der Verordnung angefordert oder vereinbart),
 - ggf. ein **Abrechnungsdienstleister / Rechenzentrum** *(nur falls genutzt: {{Name und Sitz des Dienstleisters}}, sonst streichen)*,
 - ggf. **IT- und Hosting-Dienstleister** im Rahmen einer Auftragsverarbeitung nach Art. 28 DSGVO *(nur falls extern betrieben: {{Dienstleister}}, bei rein lokalem Praxisbetrieb streichen)*.
 

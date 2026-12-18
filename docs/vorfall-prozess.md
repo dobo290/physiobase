@@ -19,10 +19,10 @@ Eine „Verletzung des Schutzes personenbezogener Daten“ (Art. 4 Nr. 12 DSGVO)
 
 | Rolle | Name | Telefon / Mobil | E-Mail |
 |---|---|---|---|
-| **Praxisleitung (Verantwortliche/r)** | {{Name}} | {{Telefon}} | {{E-Mail}} |
+| **Praxisleitung (Verantwortliche\*r)** | {{Name}} | {{Telefon}} | {{E-Mail}} |
 | **Vertretung** | {{Name}} | {{Telefon}} | {{E-Mail}} |
 | **IT-Administration / Hosting** | {{Name / Firma}} | {{Telefon}} | {{E-Mail}} |
-| **Datenschutzbeauftragte/r** *(falls vorhanden)* | {{Name}} | {{Telefon}} | {{E-Mail}} |
+| **Datenschutzbeauftragte\*r** *(falls vorhanden)* | {{Name}} | {{Telefon}} | {{E-Mail}} |
 | **Zuständige Aufsichtsbehörde** | {{Landesbehörde}} | {{Telefon}} | {{Online-Meldeportal / E-Mail}} |
 
 ---
@@ -55,14 +55,14 @@ Gemeinsam (Praxisleitung + IT + ggf. DSB) prüfen:
 
 - **Kein Risiko** (z. B. verlorenes Gerät nachweislich vollverschlüsselt, keine unbefugte Einsicht möglich): **keine Meldung**, aber **interne Dokumentation** nach Art. 33 Abs. 5 DSGVO (Abschnitt 6).
 - **Voraussichtlich Risiko für Rechte und Freiheiten** (bei ungeschützten Gesundheitsdaten nach Art. 9 DSGVO im Regelfall anzunehmen): **Meldung an die Aufsichtsbehörde innerhalb von 72 Stunden** (Art. 33 DSGVO). Wenn noch nicht alle Details vorliegen, **Erstmeldung fristgerecht** abgeben und Details schrittweise nachreichen (Art. 33 Abs. 4 DSGVO).
-- **Voraussichtlich hohes Risiko** (z. B. offene Gesundheitsdaten im Internet, Identitätsdiebstahl, Erpressung): zusätzlich **unverzügliche Benachrichtigung der betroffenen Patientinnen und Patienten** in klarer, einfacher Sprache (Art. 34 DSGVO).
+- **Voraussichtlich hohes Risiko** (z. B. offene Gesundheitsdaten im Internet, Identitätsdiebstahl, Erpressung): zusätzlich **unverzügliche Benachrichtigung der betroffenen Patient\*innen** in klarer, einfacher Sprache (Art. 34 DSGVO).
 
 ---
 
 ## 5. Pflichtinhalte der Meldung (Art. 33 Abs. 3 DSGVO)
 
 1. **Art der Verletzung**, Kategorien und ungefähre Zahl der betroffenen Personen sowie der betroffenen Datensätze.
-2. **Name und Kontaktdaten** der/des Datenschutzbeauftragten oder einer anderen Anlaufstelle.
+2. **Name und Kontaktdaten** der\*des Datenschutzbeauftragten oder einer anderen Anlaufstelle.
 3. **Beschreibung der wahrscheinlichen Folgen** der Verletzung.
 4. **Ergriffene oder vorgeschlagene Maßnahmen** zur Behebung und Abmilderung möglicher nachteiliger Auswirkungen.
 5. **Falls > 72 Stunden vergangen sind:** Begründung für die Verzögerung.
