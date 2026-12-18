@@ -59,10 +59,57 @@ and must be assessed separately (including an Art. 28 agreement where applicable
 
 ## 3. Compliance roadmap
 
-This document **is** the compliance roadmap: the items below are the open points,
-each with status, priority and the roadmap marker used in `ROADMAP.md`. Nothing is
-deleted automatically – the law sets a minimum retention, not an expiry date.
+This document **is** the compliance roadmap: open items come first, followed by
+everything already covered under **Already done**, each with status, priority
+and the roadmap marker used in `ROADMAP.md`. Nothing is deleted automatically –
+the law sets a minimum retention, not an expiry date.
 
+### Open items
+
+- [ ] **Consent management** *(mid term)* – consents with purpose, date, scope and
+      withdrawal (e-mail, photos, messengers, recordings). **Today:** only the
+      e-mail consent flag in the patient record. Art. 6, 7, 9.
+- [ ] **Backup and restore in the UI** *(mid term; on-demand backup, integrity check and download delivered in 0.30.0, UI restore still open)* – `/admin/backup` lists existing SQLite snapshots, triggers an on-demand `VACUUM INTO` snapshot verified with `PRAGMA integrity_check`, and downloads snapshots admin-only (`private, no-store`, audit-logged). **Still open:** guided restore from the UI (currently via shell), off-site copies and rehearsed restore drills. Art. 32(1)(b), (c).
+      Availability has two parts: **on-site** (UPS, redundant PSU, RAID and consistent
+      application snapshots; currently daily plus on-demand via UI) and **off-site** (an encrypted copy that leaves the
+      building, with a documented restore). Both, plus the rehearsed restore, are tracked in
+      `docs/hosting.md` (section 10, "Scale, operations and recovery").
+- [ ] **Per-patient access rights** *(mid term)* – rights per patient or case and a
+      locum mode instead of global roles. **Today:** `admin`, therapist (`user`),
+      `reception` (scheduling & master data only) and `editor` (knowledge base,
+      patient master-data directory and website live notices), without per-patient scoping.
+      Art. 32, § 203 StGB.
+- [ ] **Opt-in encryption** *(long term)* – encrypted database and media
+      (passphrase at start), encrypted backups, optional field-level encryption.
+      **Today:** no encryption at rest, backups unencrypted. Art. 32(1)(a).
+- [ ] **Smart home controls** *(mid term, with the interoperability roadmap)* – no
+      personal data involved: PhysioBase reads device states and sends switch commands,
+      the smart home system sees only the entity. Credentials (long-lived tokens) are
+      stored server-side and belong in the credential inventory, rotated when staff
+      changes. The entity allow-list keeps it to what the practice deliberately
+      released.
+- [ ] **Mobile clients** *(long term, with the mobile roadmap item)* – a phone is a
+      second processing location: tokens in Keychain/Keystore, encrypted offline
+      cache excluded from cloud backups, remote logout through the session version,
+      no analytics or crash SDKs, a "clear local data" action, and a documented
+      procedure for a lost device (Art. 32, Art. 33 if data was accessible).
+- [ ] **Retention and deletion concept per data type** *(long term)* – rules for
+      assessments, documents, e-mails and logs, not only for patients.
+      Art. 5(1)(e).
+
+### Already done
+
+- [x] ~~**Privacy notice and incident process** *(delivered in 0.30.0)* – German templates in the repository ready to be customised by the practice: patient privacy notice under Art. 13 GDPR ([docs/datenschutz-patienten.md](datenschutz-patienten.md)) and 72-hour data-breach response process and incident log template under Art. 33/34 GDPR ([docs/vorfall-prozess.md](vorfall-prozess.md)). The website privacy page is also generated directly from the website settings.~~
+- [x] ~~**Public website duties** *(implemented in 0.29.0–0.29.1)* – Impressum
+      (§ 5 DDG, § 18(2) MStV), a privacy page for the website itself, no external
+      fonts/CDNs, and a processing agreement with the provider that publishes the
+      site. Visitor statistics are allowed only with **prior consent** (§ 25 TDDDG,
+      Art. 6(1)(a) GDPR): first-party cookie, banner with an equally easy reject,
+      counting starts after acceptance, daily-rotating hash instead of an IP,
+      30-day retention. The privacy page is generated from the same settings so the
+      text cannot diverge from what the software actually does. The contact form
+      carries a note that medical details do not belong there; messages are sent by
+      e-mail and not stored in the database.~~
 - [x] ~~**Ten-year retention for medical records** – implemented. Every patient
       shows the retention date; deleting before it is blocked. An admin can
       override with a mandatory reason, which is logged. § 630f Abs. 3 BGB.~~
@@ -150,7 +197,16 @@ deleted automatically – the law sets a minimum retention, not an expiry date.
 - [x] ~~**Early deletion is admin-only on the server** – the override is checked
       against the session role, not just hidden in the template.~~
 
-### Migration 18 incident (found 03.12.2026)
+- [x] ~~**Compliance documentation in the repository** – `docs/compliance.md`
+      lists the legal framework, what the software covers, the gaps below, the
+      practice's own duties, a record-of-processing template, the MDR scope and an
+      audit checklist~~
+- [x] ~~**Demo without real data** – separate instance, reset on logout, visitor
+      statistics only with consent~~
+- [x] ~~**No telemetry, no cloud** – all data stays on the practice's server, no
+      external calls in normal operation (Art. 25)~~
+
+#### Migration 18 incident (found 03.12.2026)
 
 Migration 18 rebuilt the `prescriptions` table to relax a `CHECK` constraint. SQLite
 performs an implicit `DELETE` on `DROP TABLE`, which fired the `ON DELETE CASCADE`
@@ -165,58 +221,6 @@ appointment link, runs all migrations, and asserts that both survive.
 
 Lesson for future migrations: any table rebuild must be registered in
 `fkOffMigrations` in `internal/database/database.go`.
-- [x] ~~**Privacy notice and incident process** *(delivered in 0.30.0)* – German templates in the repository ready to be customised by the practice: patient privacy notice under Art. 13 GDPR ([docs/datenschutz-patienten.md](datenschutz-patienten.md)) and 72-hour data-breach response process and incident log template under Art. 33/34 GDPR ([docs/vorfall-prozess.md](vorfall-prozess.md)). The website privacy page is also generated directly from the website settings.~~
-- [x] ~~**Public website duties** *(implemented in 0.29.0–0.29.1)* – Impressum
-      (§ 5 DDG, § 18(2) MStV), a privacy page for the website itself, no external
-      fonts/CDNs, and a processing agreement with the provider that publishes the
-      site. Visitor statistics are allowed only with **prior consent** (§ 25 TDDDG,
-      Art. 6(1)(a) GDPR): first-party cookie, banner with an equally easy reject,
-      counting starts after acceptance, daily-rotating hash instead of an IP,
-      30-day retention. The privacy page is generated from the same settings so the
-      text cannot diverge from what the software actually does. The contact form
-      carries a note that medical details do not belong there; messages are sent by
-      e-mail and not stored in the database.~~
-- [ ] **Consent management** *(mid term)* – consents with purpose, date, scope and
-      withdrawal (e-mail, photos, messengers, recordings). **Today:** only the
-      e-mail consent flag in the patient record. Art. 6, 7, 9.
-- [ ] **Backup and restore in the UI** *(mid term; on-demand backup, integrity check and download delivered in 0.30.0, UI restore still open)* – `/admin/backup` lists existing SQLite snapshots, triggers an on-demand `VACUUM INTO` snapshot verified with `PRAGMA integrity_check`, and downloads snapshots admin-only (`private, no-store`, audit-logged). **Still open:** guided restore from the UI (currently via shell), off-site copies and rehearsed restore drills. Art. 32(1)(b), (c).
-      Availability has two parts: **on-site** (UPS, redundant PSU, RAID and consistent
-      application snapshots; currently daily plus on-demand via UI) and **off-site** (an encrypted copy that leaves the
-      building, with a documented restore). Both, plus the rehearsed restore, are tracked in
-      `docs/hosting.md` (section 10, "Scale, operations and recovery").
-- [ ] **Per-patient access rights** *(mid term)* – rights per patient or case and a
-      locum mode instead of global roles. **Today:** `admin`, therapist (`user`),
-      `reception` (scheduling & master data only) and `editor` (knowledge base,
-      patient master-data directory and website live notices), without per-patient scoping.
-      Art. 32, § 203 StGB.
-- [ ] **Opt-in encryption** *(long term)* – encrypted database and media
-      (passphrase at start), encrypted backups, optional field-level encryption.
-      **Today:** no encryption at rest, backups unencrypted. Art. 32(1)(a).
-- [ ] **Smart home controls** *(mid term, with the interoperability roadmap)* – no
-      personal data involved: PhysioBase reads device states and sends switch commands,
-      the smart home system sees only the entity. Credentials (long-lived tokens) are
-      stored server-side and belong in the credential inventory, rotated when staff
-      changes. The entity allow-list keeps it to what the practice deliberately
-      released.
-- [ ] **Mobile clients** *(long term, with the mobile roadmap item)* – a phone is a
-      second processing location: tokens in Keychain/Keystore, encrypted offline
-      cache excluded from cloud backups, remote logout through the session version,
-      no analytics or crash SDKs, a "clear local data" action, and a documented
-      procedure for a lost device (Art. 32, Art. 33 if data was accessible).
-- [ ] **Retention and deletion concept per data type** *(long term)* – rules for
-      assessments, documents, e-mails and logs, not only for patients.
-      Art. 5(1)(e).
-
-### Already done
-
-- [x] ~~**Compliance documentation in the repository** – `docs/compliance.md`
-      lists the legal framework, what the software covers, the gaps below, the
-      practice's own duties, a record-of-processing template, the MDR scope and an
-      audit checklist~~
-- [x] ~~**Demo without real data** – separate instance, reset on logout, visitor
-      statistics only with consent~~
-- [x] ~~**No telemetry, no cloud** – all data stays on the practice's server, no
-      external calls in normal operation (Art. 25)~~
 
 ## 4. Tasks of the practice (not of the software)
 

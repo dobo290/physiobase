@@ -19,59 +19,15 @@ Guiding principles for every decision:
 
 ## 🚧 In progress — Clinical Data Integrity & Compliance
 
-- [x] ~~**Aufbewahrung und Löschschutz** – deletion before the ten-year period
-      (§ 630f Abs. 3 BGB) is blocked with a clear message; an admin can override
-      with a mandatory, logged reason (Art. 17 Abs. 3 DSGVO). The date is the last
-      documented treatment plus `PHYSIOBASE_RETENTION_YEARS`.~~
-- [x] ~~**Befundrevisionen / Änderungshistorie** – every assessment save stores the
-      previous content in an immutable revision table (migration 20) with author,
-      timestamp and an optional reason. Revisions are listed on the assessment page
-      and readable individually; `UPDATE` on them is rejected by a database trigger.
-      § 630f Abs. 2 BGB.~~
-- [x] ~~**OWASP ASVS assessment matrix** – every level 1 and 2 requirement (253) plus
-      7 selected level 3 requirements assessed against the vendored ASVS 5.0.0
-      catalogue, with a status per requirement (*Verified*, *Implemented*,
-      *Partial*, *Not met*, *Not tested*, *Not applicable*) and a code or test
-      reference. Summary in `docs/security-assurance-report.md`. ZAP reports are now
-      stored with the scanned version and commit in `$REPORT_DIR` of `tests/run-zap.sh`.
-      Result (updated for 0.30.1): 23 verified, 84 implemented, 49 partial, 10 not met, 20 not tested.~~
-- [x] ~~**Retention guard for all clinical records** – deletion is refused before the
-      ten-year period (§ 630f Abs. 3 BGB) for patients, assessments, treatment-log
-      entries, prescriptions, documents, summaries, test results and patient-bound
-      handouts. The **deadline is derived from all eight of those sources**, so a
-      record holding only one of them still gets a deadline. The check runs **inside
-      the deletion transaction**, and a failed owner lookup aborts the request
-      instead of skipping the check. Deletion and audit entry share that transaction.
-      An admin can override with a mandatory, logged reason (Art. 17 Abs. 3 DSGVO).
-      Seven isolated tests cover one record type each; scheduling data and
-      knowledge-base content stay deletable by design (0.26.8).~~
-      - *Why this took three releases:* 0.26.6 added the check but left the deadline
-        derived from four sources only, so it had nothing to compare against for the
-        other four; an external review found that and 0.26.8 fixed it.
 - [ ] **Differenzierte Benutzerrechte** *(P1)* – four roles exist since 0.30.0:
       `admin`, therapist (`user`), `reception` and `editor` (Redaktion /
       Praxis-Organisation), enforced server-side with a route guard. Still open:
       a pure read-only role and access **per patient** (for example locum or
       shared front desk). Least privilege by default, as today.
-- [x] ~~**Vollständiger Patientenexport** – `GET/POST /admin/patient/{id}/export`,
-      reachable from the admin patient list. A dialog selects the parts to include;
-      the ZIP carries master data, assessments and their revisions, treatment log,
-      appointments, prescriptions, tests, summaries, documents with the original
-      files and the audit log, plus a README. Each export is logged. Art. 15/20
-      DSGVO.~~
 - [ ] **Optimistic Locking** *(P1)* – prevent lost updates when two users edit
       the same record concurrently (version counters on patients, assessments,
       prescriptions and summaries; save on an outdated version is refused with a
       clear reload/merge prompt instead of silently overwriting).
-- [x] ~~**Prescription-linked appointment follow-ups** – planning an appointment
-      from a prescription prefills treatment type, inferred duration, therapist,
-      payer, house-visit location and measures (both server-side via `?rezept=`
-      and dynamically when switching the prescription); the calendar links
-      directly to the patient record, latest assessment (hidden for `reception`)
-      and linked prescription; each selected measure on an appointment carries
-      its own unit quantity (`appointment_prescription_measures.units`) while
-      prescription capacity remains counted once per appointment; and the
-      quick-create dialog layout has been rebuilt inside a clean modal card.~~
 - [ ] **Tarifaktualisierung und GKV-Abrechnung** *(P2)* – manual admin tariff
       updates, supplementary/private price lists, versioned copayment rules and
       the `/abrechnung` invoice overview are implemented; still open: optional
@@ -163,9 +119,6 @@ Guiding principles for every decision:
         sold.
 - [ ] **Report export** - medical report / summary as a clean PDF with practice
       logo and header *(next)*
-- [x] ~~**Handout templates** *(delivered in 0.30.0)* – general handouts without a
-      patient binding act as reusable templates and can be applied to any patient
-      in one click from the patient page, copying exercises, dosages and notes.~~
 - [ ] **Attachments for tests and assessments** - e.g. photo of the test setup or
       a measurement report as PDF *(mid term)*
 - [ ] **Questionnaire by link** - the patient fills in a test in the browser
@@ -200,14 +153,6 @@ Guiding principles for every decision:
       - Deleting an assessment, test or document is final today. A trash with a
         short retention (for example 30 days) and a restore action makes mistakes
         reversible without weakening the ten-year retention rules.
-- [x] ~~**Knowledge base & practice-organisation editor role (`editor`)** *(delivered in 0.30.0)* –
-      fourth role next to `admin`, therapist (`user`) and `reception`. Maintains the
-      knowledge base (entries, media, sources) and has scoped access under `/admin`
-      to the full patient master-data directory (`/admin/patienten`, without clinical
-      export) and live website quick-push announcements/opening hours
-      (`/admin/website/aktuelles`), while clinical records, appointments, billing
-      and all other admin areas return 404. Enforced server-side and verified in
-      `roles_test.go` and `routes_matrix_test.go` (migration 30).~~
 - [ ] **Public website for patients** *(mid term; core delivered in 0.29.0–0.30.0, remaining items below)*
       - **Delivered in 0.29.0–0.30.0:** separate public listener with its own router/templates and no application middleware; nine pages with draft/preview/publish/withdraw; 16 Markdown content modules; Imprint and Privacy templates with placeholder and review guards; website image library with per-page hero images and banner layout; design editor with colour, typography, layout controls and safe custom CSS; live announcement quick-push banner (e.g. practice holidays, optional publish to *Aktuelles*) and live opening hours under `/admin/website/aktuelles` (accessible to `admin` and `editor`); SMTP contact form with honeypot and rate limit; opt-in statistics with admin SVG page, 30-day purge and demo seed; per-page descriptions, canonical/OG tags, `robots.txt` and `sitemap.xml`; generated privacy text.
       - One extra listener in the same binary and container
@@ -267,28 +212,6 @@ Guiding principles for every decision:
       - 404 for unpublished pages, soft-delete for pages, "preview" in the admin
         while a page is still a draft.
       - **Still open:** custom page slugs and menu ordering, soft-delete/trash for pages, and the later links to the appointment request ("Patient self-booking") and the questionnaire instead of building them into the site.
-- [x] ~~**Therapists, treatment types and licences** *(delivered in 0.30.0–0.30.1)* –
-      `/admin/team` lists all therapists with individual profile pages (structured
-      base profession across physiotherapy, masseur & med. Bademeister,
-      occupational therapy, speech therapy or further professions; optional
-      academic title such as B.Sc./B.A./M.Sc./M.A./Dr.; master data, weekly
-      hours, annual vacation entitlement, yearly vacation/absence overview with
-      optional automatic calendar blocks, uploaded qualification certificates),
-      a GKV Anlage 7 (§ 125 Abs. 1 SGB V) certificate matrix (MT, MLD/KPE for
-      physiotherapists and masseurs/med. Bademeister, KG-Gerät, and separately
-      KG-ZNS Bobath adults/children, Vojta adults/children and PNF adults),
-      interprofessional GKV base-training services without certificate
-      requirements (Physio, Masseur, Ergo, Logo) and configurable per-payer
-      licence rules (GKV, BG, Bundeswehr vs. private, self-payer, Beihilfe).
-      Certificate selection and server-side validation enforce base-profession
-      eligibility; appointment booking filters to therapists with valid
-      non-expired licences for licence-requiring payers (warning clearly when
-      none is licensed), keeps all therapists available with licence info for
-      other payers, and never rewrites existing appointments.~~
-- [x] ~~**Recall list** *(delivered in 0.30.0)* – dedicated `/recall` view with
-      configurable follow-up interval for due assessments, open prescriptions with
-      approaching/overdue start deadlines or ≤ 2 remaining units, and – for admins –
-      expired or soon-expiring therapist certificates.~~
 - [ ] **Consents and signatures** - capture forms digitally and store them in the
       prescription *(mid term)*
 - [ ] **Appointment reminders** - e-mail reminder before the appointment, only
@@ -372,9 +295,6 @@ disaster recovery, the PostgreSQL option, upgrade guards, backup integrity, host
 and sizing) are tracked in [docs/hosting.md](docs/hosting.md). What stays here are the
 product and code-quality items.
 
-- [x] ~~**Browser end-to-end tests** – Playwright suite in `tests/e2e` against a
-      throw-away instance: login/navigation, the JavaScript test search in an
-      assessment, and Ctrl+S saving. Runner `tests/run-e2e.sh`.~~
 - [ ] **More browser tests** *(long term)*
       - The body chart, the test search and keyboard handling are only tested at HTTP
         level. A small Playwright (or chrome-devtools) suite for those three flows
@@ -471,6 +391,95 @@ product and code-quality items.
 
 ## Done
 
+- [x] ~~**Therapists, treatment types and licences** *(0.30.0–0.30.1)* –
+      `/admin/team` lists all team members with individual profile pages
+      (structured base profession across physiotherapy, masseur & med.
+      Bademeister, occupational therapy, speech therapy or further professions;
+      optional academic title such as B.Sc./B.A./M.Sc./M.A./Dr.; master data,
+      weekly hours, annual vacation entitlement, yearly vacation/absence overview
+      with optional automatic calendar blocks, uploaded qualification
+      certificates), a GKV Anlage 7 (§ 125 Abs. 1 SGB V) certificate matrix (MT,
+      MLD/KPE for physiotherapists and masseurs/med. Bademeister, KG-Gerät, and
+      separately KG-ZNS Bobath adults/children, Vojta adults/children and PNF
+      adults), interprofessional GKV base-training services without certificate
+      requirements (Physio, Masseur, Ergo, Logo) and configurable per-payer
+      licence rules (GKV, BG, Bundeswehr vs. private, self-payer, Beihilfe).
+      Certificate selection and server-side validation enforce base-profession
+      eligibility; appointment booking filters to therapists with valid
+      non-expired licences for licence-requiring payers (warning clearly when
+      none is licensed), keeps all therapists available with licence info for
+      other payers, and never rewrites existing appointments.~~
+- [x] ~~**Knowledge base & practice-organisation editor role (`editor`)** *(0.30.0)* –
+      fourth role next to `admin`, therapist (`user`) and `reception`. Maintains
+      the knowledge base (entries, media, sources) and has scoped access under
+      `/admin` to the full patient master-data directory (`/admin/patienten`,
+      without clinical export) and live website quick-push announcements/opening
+      hours (`/admin/website/aktuelles`), while clinical records, appointments,
+      billing and all other admin areas return 404. Enforced server-side and
+      verified in `roles_test.go` and `routes_matrix_test.go` (migration 30).~~
+- [x] ~~**Prescription-linked appointment follow-ups** *(0.30.0)* – planning an
+      appointment from a prescription prefills treatment type, inferred duration,
+      therapist, payer, house-visit location and measures (both server-side via
+      `?rezept=` and dynamically when switching the prescription); the calendar
+      links directly to the patient record, latest assessment (hidden for
+      `reception`) and linked prescription; each selected measure on an
+      appointment carries its own unit quantity
+      (`appointment_prescription_measures.units`) while prescription capacity
+      remains counted once per appointment; and the quick-create dialog layout
+      has been rebuilt inside a clean modal card.~~
+- [x] ~~**Recall list** *(0.30.0)* – dedicated `/recall` view with configurable
+      follow-up interval for due assessments, open prescriptions with
+      approaching/overdue start deadlines or ≤ 2 remaining units, and – for
+      admins – expired or soon-expiring therapist certificates.~~
+- [x] ~~**Handout templates** *(0.30.0)* – general handouts without a patient
+      binding act as reusable templates and can be applied to any patient in one
+      click from the patient page, copying exercises, dosages and notes.~~
+- [x] ~~**Security & operations quick wins** *(0.30.0)* – `Cache-Control: private,
+      no-store` and `Pragma: no-cache` on all authenticated HTML/JSON responses,
+      configurable sliding idle session timeout (`PHYSIOBASE_IDLE_TIMEOUT`),
+      local context-specific password blocklist, dashboard KPI strip, on-demand
+      verified SQLite backups in `/admin/backup`, and German Art. 13 / Art. 33–34
+      compliance templates (`docs/datenschutz-patienten.md`,
+      `docs/vorfall-prozess.md`).~~
+- [x] ~~**Retention guard for all clinical records** *(0.26.8)* – deletion is
+      refused before the ten-year period (§ 630f Abs. 3 BGB) for patients,
+      assessments, treatment-log entries, prescriptions, documents, summaries,
+      test results and patient-bound handouts. The **deadline is derived from all
+      eight of those sources**, so a record holding only one of them still gets a
+      deadline. The check runs **inside the deletion transaction**, and a failed
+      owner lookup aborts the request instead of skipping the check. Deletion and
+      audit entry share that transaction. An admin can override with a mandatory,
+      logged reason (Art. 17 Abs. 3 DSGVO). Seven isolated tests cover one record
+      type each; scheduling data and knowledge-base content stay deletable by
+      design.~~
+      - *Why this took three releases:* 0.26.6 added the check but left the deadline
+        derived from four sources only, so it had nothing to compare against for the
+        other four; an external review found that and 0.26.8 fixed it.
+- [x] ~~**Vollständiger Patientenexport** – `GET/POST /admin/patient/{id}/export`,
+      reachable from the admin patient list. A dialog selects the parts to include;
+      the ZIP carries master data, assessments and their revisions, treatment log,
+      appointments, prescriptions, tests, summaries, documents with the original
+      files and the audit log, plus a README. Each export is logged. Art. 15/20
+      DSGVO.~~
+- [x] ~~**OWASP ASVS assessment matrix** – every level 1 and 2 requirement (253) plus
+      7 selected level 3 requirements assessed against the vendored ASVS 5.0.0
+      catalogue, with a status per requirement (*Verified*, *Implemented*,
+      *Partial*, *Not met*, *Not tested*, *Not applicable*) and a code or test
+      reference. Summary in `docs/security-assurance-report.md`. ZAP reports are now
+      stored with the scanned version and commit in `$REPORT_DIR` of `tests/run-zap.sh`.
+      Result (updated for 0.30.1): 23 verified, 84 implemented, 49 partial, 10 not met, 20 not tested.~~
+- [x] ~~**Befundrevisionen / Änderungshistorie** – every assessment save stores the
+      previous content in an immutable revision table (migration 20) with author,
+      timestamp and an optional reason. Revisions are listed on the assessment page
+      and readable individually; `UPDATE` on them is rejected by a database trigger.
+      § 630f Abs. 2 BGB.~~
+- [x] ~~**Aufbewahrung und Löschschutz** – deletion before the ten-year period
+      (§ 630f Abs. 3 BGB) is blocked with a clear message; an admin can override
+      with a mandatory, logged reason (Art. 17 Abs. 3 DSGVO). The date is the last
+      documented treatment plus `PHYSIOBASE_RETENTION_YEARS`.~~
+- [x] ~~**Browser end-to-end tests** – Playwright suite in `tests/e2e` against a
+      throw-away instance: login/navigation, the JavaScript test search in an
+      assessment, and Ctrl+S saving. Runner `tests/run-e2e.sh`.~~
 - [x] ~~**Blankoverordnung end-to-end** – the data model, the UI, diagnostic
       measures, create/edit round trips and the HTTP flow are covered by tests;
       appointments can be linked and completed, the prescription kind is locked
