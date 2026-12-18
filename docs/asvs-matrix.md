@@ -1,6 +1,6 @@
 # OWASP ASVS assessment matrix
 
-**Assessment date:** 04.12.2026 · **Application version:** 0.26.4
+**Assessment date:** 18.12.2026 · **Application version:** 0.30.1
 
 **Catalogue:** OWASP ASVS 5.0.0, vendored in [`asvs/ASVS-5.0.0-en.csv`](asvs/ASVS-5.0.0-en.csv) (`sha256:98c8fe911b9edb40…`)
 
@@ -27,10 +27,10 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 
 | Status | Count | Share |
 |---|---:|---:|
-| Verified | 17 | 7 % |
-| Implemented | 86 | 33 % |
+| Verified | 23 | 9 % |
+| Implemented | 84 | 32 % |
 | Partial | 49 | 19 % |
-| Not met | 14 | 5 % |
+| Not met | 10 | 4 % |
 | Not tested | 20 | 8 % |
 | Not applicable | 74 | 28 % |
 | **Total** | **260** | |
@@ -42,15 +42,15 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | V3 Web Frontend Security | 11 | 4 | 0 | 1 | 1 | 3 |
 | V4 API and Web Service | 1 | 1 | 0 | 0 | 2 | 6 |
 | V5 File Handling | 0 | 6 | 1 | 1 | 0 | 1 |
-| V6 Authentication | 0 | 12 | 12 | 3 | 1 | 7 |
-| V7 Session Management | 0 | 8 | 5 | 2 | 0 | 3 |
-| V8 Authorization | 0 | 3 | 3 | 1 | 0 | 1 |
+| V6 Authentication | 1 | 12 | 13 | 1 | 1 | 7 |
+| V7 Session Management | 1 | 8 | 6 | 0 | 0 | 3 |
+| V8 Authorization | 2 | 1 | 3 | 1 | 0 | 1 |
 | V9 Self-contained Tokens | 0 | 5 | 0 | 0 | 0 | 2 |
 | V10 OAuth and OIDC | 0 | 0 | 0 | 0 | 0 | 29 |
 | V11 Cryptography | 0 | 5 | 3 | 2 | 0 | 4 |
 | V12 Secure Communication | 2 | 0 | 4 | 1 | 1 | 1 |
 | V13 Configuration | 1 | 3 | 3 | 0 | 7 | 0 |
-| V14 Data Protection | 0 | 4 | 5 | 0 | 1 | 0 |
+| V14 Data Protection | 2 | 4 | 3 | 0 | 1 | 0 |
 | V15 Secure Coding and Architecture | 0 | 6 | 3 | 1 | 2 | 1 |
 | V16 Security Logging and Error Handling | 0 | 9 | 5 | 0 | 2 | 1 |
 | V17 WebRTC | 0 | 0 | 0 | 0 | 0 | 7 |
@@ -166,7 +166,7 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | ID | L | Requirement | Status | Evidence / gap |
 |---|---|---|---|---|
 | V6.1.1 | 1 | application documentation defines how controls such as rate limiting, anti-automation, and adaptive response, are used to defend against attacks su… | **Partial** | authentication is described in `docs/security.md`; there is no consolidated authentication policy |
-| V6.1.2 | 2 | a list of context-specific words is documented in order to prevent their use in passwords. The list could include permutations of organization name… | **Not met** | no list of context-specific weak passwords, no breach-corpus check |
+| V6.1.2 | 2 | a list of context-specific words is documented in order to prevent their use in passwords. The list could include permutations of organization name… | **Partial** | context-specific weak-password blocklist (`commonWeakPasswords`) and repeated-character guard implemented (`internal/web/auth.go`, `TestPasswordBlocklist`); external breach-corpus check (V6.2.12) remains open |
 | V6.1.3 | 2 | Verify that, if the application includes multiple authentication pathways, these are all documented together with the security controls and authent… | **Partial** | authentication is described in `docs/security.md`; there is no consolidated authentication policy |
 | V6.2.1 | 1 | user set passwords are at least 8 characters in length although a minimum of 15 characters is strongly recommended. | **Implemented** | `minPasswordLen = 10` (`internal/web/auth.go`) – stricter than the required 8 |
 | V6.2.2 | 1 | users can change their password. | **Implemented** | password change requires the current password (`/konto`) |
@@ -178,8 +178,8 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | V6.2.8 | 1 | the application verifies the user's password exactly as received from the user, without any modifications such as truncation or case transformation. | **Implemented** | bcrypt verification with a dummy hash on unknown users to keep timing constant |
 | V6.2.9 | 2 | passwords of at least 64 characters are permitted. | **Not tested** | the 64-character upper bound was not verified |
 | V6.2.10 | 2 | a user's password stays valid until it is discovered to be compromised or the user rotates it. The application must not require periodic credential… | **Implemented** | no composition rules, no paste blocking, no forced rotation |
-| V6.2.11 | 2 | the documented list of context specific words is used to prevent easy to guess passwords being created. | **Not met** | no list of context-specific weak passwords, no breach-corpus check |
-| V6.2.12 | 2 | passwords submitted during account registration or password changes are checked against a set of breached passwords. | **Not met** | no list of context-specific weak passwords, no breach-corpus check |
+| V6.2.11 | 2 | the documented list of context specific words is used to prevent easy to guess passwords being created. | **Verified** | `checkPassword` rejects context-specific and trivial passwords (`physiobase`, `physiotherapie`, `passwort123`, `1234567890`, repeated chars); verified by `TestPasswordBlocklist` |
+| V6.2.12 | 2 | passwords submitted during account registration or password changes are checked against a set of breached passwords. | **Not met** | no full external breach-corpus check (only local context-specific blocklist) |
 | V6.3.1 | 1 | controls to prevent attacks such as credential stuffing and password brute force are implemented according to the application's security documentat… | **Partial** | concurrent-login limiter and a fixed delay; no lockout, no IP-based throttling |
 | V6.3.2 | 1 | default user accounts (e.g., "root", "admin", or "sa") are not present in the application or are disabled. | **Partial** | no shipped default account: the first admin comes from `PHYSIOBASE_USERNAME`/`PASSWORD_HASH`, otherwise the server refuses to start. The **public demo** deliberately uses `admin`/`demo1234` with fictional data – documented, not a production default |
 | V6.3.3 | 2 | either a multi-factor authentication mechanism or a combination of single-factor authentication mechanisms, must be used in order to access the app… | **Partial** | TOTP and passkeys exist per user; strong authentication for Admin accounts is opt-in (`PHYSIOBASE_ADMIN_STRONG_AUTH`), not mandatory for every account |
@@ -205,19 +205,19 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 
 | ID | L | Requirement | Status | Evidence / gap |
 |---|---|---|---|---|
-| V7.1.1 | 2 | the user's session inactivity timeout and absolute maximum session lifetime are documented, are appropriate in combination with other controls, and… | **Not met** | there is an absolute lifetime but **no inactivity timeout** |
+| V7.1.1 | 2 | the user's session inactivity timeout and absolute maximum session lifetime are documented, are appropriate in combination with other controls, and… | **Partial** | absolute lifetime (`30d`) and optional sliding inactivity timeout (`PHYSIOBASE_IDLE_TIMEOUT`) documented in `docs/configuration.md` and `docs/security.md`; idle timeout is opt-in (off by default) |
 | V7.1.2 | 2 | the documentation defines how many concurrent (parallel) sessions are allowed for one account as well as the intended behaviors and actions to be t… | **Partial** | session design is described in `docs/security.md`; concurrent sessions are not formally documented |
 | V7.1.3 | 2 | all systems that create and manage user sessions as part of a federated identity management ecosystem (such as SSO systems) are documented along wi… | **Partial** | session design is described in `docs/security.md`; concurrent sessions are not formally documented |
 | V7.2.1 | 1 | the application performs all session token verification using a trusted, backend service. | **Implemented** | HMAC signature plus a database check of user status and session version on every request |
 | V7.2.2 | 1 | the application uses either self-contained or reference tokens that are dynamically generated for session management, i.e. not using static API sec… | **Implemented** | self-contained signed token (`uid.version.expiry.mac`) |
 | V7.2.3 | 1 | if reference tokens are used to represent user sessions, they are unique and generated using a cryptographically secure pseudo-random number genera… | **Not applicable** | no reference tokens |
 | V7.2.4 | 1 | the application generates a new session token on user authentication, including re-authentication, and terminates the current session token. | **Implemented** | a new cookie is issued on every login; the session version invalidates older ones |
-| V7.3.1 | 2 | there is an inactivity timeout such that re-authentication is enforced according to risk analysis and documented security decisions. | **Not met** | there is an absolute lifetime but **no inactivity timeout** |
+| V7.3.1 | 2 | there is an inactivity timeout such that re-authentication is enforced according to risk analysis and documented security decisions. | **Verified** | configurable sliding inactivity timeout (`PHYSIOBASE_IDLE_TIMEOUT`) enforced in `requireAuth` and verified by `TestIdleSessionTimeout`; opt-in (off by default) |
 | V7.3.2 | 2 | there is an absolute maximum session lifetime such that re-authentication is enforced according to risk analysis and documented security decisions. | **Implemented** | `sessionTTL = 30 days` absolute |
-| V7.4.1 | 1 | when session termination is triggered (such as logout or expiration), the application disallows any further use of the session. For reference token… | **Implemented** | logout clears the cookie and bumps nothing; a dedicated POST route is always present in the sidebar |
+| V7.4.1 | 1 | when session termination is triggered (such as logout or expiration), the application disallows any further use of the session. For reference token… | **Implemented** | logout clears the cookie and increments `session_version` (`EndSessions`), invalidating sessions on every device |
 | V7.4.2 | 1 | the application terminates all active sessions when a user account is disabled or deleted (such as an employee leaving the company). | **Implemented** | `session_version` ends all sessions of a user; admins can end sessions per user |
 | V7.4.3 | 2 | the application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor (includin… | **Partial** | users can change their password (ends other sessions) but cannot list and revoke individual sessions |
-| V7.4.4 | 2 | all pages that require authentication have easy and visible access to logout functionality. | **Implemented** | logout clears the cookie and bumps nothing; a dedicated POST route is always present in the sidebar |
+| V7.4.4 | 2 | all pages that require authentication have easy and visible access to logout functionality. | **Implemented** | dedicated POST `/logout` form is present in the footer on every authenticated page |
 | V7.4.5 | 2 | application administrators are able to terminate active sessions for an individual user or for all users. | **Implemented** | `session_version` ends all sessions of a user; admins can end sessions per user |
 | V7.5.1 | 2 | the application requires full re-authentication before allowing modifications to sensitive account attributes which may affect authentication such … | **Partial** | Admin step-up (TOTP/passkey, 15-minute signed cookie) exists but is opt-in |
 | V7.5.2 | 2 | users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions. | **Partial** | no session list for the user to review |
@@ -228,12 +228,12 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 
 | ID | L | Requirement | Status | Evidence / gap |
 |---|---|---|---|---|
-| V8.1.1 | 1 | authorization documentation defines rules for restricting function-level and data-specific access based on consumer permissions and resource attrib… | **Partial** | roles are admin/user and described in `docs/security.md`; there is no per-case authorization model |
-| V8.1.2 | 2 | authorization documentation defines rules for field-level access restrictions (both read and write) based on consumer permissions and resource attr… | **Partial** | roles are admin/user and described in `docs/security.md`; there is no per-case authorization model |
-| V8.2.1 | 1 | the application ensures that function-level access is restricted to consumers with explicit permissions. | **Implemented** | `adminOnly` wrapper returns 404 for non-admins; enforcement is server-side |
-| V8.2.2 | 1 | the application ensures that data-specific access is restricted to consumers with explicit permissions to specific data items to mitigate insecure … | **Partial** | **every signed-in user can open every patient record** – no per-patient or per-case rights |
+| V8.1.1 | 1 | authorization documentation defines rules for restricting function-level and data-specific access based on consumer permissions and resource attrib… | **Partial** | four roles (`admin`, `user`, `reception`, `editor`) are documented in `docs/security.md` and `docs/features.md`; there is no per-case authorization model |
+| V8.1.2 | 2 | authorization documentation defines rules for field-level access restrictions (both read and write) based on consumer permissions and resource attr… | **Partial** | four roles (`admin`, `user`, `reception`, `editor`) are documented in `docs/security.md`; there is no per-case authorization model |
+| V8.2.1 | 1 | the application ensures that function-level access is restricted to consumers with explicit permissions. | **Verified** | `adminOnly`, `adminOrEditor` and `restrictReception` enforce role boundaries server-side (404 on forbidden routes); verified across all four roles in `roles_test.go` and `routes_matrix_test.go` |
+| V8.2.2 | 1 | the application ensures that data-specific access is restricted to consumers with explicit permissions to specific data items to mitigate insecure … | **Partial** | **every signed-in therapist/admin can open every patient record** – no per-patient or per-case rights (reception and editor are restricted to master data) |
 | V8.2.3 | 2 | the application ensures that field-level access is restricted to consumers with explicit permissions to specific fields to mitigate broken object p… | **Not met** | no field-level authorization |
-| V8.3.1 | 1 | the application enforces authorization rules at a trusted service layer and doesn't rely on controls that an untrusted consumer could manipulate, s… | **Implemented** | `adminOnly` wrapper returns 404 for non-admins; enforcement is server-side |
+| V8.3.1 | 1 | the application enforces authorization rules at a trusted service layer and doesn't rely on controls that an untrusted consumer could manipulate, s… | **Verified** | `adminOnly`, `adminOrEditor` and `restrictReception` enforce role boundaries server-side; verified in `roles_test.go` and `routes_matrix_test.go` |
 | V8.4.1 | 2 | multi-tenant applications use cross-tenant controls to ensure consumer operations will never affect tenants with which they do not have permissions… | **Not applicable** | single-tenant, one practice per instance |
 | V8.3.2 | 3 | changes to values on which authorization decisions are made are applied immediately. Where changes cannot be applied immediately, (such as when rel… | **Implemented** | a role or status change bumps `session_version` or is read per request, so it takes effect immediately |
 
@@ -342,11 +342,11 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | V14.1.1 | 2 | all sensitive data created and processed by the application has been identified and classified into protection levels. This includes data that is o… | **Partial** | `docs/compliance.md` classifies data types and retention; protection levels are not formally assigned |
 | V14.1.2 | 2 | all sensitive data protection levels have a documented set of protection requirements. This must include (but not be limited to) requirements relat… | **Partial** | `docs/compliance.md` classifies data types and retention; protection levels are not formally assigned |
 | V14.2.1 | 1 | sensitive data is only sent to the server in the HTTP message body or header fields, and that the URL and query string do not contain sensitive inf… | **Partial** | credentials and form data travel in the body. **Exception:** the calendar feed uses a secret token in the URL (`/kalender/{token}.ics`) – necessary because calendar apps cannot log in; the feed contains no diagnoses and no patient name |
-| V14.2.2 | 2 | the application prevents sensitive data from being cached in server components, such as load balancers and application caches, or ensures that the … | **Partial** | documents, downloads and admin step-up set `no-store`; ordinary patient pages do **not** set anti-caching headers (open finding from the pre-audit) |
+| V14.2.2 | 2 | the application prevents sensitive data from being cached in server components, such as load balancers and application caches, or ensures that the … | **Verified** | `Cache-Control: private, no-store` and `Pragma: no-cache` set on all authenticated HTML/JSON responses, documents, certificates and backups; verified by `TestCacheControlGuard` |
 | V14.2.3 | 2 | defined sensitive data is not sent to untrusted parties (e.g., user trackers) to prevent unwanted collection of data outside of the application's c… | **Implemented** | no third-party requests, no CDN, no external fonts or analytics |
 | V14.2.4 | 2 | controls around sensitive data related to encryption, integrity verification, retention, how the data is to be logged, access controls around sensi… | **Not tested** | no review of encryption controls around sensitive data |
 | V14.3.1 | 1 | authenticated data is cleared from client storage, such as the browser DOM, after the client or session is terminated. The 'Clear-Site-Data' HTTP r… | **Implemented** | logout clears the session cookie; nothing sensitive is kept in client storage |
-| V14.3.2 | 2 | the application sets sufficient anti-caching HTTP response header fields (i.e., Cache-Control: no-store) so that sensitive data is not cached in br… | **Partial** | documents, downloads and admin step-up set `no-store`; ordinary patient pages do **not** set anti-caching headers (open finding from the pre-audit) |
+| V14.3.2 | 2 | the application sets sufficient anti-caching HTTP response header fields (i.e., Cache-Control: no-store) so that sensitive data is not cached in br… | **Verified** | `Cache-Control: private, no-store` and `Pragma: no-cache` set on all authenticated HTML/JSON responses, documents, certificates and backups; verified by `TestCacheControlGuard` |
 | V14.3.3 | 2 | data stored in browser storage (such as localStorage, sessionStorage, IndexedDB, or cookies) does not contain sensitive data, with the exception of… | **Implemented** | browser storage holds only theme and sidebar preference (non-sensitive) |
 | V14.2.7 | 3 | sensitive information is subject to data retention classification, ensuring that outdated or unnecessary data is deleted automatically, on a define… | **Implemented** | retention is classified per patient record; the deadline is derived from assessments, treatment log, appointments, prescriptions, documents, summaries, test runs and handouts, and enforced inside the deletion transaction (§ 630f Abs. 3 BGB, `PHYSIOBASE_RETENTION_YEARS`); scheduling data stays deletable by design |
 
@@ -406,16 +406,16 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 
 Ordered by how much it would move: the gaps that turn many *Implemented* into *Verified*, or that stand between the current state and a defensible level 2 claim.
 
-1. **Per-case authorization (V8.2.2)** – Every signed-in user can open every patient record. Level 2 assumes data-specific access control.
-2. **Session inactivity timeout (V7.1.1, V7.3.1)** – 30 days absolute, no idle timeout.
-3. **Anti-caching headers on patient pages (V14.2.2, V14.3.2)** – Documents and admin step-up set `no-store`; ordinary record pages do not.
-4. **Malware scanning of uploads (V5.4.3)** – Extension allowlist only.
-5. **Password blocklist and breach check (V6.1.2, V6.2.11, V6.2.12)** – Not implemented.
-6. **MFA for every account (V6.3.3)** – Available, but opt-in.
-7. **Documented cryptographic policy and inventory (V11.1.1, V11.1.2)** – Missing.
-8. **SBOM (V15.1.2)** – Missing.
-9. **Optimistic locking (V2.3.4)** – Concurrent edits overwrite silently.
-10. **Two-person approval for high-value flows (V2.3.5)** – Early deletion under the retention override needs one admin.
+1. **Per-case authorization (V8.2.2)** – Every signed-in therapist/admin can open every patient record. Level 2 assumes data-specific access control.
+2. **Malware scanning of uploads (V5.4.3)** – Extension allowlist only.
+3. **Full breach-corpus password check (V6.2.12)** – Local context-specific blocklist exists (V6.2.11 verified in 0.30.0); external/offline HIBP breach-corpus check remains open.
+4. **MFA for every account (V6.3.3)** – Available (and opt-in mandatory for Admin via `PHYSIOBASE_ADMIN_STRONG_AUTH`), not mandatory for all therapist accounts.
+5. **Documented cryptographic policy and inventory (V11.1.1, V11.1.2)** – Missing.
+6. **SBOM (V15.1.2)** – Missing.
+7. **Optimistic locking (V2.3.4)** – Concurrent edits overwrite silently.
+8. **Two-person approval for high-value flows (V2.3.5)** – Early deletion under the retention override needs one admin.
+
+*(Closed in 0.30.0: anti-caching headers on all authenticated HTML/JSON pages [V14.2.2, V14.3.2], configurable sliding inactivity timeout `PHYSIOBASE_IDLE_TIMEOUT` [V7.3.1], context-specific password blocklist [V6.2.11], and dynamic four-role authorization matrix tests [V8.2.1, V8.3.1].)*
 
 ## How to reproduce
 

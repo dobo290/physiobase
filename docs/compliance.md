@@ -1,6 +1,6 @@
 # Data protection and medical requirements – current state and open points
 
-**As of:** 18.12.2026 · Version 0.30.0
+**As of:** 18.12.2026 · Version 0.30.1
 
 This document collects which data protection and medical requirements apply to a
 physiotherapy practice, **what PhysioBase covers technically**, and **what is still
@@ -50,7 +50,7 @@ and must be assessed separately (including an Art. 28 agreement where applicable
 | **Data location** | one SQLite file plus media/documents in the configured data directory; no vendor backend, telemetry or cloud API. With provider hosting, the host operator's access and contract are a separate practice responsibility |
 | **File access** | media and documents are only served to signed-in users and never cached publicly |
 | **Integrity** | foreign keys with cascades, versioned migrations, tests including migration and backup tests |
-| **Availability** | consistent SQLite snapshots (`VACUUM INTO`) at startup and every 24 hours, with configurable rotation; database in WAL mode. Off-site copies and rehearsed recovery remain operational gaps |
+| **Availability** | consistent SQLite snapshots (`VACUUM INTO`) at startup, every 24 hours and on demand via `/admin/backup` (verified with `PRAGMA integrity_check`, admin-only download, audit-logged), with configurable rotation; database in WAL mode. Off-site copies and rehearsed recovery remain operational gaps |
 | **Demo** | separate instance without real data, reset on logout; visitor statistics only with consent |
 | **Build and supply chain** | Forge CI runs format, vet, lint, `govulncheck`, race/shuffle tests, fuzzing, reproducible build and Trivy image scan; GitHub runs CodeQL, Dependabot and secret scanning |
 | **Deletion** | explicit delete action with confirmation; the cascade also removes assessments, sessions and documents; otherwise archiving (`archived`) keeps the data |

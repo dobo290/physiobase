@@ -37,7 +37,7 @@ echo 'your-password' | podman run --rm -i forge.gpl-nas.de/physiobase hash-passw
 ```yaml
 services:
   physiobase:
-    image: forge.gpl-nas.de/physiobase:v0.25.3   # pin a release tag, not :latest
+    image: forge.gpl-nas.de/physiobase:v0.30.1   # pin a release tag, not :latest
     container_name: physiobase
     env_file:
       - .env
@@ -133,8 +133,8 @@ When pulling base images directly from Docker Hub hits its anonymous rate
 limit, use Google's mirror (the build files already do):
 
 ```sh
-podman pull mirror.gcr.io/library/golang:1.27.4-alpine
-podman tag  mirror.gcr.io/library/golang:1.27.4-alpine docker.io/library/golang:1.27.4-alpine
+podman pull mirror.gcr.io/library/golang:1.27.5-alpine
+podman tag  mirror.gcr.io/library/golang:1.27.5-alpine docker.io/library/golang:1.27.5-alpine
 ```
 
 From source:
@@ -155,5 +155,6 @@ Then open http://localhost:8080. An empty database gets a few sample entries
 | `physiobase` | Start the server |
 | `physiobase hash-password` | Read a password from stdin, print its bcrypt hash |
 | `physiobase healthcheck` | Exit 0 if `/healthz` answers; used by the container health check |
+| `physiobase seed-assessments` | Add the built-in assessment reference entries to an existing database |
 
 For local evaluation with fictional data only. Review [hosting](hosting.md) and [compliance](compliance.md) before considering any deployment involving health data. The Compose example publishes port 8080; restrict access appropriately. Prefer a pinned release tag for controlled deployments. See [configuration](configuration.md).

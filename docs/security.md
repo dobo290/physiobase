@@ -2,7 +2,15 @@
 
 - Sessions are signed cookies (user, session version, expiry, HMAC), checked
   against the database on every request. Logging out, changing the password or
-  deactivating a user ends that user's sessions everywhere.
+  deactivating a user increments `session_version` and ends that user's sessions
+  everywhere. Set `PHYSIOBASE_IDLE_TIMEOUT` (for example `30m` or `2h`) to enable
+  a sliding inactivity timeout instead of the default 30-day session lifetime.
+- Passwords require at least 10 characters (`minPasswordLen = 10`) and are
+  checked against a context-specific weak-password blocklist plus a
+  repeated-character guard (`checkPassword`).
+- Four roles (`admin`, therapist `user`, `reception`, `editor`) are enforced
+  server-side via route guards returning `404` on forbidden paths; verified by
+  `roles_test.go` and `routes_matrix_test.go`.
 - Passkeys use WebAuthn via go-webauthn with discoverable credentials. Setup
   links are random, stored only as a hash, valid 24 hours and usable once.
 - The optional second factor is TOTP (HMAC-SHA1, 6 digits, 30 s, ±30 s tolerance)
@@ -52,6 +60,7 @@ Every response carries:
 | `Cross-Origin-Opener-Policy` | `same-origin` | No foreign access to the window object |
 | `Cross-Origin-Resource-Policy` | `same-origin` | Responses cannot be embedded elsewhere |
 | `Cross-Origin-Embedder-Policy` | `require-corp` | Enables cross-origin isolation |
+| `Cache-Control` / `Pragma` | `private, no-store` / `no-cache` | Set on all authenticated HTML/JSON responses, documents, certificates and backups so sensitive data is not cached by browsers or intermediaries |
 | `Strict-Transport-Security` | `max-age=31536000` | Only when `PHYSIOBASE_BASE_URL` is `https://` |
 
 ## CSRF protection has no tokens – on purpose

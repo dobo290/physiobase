@@ -34,7 +34,7 @@ Guiding principles for every decision:
       *Partial*, *Not met*, *Not tested*, *Not applicable*) and a code or test
       reference. Summary in `docs/security-assurance-report.md`. ZAP reports are now
       stored with the scanned version and commit in `$REPORT_DIR` of `tests/run-zap.sh`.
-      Result: 17 verified, 86 implemented, 49 partial, 14 not met, 20 not tested.~~
+      Result (updated for 0.30.1): 23 verified, 84 implemented, 49 partial, 10 not met, 20 not tested.~~
 - [x] ~~**Retention guard for all clinical records** – deletion is refused before the
       ten-year period (§ 630f Abs. 3 BGB) for patients, assessments, treatment-log
       entries, prescriptions, documents, summaries, test results and patient-bound
@@ -81,7 +81,7 @@ Guiding principles for every decision:
 
 ## Prescriptions, billing and invoices
 
-- [ ] **GKV tariff updates in the admin area** *(core implemented on `master`; optional update detection open)* -
+- [ ] **GKV tariff updates in the admin area** *(core delivered in 0.30.0; optional update detection open)* -
       - **Implemented:** `/admin/tarife` lists built-in GKV catalogues and
         admin-managed tariff versions (GKV updates, supplementary positions such
         as house visits/reports, private price lists, BG/Bundeswehr), with
@@ -94,12 +94,12 @@ Guiding principles for every decision:
       - **Still open:** optional scheduled check that notifies the admin via the
         notification centre when an official source publishes a newer version,
         and further professions beyond Physio/Ergo/Logo.
-- [ ] **Prescription and tariff follow-ups** *(supplementary/private rates & per-measure units implemented; Blanko billing rules open)* -
+- [ ] **Prescription and tariff follow-ups** *(supplementary/private rates & per-measure units delivered in 0.30.0; Blanko billing rules open)* -
       supplementary GKV positions, private rates and per-measure appointment
       unit quantities are implemented. **Still open:** Blankoverordnung billing
       rules and contract conformity, and automatic invoice generation. BG
       prescriptions remain out of scope for now.
-- [ ] **Invoices and billing** *(tracking & overview implemented; PDF generation / external export open)* -
+- [ ] **Invoices and billing** *(tracking & overview delivered in 0.30.0; PDF generation / external export open)* -
       `/abrechnung` lists open, billed and paid prescriptions with KPI totals,
       per-prescription invoice references (invoice number, date, payer, gross,
       copay, status, paid date, external note) and a printable billing summary
@@ -208,8 +208,8 @@ Guiding principles for every decision:
       (`/admin/website/aktuelles`), while clinical records, appointments, billing
       and all other admin areas return 404. Enforced server-side and verified in
       `roles_test.go` and `routes_matrix_test.go` (migration 30).~~
-- [ ] **Public website for patients** *(mid term; core delivered in 0.29.0–0.29.1, remaining items below)*
-      - **Delivered in 0.29.0–0.29.1:** separate public listener with its own router/templates and no application middleware; nine pages with draft/preview/publish/withdraw; 16 Markdown content modules; Imprint and Privacy templates with placeholder and review guards; website image library with per-page hero images and banner layout; design editor with colour, typography, layout controls and safe custom CSS; SMTP contact form with honeypot and rate limit; opt-in statistics with admin SVG page, 30-day purge and demo seed; per-page descriptions, canonical/OG tags, `robots.txt` and `sitemap.xml`; generated privacy text.
+- [ ] **Public website for patients** *(mid term; core delivered in 0.29.0–0.30.0, remaining items below)*
+      - **Delivered in 0.29.0–0.30.0:** separate public listener with its own router/templates and no application middleware; nine pages with draft/preview/publish/withdraw; 16 Markdown content modules; Imprint and Privacy templates with placeholder and review guards; website image library with per-page hero images and banner layout; design editor with colour, typography, layout controls and safe custom CSS; live announcement quick-push banner (e.g. practice holidays, optional publish to *Aktuelles*) and live opening hours under `/admin/website/aktuelles` (accessible to `admin` and `editor`); SMTP contact form with honeypot and rate limit; opt-in statistics with admin SVG page, 30-day purge and demo seed; per-page descriptions, canonical/OG tags, `robots.txt` and `sitemap.xml`; generated privacy text.
       - One extra listener in the same binary and container
         (`PHYSIOBASE_SITE_PORT`, empty = off) serving a small, read-only site.
         In the compose file it is its own port, published through the reverse proxy
@@ -267,18 +267,24 @@ Guiding principles for every decision:
       - 404 for unpublished pages, soft-delete for pages, "preview" in the admin
         while a page is still a draft.
       - **Still open:** custom page slugs and menu ordering, soft-delete/trash for pages, and the later links to the appointment request ("Patient self-booking") and the questionnaire instead of building them into the site.
-- [x] ~~**Therapists, treatment types and licences** *(implemented on `master`)* –
-      `/admin/team` lists all therapists with individual profile pages (master
-      data, weekly hours, annual vacation entitlement, yearly vacation/absence
-      overview with optional automatic calendar blocks, uploaded qualification
-      certificates), a therapist × treatment-type matrix, editable treatment
-      types seeded with the common German GKV qualifications and licence-free
-      positions, and configurable per-payer licence rules (GKV, BG, Bundeswehr
-      vs. private, self-payer, Beihilfe). Appointment booking filters to
-      therapists with valid non-expired licences for licence-requiring payers
-      (and warns clearly when none is licensed), keeps all therapists available
-      with licence info for other payers, and never rewrites existing
-      appointments.~~
+- [x] ~~**Therapists, treatment types and licences** *(delivered in 0.30.0–0.30.1)* –
+      `/admin/team` lists all therapists with individual profile pages (structured
+      base profession across physiotherapy, masseur & med. Bademeister,
+      occupational therapy, speech therapy or further professions; optional
+      academic title such as B.Sc./B.A./M.Sc./M.A./Dr.; master data, weekly
+      hours, annual vacation entitlement, yearly vacation/absence overview with
+      optional automatic calendar blocks, uploaded qualification certificates),
+      a GKV Anlage 7 (§ 125 Abs. 1 SGB V) certificate matrix (MT, MLD/KPE for
+      physiotherapists and masseurs/med. Bademeister, KG-Gerät, and separately
+      KG-ZNS Bobath adults/children, Vojta adults/children and PNF adults),
+      interprofessional GKV base-training services without certificate
+      requirements (Physio, Masseur, Ergo, Logo) and configurable per-payer
+      licence rules (GKV, BG, Bundeswehr vs. private, self-payer, Beihilfe).
+      Certificate selection and server-side validation enforce base-profession
+      eligibility; appointment booking filters to therapists with valid
+      non-expired licences for licence-requiring payers (warning clearly when
+      none is licensed), keeps all therapists available with licence info for
+      other payers, and never rewrites existing appointments.~~
 - [x] ~~**Recall list** *(delivered in 0.30.0)* – dedicated `/recall` view with
       configurable follow-up interval for due assessments, open prescriptions with
       approaching/overdue start deadlines or ≤ 2 remaining units, and – for admins –

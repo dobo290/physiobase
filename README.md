@@ -119,10 +119,13 @@ versioned schema storage; see the [roadmap](ROADMAP.md).
   supplementary/private rate lists, separately versioned copayment rules and an
   invoice/billing overview (`/abrechnung`; GKV DTA electronic billing remains
   open).
-- **Team, vacations & qualifications** — admin team directory with per-therapist
-  master data, yearly vacation tracking (with optional calendar blocks),
-  certificate uploads, treatment-type qualification matrix and payer-based
-  licence checks during booking.
+- **Team, vacations & qualifications** — interprofessional admin team directory
+  with structured base professions (Physiotherapy, Masseur & med. Bademeister,
+  Occupational Therapy, Speech Therapy, extensible), optional academic titles
+  (B.Sc., B.A., M.Sc., M.A., Dr., etc.), master data, yearly vacation tracking
+  (with optional calendar blocks), private certificate uploads, GKV Anlage 7
+  certificate matrix (MT, MLD/KPE, KG-Gerät, separate Bobath/Vojta
+  adults/children and PNF) and payer-based licence checks during booking.
 - **User accounts, roles & operations** — `admin`, therapist (`user`),
   `reception` and `editor` roles, passkeys, optional TOTP, opt-in admin strong
   auth, optional sliding idle timeout (`PHYSIOBASE_IDLE_TIMEOUT`), password
