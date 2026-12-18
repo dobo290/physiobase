@@ -1,6 +1,6 @@
 # Hosting PhysioBase – recommendations
 
-**As of:** 02.12.2026 · Version 0.25.2
+**As of:** 18.12.2026 · Version 0.30.1
 
 PhysioBase is a single Go binary with one SQLite database. It runs on one machine
 and is reached over the network. This document describes what that machine needs,
@@ -82,8 +82,8 @@ estimates from the load model in `ROADMAP.md` ("Stability for practices with up 
 | Item | Value |
 |---|---|
 | Image | `forge.gpl-nas.de/physiobase:latest` (or a pinned `vX.Y.Z`) |
-| Port | `8080` |
-| Volume | `/data` – database, uploads, patient documents, backups |
+| Port | `8080` (optional public practice website on `PHYSIOBASE_SITE_PORT`, separate listener) |
+| Volume | `/data` – database, uploads (`medien/`), patient documents (`patienten/`), team certificates (`zertifikate/`), backups (`backup/`) |
 | Health check | `physiobase healthcheck` (already in the image) |
 | Log | stderr, `PHYSIOBASE_LOG_FORMAT=json` for log collection |
 
@@ -169,10 +169,13 @@ What is still needed:
    (`VACUUM INTO`) into `PHYSIOBASE_BACKUP_DIR` at start and every 24 hours.
    Recommendation: **hourly** for the database (it takes seconds), keep a week of
    hourly and a month of daily copies. Tracked in `ROADMAP.md`.
-2. **Media and documents** – uploads live next to the database in `/data`. Copy
-   them together with the snapshot (a snapshot of the storage covers this if the
-   data lives there; keeping the live data on SSD and syncing media to the HDD NAS
-   overnight is the faster variant).
+2. **Media, documents and certificates** – uploads (`medien/`, `patienten/`,
+   `zertifikate/`) live next to the database in `/data`. Copy them together with
+   the snapshot (a snapshot of the storage covers this if the data lives there;
+   keeping the live data on SSD and syncing media to the HDD NAS overnight is
+   the faster variant). On-demand database snapshots with automatic
+   `PRAGMA integrity_check` and admin-only download are also available in the UI
+   under `/admin/backup`.
 3. **Off-site copy** – at least one encrypted copy must leave the building
    (rotating disk, safe, or a second location over the tunnel). Backups in the same
    room as the server do not survive a fire or a flooded cellar.
@@ -204,7 +207,8 @@ systemctl start physiobase
 - [ ] Reverse proxy with TLS, HSTS and a current certificate
 - [ ] Admin accounts in PhysioBase limited to the people who need them, **second
       factor enabled** for everyone with access to health data; optionally set
-      `PHYSIOBASE_ADMIN_STRONG_AUTH=1` to enforce it for Admin accounts
+      `PHYSIOBASE_ADMIN_STRONG_AUTH=1` to enforce it for Admin accounts and
+      `PHYSIOBASE_IDLE_TIMEOUT` (for example `30m`) for a sliding inactivity timeout
 - [ ] **Password manager for the team** in place - recommended: **Vaultwarden**
       (self-hosted Bitwarden-compatible server). One vault account per employee,
       shared practice credentials in a collection instead of on sticky notes; prefer
