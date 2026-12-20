@@ -79,11 +79,14 @@ func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request) {
 	for _, prof := range store.Professions {
 		professionOptions = append(professionOptions, professionOption{Profession: prof, Enabled: isEnabled[prof.ID]})
 	}
+	accessMode, accessLocked := s.patientAccessMode(r.Context())
 	q := r.URL.Query()
 	s.render(w, r, "settings", http.StatusOK, map[string]any{
 		"Groups": groups, "LogoURL": s.logoURL(), "CustomLogo": s.rawLogo() != "",
-		"Professions": professionOptions,
-		"Saved":       q.Get("gespeichert") == "1", "Error": q.Get("fehler"),
+		"Professions":  professionOptions,
+		"AccessMode":   accessMode,
+		"AccessLocked": accessLocked,
+		"Saved":        q.Get("gespeichert") == "1", "Error": q.Get("fehler"),
 	})
 }
 
@@ -136,6 +139,14 @@ func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request) {
 	if err := s.st.SetSetting(ctx, prescriptionProfessionsKey, strings.Join(professions, ",")); err != nil {
 		s.fail(w, r, err)
 		return
+	}
+	if _, locked := s.patientAccessMode(ctx); !locked {
+		if rawMode := strings.TrimSpace(r.PostForm.Get("patient_access_mode")); rawMode == "all" || rawMode == "assigned" {
+			if err := s.st.SetSetting(ctx, patientAccessModeKey, rawMode); err != nil {
+				s.fail(w, r, err)
+				return
+			}
+		}
 	}
 	if err := s.loadTexts(ctx); err != nil {
 		s.fail(w, r, err)

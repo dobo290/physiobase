@@ -35,6 +35,7 @@
 {{if eq .RX.Status "open"}}
 <article>
   <form method="post" action="{{if .New}}/patient/{{.P.ID}}/rezept{{else}}/rezept/{{.RX.ID}}{{end}}" class="prescription-form">
+    {{if not .New}}<input type="hidden" name="version" value="{{.RX.Version}}">{{end}}
     <fieldset><legend>Art und Gültigkeit</legend>
       <input type="hidden" name="profession" value="{{.RX.Profession}}">
       <div class="grid">

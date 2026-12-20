@@ -2,6 +2,9 @@
 {{define "content"}}
 {{$u := .U}}
 <h2>Mein Konto <small class="muted">@{{$u.Username}}</small></h2>
+{{if .MFAMissing}}
+<p class="error" role="alert"><strong>Zwei-Faktor-Anmeldung erforderlich:</strong> Für diese Installation ist ein zweiter Faktor (Authenticator-App / TOTP oder Passkey) verpflichtend. Bitte richte jetzt mindestens einen Faktor ein, um die Anwendung nutzen zu können.</p>
+{{end}}
 {{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 

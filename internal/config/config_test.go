@@ -42,4 +42,20 @@ func TestLoadRequiresCredentials(t *testing.T) {
 	if _, err = Load(); err == nil {
 		t.Error("ungültiger Admin-Strong-Auth-Wert akzeptiert")
 	}
+	t.Setenv("PHYSIOBASE_ADMIN_STRONG_AUTH", "0")
+	t.Setenv("PHYSIOBASE_REQUIRE_MFA", "1")
+	t.Setenv("PHYSIOBASE_PATIENT_ACCESS", "assigned")
+	c, err = Load()
+	if err != nil || !c.RequireMFA || c.PatientAccess != "assigned" {
+		t.Errorf("RequireMFA / PatientAccess: config=%+v err=%v", c, err)
+	}
+	t.Setenv("PHYSIOBASE_REQUIRE_MFA", "invalid")
+	if _, err = Load(); err == nil {
+		t.Error("ungültiges PHYSIOBASE_REQUIRE_MFA akzeptiert")
+	}
+	t.Setenv("PHYSIOBASE_REQUIRE_MFA", "0")
+	t.Setenv("PHYSIOBASE_PATIENT_ACCESS", "bogus")
+	if _, err = Load(); err == nil {
+		t.Error("ungültiges PHYSIOBASE_PATIENT_ACCESS akzeptiert")
+	}
 }

@@ -141,6 +141,9 @@ func (s *Server) runTestForm(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if !s.requirePatientAccess(w, r, pid) {
+		return
+	}
 	p, err := s.st.Patient(r.Context(), pid)
 	if err != nil {
 		s.fail(w, r, err)
@@ -177,6 +180,9 @@ func (s *Server) saveTestRun(w http.ResponseWriter, r *http.Request) {
 	eid, ok := pathID(r, "eid")
 	if !ok {
 		http.NotFound(w, r)
+		return
+	}
+	if !s.requirePatientAccess(w, r, pid) {
 		return
 	}
 	if err := r.ParseForm(); err != nil {
@@ -232,6 +238,9 @@ func (s *Server) removePatientTest(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if !s.requirePatientAccess(w, r, pid) {
+		return
+	}
 	// Testergebnisse sind Verlaufsmessungen und Teil der Patientenakte.
 	if s.retentionBlocked(w, r, pid, "Der Test") {
 		return
@@ -253,6 +262,9 @@ func (s *Server) linkPatientTest(w http.ResponseWriter, r *http.Request) {
 	pid, ok := pathID(r, "id")
 	if !ok {
 		http.NotFound(w, r)
+		return
+	}
+	if !s.requirePatientAccess(w, r, pid) {
 		return
 	}
 	eid, err := strconv.ParseInt(strings.TrimSpace(r.FormValue("test_id")), 10, 64)

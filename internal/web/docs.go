@@ -32,6 +32,9 @@ func (s *Server) uploadDocs(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if !s.requirePatientAccess(w, r, pid) {
+		return
+	}
 	if _, err := s.st.Patient(ctx, pid); err != nil {
 		s.fail(w, r, err)
 		return
@@ -89,6 +92,9 @@ func (s *Server) deleteDoc(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if !s.requirePatientAccess(w, r, owner) {
+		return
+	}
 	if s.retentionBlocked(w, r, owner, "Das Dokument") {
 		return
 	}
@@ -118,6 +124,9 @@ func (s *Server) serveDoc(w http.ResponseWriter, r *http.Request) {
 	d, err := s.st.DocByFile(r.Context(), name)
 	if err != nil {
 		s.fail(w, r, err)
+		return
+	}
+	if !s.requirePatientAccess(w, r, d.PatientID) {
 		return
 	}
 	// Gesundheitsdaten: nicht in geteilten Caches ablegen

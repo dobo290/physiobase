@@ -44,6 +44,7 @@ type Prescription struct {
 	PrescriptionFeeCents                               int64
 	ClosureReason                                      string
 	ClosedAt                                           time.Time
+	Version                                            int64
 	Measures                                           []PrescriptionMeasure
 	DiagnosticMeasures                                 []PrescriptionMeasure
 	CompletedUnits, PlannedUnits                       int
@@ -56,7 +57,7 @@ type Prescription struct {
 const prescriptionColumns = `id, patient_id, COALESCE(previous_id,0), kind, profession, status, prescription_date, valid_until, urgent,
 	blanko, prescribed_units, doctor_name, doctor_practice, doctor_lanr, doctor_bsnr, insurer_name, insured_number, insured_status,
 	diagnosis, icd10, diagnosis_group, leading_symptom, therapy_frequency, house_visit, report_requested, therapy_goal, medical_notes,
-	copay_exempt, prescription_fee_cents, closure_reason, COALESCE(closed_at,0)`
+	copay_exempt, prescription_fee_cents, closure_reason, COALESCE(closed_at,0), version`
 
 func scanPrescription(sc scanner) (Prescription, error) {
 	var p Prescription
@@ -66,7 +67,7 @@ func scanPrescription(sc scanner) (Prescription, error) {
 		&blanko, &p.PrescribedUnits, &p.DoctorName, &p.DoctorPractice, &p.DoctorLANR, &p.DoctorBSNR,
 		&p.InsurerName, &p.InsuredNumber, &p.InsuredStatus, &p.Diagnosis, &p.ICD10, &p.DiagnosisGroup,
 		&p.LeadingSymptom, &p.TherapyFrequency, &houseVisit, &report, &p.TherapyGoal, &p.MedicalNotes, &exempt,
-		&p.PrescriptionFeeCents, &p.ClosureReason, &closedAt)
+		&p.PrescriptionFeeCents, &p.ClosureReason, &closedAt, &p.Version)
 	p.Urgent, p.HouseVisit, p.ReportRequested, p.CopayExempt, p.Blanko = urgent, houseVisit, report, exempt, blanko
 	if closedAt != 0 {
 		p.ClosedAt = time.Unix(closedAt, 0)
@@ -293,8 +294,12 @@ func (s *Store) UpdatePrescription(ctx context.Context, p Prescription) error {
 	}
 	defer tx.Rollback()
 	var status, existingKind, existingProfession string
-	if err := tx.QueryRowContext(ctx, `SELECT status,kind,profession FROM prescriptions WHERE id=? AND patient_id=?`, p.ID, p.PatientID).Scan(&status, &existingKind, &existingProfession); err != nil {
+	var existingVersion int64
+	if err := tx.QueryRowContext(ctx, `SELECT status,kind,profession,version FROM prescriptions WHERE id=? AND patient_id=?`, p.ID, p.PatientID).Scan(&status, &existingKind, &existingProfession, &existingVersion); err != nil {
 		return notFound(err)
+	}
+	if p.Version > 0 && existingVersion != p.Version {
+		return ErrVersionConflict
 	}
 	if status != "open" {
 		return ErrPrescriptionClosed
@@ -338,16 +343,19 @@ func (s *Store) UpdatePrescription(ctx context.Context, p Prescription) error {
 			return ErrPrescriptionUnits
 		}
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE prescriptions SET previous_id=?,kind=?,profession=?,prescription_date=?,valid_until=?,urgent=?,blanko=?,prescribed_units=?,
+	res, err := tx.ExecContext(ctx, `UPDATE prescriptions SET previous_id=?,kind=?,profession=?,prescription_date=?,valid_until=?,urgent=?,blanko=?,prescribed_units=?,
 		doctor_name=?,doctor_practice=?,doctor_lanr=?,doctor_bsnr=?,insurer_name=?,insured_number=?,insured_status=?,
 		diagnosis=?,icd10=?,diagnosis_group=?,leading_symptom=?,therapy_frequency=?,house_visit=?,report_requested=?,therapy_goal=?,medical_notes=?,
-		copay_exempt=?,prescription_fee_cents=?,updated_at=unixepoch() WHERE id=?`,
+		copay_exempt=?,prescription_fee_cents=?,version=version+1,updated_at=unixepoch() WHERE id=? AND version=?`,
 		nullID(p.PreviousID), p.Kind, p.Profession, p.Date, p.ValidUntil, p.Urgent, p.Blanko, p.PrescribedUnits,
 		p.DoctorName, p.DoctorPractice, p.DoctorLANR, p.DoctorBSNR, p.InsurerName, p.InsuredNumber, p.InsuredStatus,
 		p.Diagnosis, p.ICD10, p.DiagnosisGroup, p.LeadingSymptom, p.TherapyFrequency, p.HouseVisit, p.ReportRequested,
-		p.TherapyGoal, p.MedicalNotes, p.CopayExempt, p.PrescriptionFeeCents, p.ID)
+		p.TherapyGoal, p.MedicalNotes, p.CopayExempt, p.PrescriptionFeeCents, p.ID, existingVersion)
 	if err != nil {
 		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrVersionConflict
 	}
 	allMeasures := append([]PrescriptionMeasure{}, p.Measures...)
 	allMeasures = append(allMeasures, p.DiagnosticMeasures...)

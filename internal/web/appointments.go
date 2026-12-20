@@ -253,6 +253,20 @@ func (s *Server) listAppointments(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	allowed, scoped, err := s.accessiblePatientSet(r)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if scoped {
+		var filtered []store.Appointment
+		for _, a := range as {
+			if a.PatientID == 0 || allowed[a.PatientID] {
+				filtered = append(filtered, a)
+			}
+		}
+		as = filtered
+	}
 	var grouped []apptDay
 	for _, a := range as {
 		label := dayLabel(a.Start)
@@ -266,7 +280,12 @@ func (s *Server) listAppointments(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	patients, err := s.st.Patients(ctx, "", false)
+	var patients []store.Patient
+	if u, isScoped := s.isPatientScopedUser(r); isScoped {
+		patients, _, err = s.st.PatientPageForUser(ctx, u.ID, s.currentTime().Format("2006-01-02"), "", false, 500, 0)
+	} else {
+		patients, err = s.st.Patients(ctx, "", false)
+	}
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -300,6 +319,9 @@ func (s *Server) createAppointment(w http.ResponseWriter, r *http.Request) {
 	}
 	if !ok {
 		back("Bitte einen Patienten auswählen.")
+		return
+	}
+	if !s.requirePatientAccess(w, r, pid) {
 		return
 	}
 	if _, err := s.st.Patient(ctx, pid); err != nil {
@@ -390,6 +412,9 @@ func (s *Server) showAppointment(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if a.PatientID > 0 && !s.requirePatientAccess(w, r, a.PatientID) {
+		return
+	}
 	therapists, err := s.st.Therapists(r.Context(), false)
 	if err != nil {
 		s.fail(w, r, err)
@@ -418,6 +443,9 @@ func (s *Server) saveAppointment(w http.ResponseWriter, r *http.Request) {
 	old, err := s.st.Appointment(r.Context(), id)
 	if err != nil {
 		s.fail(w, r, err)
+		return
+	}
+	if old.PatientID > 0 && !s.requirePatientAccess(w, r, old.PatientID) {
 		return
 	}
 	a, err := s.parseAppt(r, "")
@@ -471,6 +499,9 @@ func (s *Server) toggleCancel(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if a.PatientID > 0 && !s.requirePatientAccess(w, r, a.PatientID) {
+		return
+	}
 	a.Cancelled = !a.Cancelled
 	if err := s.st.UpdateAppointment(r.Context(), a); err != nil {
 		s.fail(w, r, err)
@@ -501,6 +532,9 @@ func (s *Server) completeAppointment(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if a.PatientID > 0 && !s.requirePatientAccess(w, r, a.PatientID) {
+		return
+	}
 	if r.FormValue("complete") != "1" {
 		http.Error(w, "Bitte die Durchführung ausdrücklich bestätigen", http.StatusBadRequest)
 		return
@@ -526,11 +560,16 @@ func (s *Server) deleteAppointment(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	var day, title string
-	if a, err := s.st.Appointment(r.Context(), id); err == nil {
-		day = startOfDay(a.Start).Format("2006-01-02")
-		title = a.Title
+	a, err := s.st.Appointment(r.Context(), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
 	}
+	if a.PatientID > 0 && !s.requirePatientAccess(w, r, a.PatientID) {
+		return
+	}
+	day := startOfDay(a.Start).Format("2006-01-02")
+	title := a.Title
 	pid, err := s.st.DeleteAppointment(r.Context(), id)
 	if err != nil {
 		s.fail(w, r, err)
@@ -683,6 +722,9 @@ func (s *Server) calendarQR(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if !s.requirePatientAccess(w, r, pid) {
+		return
+	}
 	tok, err := s.st.CalToken(r.Context(), pid)
 	if err != nil {
 		s.fail(w, r, err)
@@ -705,6 +747,9 @@ func (s *Server) rotateCalendar(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if !s.requirePatientAccess(w, r, pid) {
+		return
+	}
 	if _, err := s.st.RotateCalToken(r.Context(), pid); err != nil {
 		s.fail(w, r, err)
 		return
@@ -717,6 +762,9 @@ func (s *Server) printAppointments(w http.ResponseWriter, r *http.Request) {
 	pid, ok := pathID(r, "id")
 	if !ok {
 		http.NotFound(w, r)
+		return
+	}
+	if !s.requirePatientAccess(w, r, pid) {
 		return
 	}
 	p, err := s.st.Patient(ctx, pid)

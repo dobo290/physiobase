@@ -88,6 +88,10 @@ func TestMigrateFromEveryVersion(t *testing.T) {
 				{"therapists", "profession_key"},
 				{"therapists", "academic_title"},
 				{"treatment_types", "allowed_professions"},
+				{"patients", "version"},
+				{"befunde", "version"},
+				{"prescriptions", "version"},
+				{"summaries", "version"},
 			} {
 				if !hasColumn(t, db2, col.table, col.column) {
 					t.Errorf("Spalte %s.%s fehlt", col.table, col.column)
@@ -96,6 +100,7 @@ func TestMigrateFromEveryVersion(t *testing.T) {
 			for _, tbl := range []string{
 				"totp_recovery", "tariff_versions", "tariff_rates", "copay_rules", "prescription_invoices",
 				"treatment_types", "payer_licence_rules", "therapist_licences", "therapist_absences",
+				"patient_access", "user_substitutions",
 			} {
 				if !hasTable(t, db2, tbl) {
 					t.Errorf("Tabelle %s fehlt", tbl)

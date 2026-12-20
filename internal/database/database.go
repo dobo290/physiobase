@@ -1022,6 +1022,41 @@ INSERT OR IGNORE INTO treatment_types (name, abbr, licence_required, is_group, d
     ('Sprachtherapie', 'SPR', 0, 0, 45, 320, 'logopaede'),
     ('Schlucktherapie', 'SC', 0, 0, 45, 330, 'logopaede');
 `},
+	{32, `
+-- Optimistic Locking (ASVS V2.3.4): Versionszähler auf den zentralen klinischen
+-- Datensätzen verhindern stilles Überschreiben bei gleichzeitiger Bearbeitung.
+ALTER TABLE patients ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE befunde ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE prescriptions ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE summaries ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
+
+-- Patientenbezogene Zugriffsrechte & Vertretungsmodus (ASVS V8.2.2, § 203 StGB).
+CREATE TABLE patient_access (
+    patient_id  INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL DEFAULT 'assigned' CHECK (kind IN ('assigned', 'locum')),
+    valid_until TEXT NOT NULL DEFAULT '',
+    granted_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    note        TEXT NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL DEFAULT (unixepoch()),
+    PRIMARY KEY (patient_id, user_id)
+);
+CREATE INDEX idx_patient_access_user ON patient_access(user_id, valid_until);
+
+CREATE TABLE user_substitutions (
+    id                 INTEGER PRIMARY KEY,
+    substitute_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    principal_user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    date_from          TEXT NOT NULL,
+    date_to            TEXT NOT NULL,
+    note               TEXT NOT NULL DEFAULT '',
+    created_by         INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at         INTEGER NOT NULL DEFAULT (unixepoch()),
+    CHECK (substitute_user_id <> principal_user_id)
+);
+CREATE INDEX idx_user_substitutions_sub ON user_substitutions(substitute_user_id, date_from, date_to);
+CREATE INDEX idx_user_substitutions_principal ON user_substitutions(principal_user_id, date_from, date_to);
+`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.

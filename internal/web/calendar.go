@@ -194,6 +194,17 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	if err != nil {
 		return nil, err
 	}
+	if allowed, scoped, err := s.accessiblePatientSet(r); err != nil {
+		return nil, err
+	} else if scoped {
+		var filtered []store.Appointment
+		for _, a := range as {
+			if a.PatientID == 0 || allowed[a.PatientID] {
+				filtered = append(filtered, a)
+			}
+		}
+		as = filtered
+	}
 	blocks, err := s.st.CalendarBlocksBetween(ctx, v.From, v.To)
 	if err != nil {
 		return nil, err
@@ -654,6 +665,9 @@ func (s *Server) moveAppointment(w http.ResponseWriter, r *http.Request) {
 	a, err := s.st.Appointment(r.Context(), id)
 	if err != nil {
 		s.fail(w, r, err)
+		return
+	}
+	if a.PatientID > 0 && !s.requirePatientAccess(w, r, a.PatientID) {
 		return
 	}
 	back := func(msg string) {

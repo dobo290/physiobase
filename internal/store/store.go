@@ -13,13 +13,24 @@ import (
 	"forge.gpl-nas.de/physiobase/internal/database"
 )
 
-var ErrNotFound = errors.New("nicht gefunden")
+var (
+	ErrNotFound = errors.New("nicht gefunden")
+	// ErrVersionConflict meldet einen Optimistic-Locking-Konflikt (ASVS V2.3.4).
+	ErrVersionConflict = errors.New("der Datensatz wurde zwischenzeitlich von jemand anderem geändert")
+)
 
 type Store struct{ db *sql.DB }
 
 func New(db *sql.DB) *Store { return &Store{db: db} }
 
 func (s *Store) Ping(ctx context.Context) error { return s.db.PingContext(ctx) }
+
+// SchemaVersion liefert die höchste eingespielte Migration.
+func (s *Store) SchemaVersion(ctx context.Context) (int, error) {
+	var v int
+	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(MAX(version), 0) FROM schema_migrations`).Scan(&v)
+	return v, err
+}
 
 // BackupSnapshot erstellt ein konsistentes SQLite-Backup (VACUUM INTO), prüft
 // es per PRAGMA integrity_check und bereinigt alte Sicherungen (wenn keep > 0).
@@ -85,7 +96,7 @@ type Media struct {
 }
 
 type Handout struct {
-	ID                      int64
+	ID, PatientID           int64
 	Title, Recipient, Notes string
 	Created, Updated        time.Time
 	Count                   int
@@ -345,7 +356,7 @@ func (s *Store) MediaKnown(ctx context.Context, filename string) (bool, error) {
 // ---------- Handouts ----------
 
 func (s *Store) Handouts(ctx context.Context) ([]Handout, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT h.id, h.title, h.recipient, h.notes, h.created_at, h.updated_at,
+	rows, err := s.db.QueryContext(ctx, `SELECT h.id, COALESCE(h.patient_id, 0), h.title, h.recipient, h.notes, h.created_at, h.updated_at,
 		(SELECT count(*) FROM handout_items i WHERE i.handout_id = h.id)
 		FROM handouts h ORDER BY h.updated_at DESC, h.id DESC`)
 	if err != nil {
@@ -356,7 +367,7 @@ func (s *Store) Handouts(ctx context.Context) ([]Handout, error) {
 	for rows.Next() {
 		var h Handout
 		var c, u int64
-		if err := rows.Scan(&h.ID, &h.Title, &h.Recipient, &h.Notes, &c, &u, &h.Count); err != nil {
+		if err := rows.Scan(&h.ID, &h.PatientID, &h.Title, &h.Recipient, &h.Notes, &c, &u, &h.Count); err != nil {
 			return nil, err
 		}
 		h.Created, h.Updated = time.Unix(c, 0), time.Unix(u, 0)
@@ -368,8 +379,8 @@ func (s *Store) Handouts(ctx context.Context) ([]Handout, error) {
 func (s *Store) Handout(ctx context.Context, id int64) (Handout, error) {
 	var h Handout
 	var c, u int64
-	err := s.db.QueryRowContext(ctx, `SELECT id, title, recipient, notes, created_at, updated_at FROM handouts WHERE id = ?`, id).
-		Scan(&h.ID, &h.Title, &h.Recipient, &h.Notes, &c, &u)
+	err := s.db.QueryRowContext(ctx, `SELECT id, COALESCE(patient_id, 0), title, recipient, notes, created_at, updated_at FROM handouts WHERE id = ?`, id).
+		Scan(&h.ID, &h.PatientID, &h.Title, &h.Recipient, &h.Notes, &c, &u)
 	h.Created, h.Updated = time.Unix(c, 0), time.Unix(u, 0)
 	return h, notFound(err)
 }

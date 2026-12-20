@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"forge.gpl-nas.de/physiobase/internal/befund"
+	"forge.gpl-nas.de/physiobase/internal/store"
 )
 
 // openAssessment ist eine Messung, deren Nachkontrolle fällig ist.
@@ -59,15 +60,41 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	allowed, scoped, err := s.accessiblePatientSet(r)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if scoped {
+		var fRecent []store.RecentSession
+		for _, rs := range recent {
+			if allowed[rs.PatientID] {
+				fRecent = append(fRecent, rs)
+			}
+		}
+		recent = fRecent
+		var fOpen []openAssessment
+		for _, oa := range open {
+			if allowed[oa.PatientID] {
+				fOpen = append(fOpen, oa)
+			}
+		}
+		open = fOpen
+	}
 	kpi := dashboardKPI{DueRecalls: len(open)}
 	for _, a := range cal.Appts {
 		if a.Kind == "termin" && !a.Cancelled {
-			kpi.AppointmentsToday++
+			if !scoped || a.PatientID == 0 || allowed[a.PatientID] {
+				kpi.AppointmentsToday++
+			}
 		}
 	}
 	if openBilling, err := s.st.BillingOverview(ctx, "open"); err == nil {
-		kpi.OpenPrescriptions = len(openBilling)
 		for _, b := range openBilling {
+			if scoped && !allowed[b.Prescription.PatientID] {
+				continue
+			}
+			kpi.OpenPrescriptions++
 			kpi.OpenBillingCents += b.ActualGrossCents
 		}
 	}

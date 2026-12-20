@@ -1,14 +1,18 @@
 // physiobase – Wissensdatenbank für die Physiotherapie.
 //
-//	physiobase                   Server starten (Konfiguration über PHYSIOBASE_*)
-//	physiobase hash-password     bcrypt-Hash für PHYSIOBASE_PASSWORD_HASH (Passwort über stdin)
-//	physiobase healthcheck       /healthz prüfen (für den Container-HEALTHCHECK)
-//	physiobase seed-assessments  mitgelieferte Assessments nachtragen (idempotent)
+//	physiobase                        Server starten (Konfiguration über PHYSIOBASE_*)
+//	physiobase version [--json]       Version und Build-Commit ausgeben
+//	physiobase hash-password          bcrypt-Hash für PHYSIOBASE_PASSWORD_HASH (Passwort über stdin)
+//	physiobase healthcheck            /healthz prüfen (für den Container-HEALTHCHECK)
+//	physiobase seed-assessments       mitgelieferte Assessments nachtragen (idempotent)
+//	physiobase restore-check <datei>  Backup isoliert wiederherstellen und prüfen (--json)
+//	physiobase restore <datei>        geprüftes Backup offline einspielen (Server vorher stoppen)
 package main
 
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -28,20 +32,27 @@ import (
 	"forge.gpl-nas.de/physiobase/internal/logsafe"
 	"forge.gpl-nas.de/physiobase/internal/site"
 	"forge.gpl-nas.de/physiobase/internal/store"
+	"forge.gpl-nas.de/physiobase/internal/version"
 	"forge.gpl-nas.de/physiobase/internal/web"
 )
 
 func main() {
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
+		case "version":
+			os.Exit(printVersion(os.Args[2:]))
 		case "hash-password":
 			os.Exit(hashPassword())
 		case "healthcheck":
 			os.Exit(healthcheck())
 		case "seed-assessments":
 			os.Exit(seedAssessments())
+		case "restore-check":
+			os.Exit(restoreCheck(os.Args[2:]))
+		case "restore":
+			os.Exit(restoreOffline(os.Args[2:]))
 		default:
-			fmt.Fprintf(os.Stderr, "unbekannter Befehl %q (hash-password, healthcheck, seed-assessments)\n", logsafe.Value(os.Args[1]))
+			fmt.Fprintf(os.Stderr, "unbekannter Befehl %q (version, hash-password, healthcheck, seed-assessments, restore-check, restore)\n", logsafe.Value(os.Args[1]))
 			os.Exit(2)
 		}
 	}
@@ -239,6 +250,89 @@ func healthcheck() int {
 	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		return 1
+	}
+	return 0
+}
+
+func printVersion(args []string) int {
+	asJSON := false
+	for _, a := range args {
+		if a == "--json" {
+			asJSON = true
+		}
+	}
+	if asJSON {
+		enc := json.NewEncoder(os.Stdout)
+		_ = enc.Encode(map[string]string{
+			"version":    version.Version,
+			"commit":     version.Commit,
+			"build_info": version.BuildInfo(),
+		})
+		return 0
+	}
+	fmt.Printf("PhysioBase %s (%s)\n", version.Version, version.Commit)
+	return 0
+}
+
+func restoreCheck(args []string) int {
+	var file string
+	asJSON := false
+	for _, a := range args {
+		if a == "--json" {
+			asJSON = true
+			continue
+		}
+		if file == "" {
+			file = a
+		}
+	}
+	if file == "" {
+		fmt.Fprintln(os.Stderr, "Verwendung: physiobase restore-check <backup.db> [--json]")
+		return 2
+	}
+	rep, err := database.RestoreDrill(context.Background(), file)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Wiederherstellungs-Test fehlgeschlagen: %v\n", err)
+		return 1
+	}
+	if asJSON {
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(map[string]any{
+			"app_version": version.Version,
+			"app_commit":  version.Commit,
+			"report":      rep,
+		})
+		return 0
+	}
+	fmt.Printf("Wiederherstellungs-Test OK: %s\n", rep.File)
+	fmt.Printf("  SHA-256:       %s\n", rep.SHA256)
+	fmt.Printf("  Schema:        %d\n", rep.SchemaVersion)
+	fmt.Printf("  Integrität:    ok | Fremdschlüssel: ok | Dauer: %d ms\n", rep.DurationMs)
+	fmt.Printf("  Datensätze:    Benutzer=%d Patienten=%d Befunde=%d Verlauf=%d Verordnungen=%d Termine=%d Audit=%d\n",
+		rep.Counts["users"], rep.Counts["patients"], rep.Counts["befunde"], rep.Counts["sessions"],
+		rep.Counts["prescriptions"], rep.Counts["appointments"], rep.Counts["audit_log"])
+	return 0
+}
+
+func restoreOffline(args []string) int {
+	if len(args) < 1 || strings.TrimSpace(args[0]) == "" {
+		fmt.Fprintln(os.Stderr, "Verwendung: physiobase restore <backup.db>  (Server vorher stoppen!)")
+		return 2
+	}
+	cfg, err := config.Load()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	pre, rep, err := database.RestoreFromBackup(context.Background(), args[0], cfg.DBPath, cfg.BackupDir)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Wiederherstellung fehlgeschlagen: %v\n", err)
+		return 1
+	}
+	fmt.Printf("Datenbank erfolgreich wiederhergestellt nach %s (Schema %d, SHA-256 %s)\n", cfg.DBPath, rep.SchemaVersion, rep.SHA256)
+	if pre != "" {
+		fmt.Printf("Vorherige Datenbank gesichert unter: %s\n", pre)
 	}
 	return 0
 }

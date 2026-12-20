@@ -5,17 +5,60 @@
 {{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 <div class="tablewrap"><table class="list">
-  <thead><tr><th>Benutzer</th><th>Rolle</th><th>Passkeys</th><th>Passwort</th><th class="hide-sm">Letzte Anmeldung</th></tr></thead>
+  <thead><tr><th>Benutzer</th><th>Rolle</th><th>2FA / Passkeys</th><th>Passwort</th><th class="hide-sm">Letzte Anmeldung</th></tr></thead>
   <tbody>{{range .Users}}
     <tr{{if not .Active}} class="inactive"{{end}}>
       <td><a href="/admin/benutzer/{{.ID}}"><strong>{{.Username}}</strong></a>{{with .DisplayName}} <small class="muted">{{.}}</small>{{end}}{{if not .Active}} <small class="muted">(deaktiviert)</small>{{end}}</td>
       <td>{{if .IsAdmin}}Admin{{else if .IsReception}}Empfang/Assistenz{{else if .IsEditor}}Redaktion{{else}}Benutzer{{end}}</td>
-      <td>{{.Passkeys}}</td>
+      <td>{{if .TOTPEnabled}}TOTP{{if gt .Passkeys 0}} · {{end}}{{end}}{{if gt .Passkeys 0}}{{.Passkeys}} Passkey(s){{end}}{{if and (not .TOTPEnabled) (eq .Passkeys 0)}}<span class="muted">kein 2FA</span>{{end}}</td>
       <td>{{if .PasswordHash}}✓{{else}}—{{end}}</td>
       <td class="hide-sm">{{if .LastLogin.IsZero}}nie{{else}}{{date .LastLogin}}{{end}}</td>
     </tr>{{end}}
   </tbody>
 </table></div>
+
+<article id="vertretungen">
+  <h3>Team-Vertretungen (Locum-Modus)</h3>
+  <p class="muted small">Bei aktiven <a href="/admin/einstellungen#zugriffsrechte">patientenbezogenen Zugriffsrechten</a> darf die Vertreter*in im angegebenen Zeitraum die zugewiesenen Patientenakten der vertretenen Person öffnen.{{if not .AccessScoped}} (Derzeit ist der offene Modus aktiv.){{end}}</p>
+  {{if .Substitutions}}
+  <div class="tablewrap"><table class="list">
+    <thead><tr><th>Vertreter*in</th><th>Vertritt</th><th>Zeitraum</th><th class="hide-sm">Hinweis</th><th></th></tr></thead>
+    <tbody>{{range .Substitutions}}
+      <tr>
+        <td><strong>{{.SubstituteName}}</strong></td>
+        <td>{{.PrincipalName}}</td>
+        <td>{{de .DateFrom}} – {{de .DateTo}}{{if .ActiveOn $.Today}} <span class="ok">(aktiv)</span>{{end}}</td>
+        <td class="hide-sm">{{.Note}}</td>
+        <td class="actions"><form method="post" action="/admin/vertretung/{{.ID}}/loeschen" class="inline"><button type="submit" class="link small-link">Beenden</button></form></td>
+      </tr>
+    {{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted">Keine Vertretungen hinterlegt.</p>{{end}}
+  {{if gt (len .TherapistUsers) 1}}
+  <form method="post" action="/admin/vertretung">
+    <div class="grid">
+      <label>Vertreter*in
+        <select name="substitute_user_id" required>
+          <option value="">Wählen …</option>
+          {{range .TherapistUsers}}<option value="{{.ID}}">{{.Name}} ({{.Username}})</option>{{end}}
+        </select>
+      </label>
+      <label>Vertritt
+        <select name="principal_user_id" required>
+          <option value="">Wählen …</option>
+          {{range .TherapistUsers}}<option value="{{.ID}}">{{.Name}} ({{.Username}})</option>{{end}}
+        </select>
+      </label>
+    </div>
+    <div class="grid">
+      <label>Von <input type="date" name="date_from" value="{{.Today}}" required></label>
+      <label>Bis <input type="date" name="date_to" value="{{.Today}}" required></label>
+      <label>Hinweis (optional) <input name="note" placeholder="z. B. Urlaub / Krankheit"></label>
+    </div>
+    <button type="submit" class="secondary">Vertretung anlegen</button>
+  </form>
+  {{end}}
+</article>
 
 <article>
   <h3>Neuer Benutzer</h3>

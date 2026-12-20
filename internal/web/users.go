@@ -38,8 +38,28 @@ func (s *Server) adminUsers(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	subs, err := s.st.UserSubstitutions(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	var therapistUsers []store.User
+	for _, u := range us {
+		if u.Active && u.Role == "user" {
+			therapistUsers = append(therapistUsers, u)
+		}
+	}
 	q := r.URL.Query()
-	s.render(w, r, "admin_users", http.StatusOK, map[string]any{"Users": us, "Error": q.Get("fehler"), "Saved": q.Get("gespeichert") == "1"})
+	s.render(w, r, "admin_users", http.StatusOK, map[string]any{
+		"Users":          us,
+		"TherapistUsers": therapistUsers,
+		"Substitutions":  subs,
+		"Today":          s.currentTime().Format("2006-01-02"),
+		"AccessScoped":   s.patientAccessScoped(r.Context()),
+		"RequireMFA":     s.cfg.RequireMFA,
+		"Error":          q.Get("fehler"),
+		"Saved":          q.Get("gespeichert") == "1",
+	})
 }
 
 func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request) {
@@ -299,6 +319,8 @@ func (s *Server) showAccount(w http.ResponseWriter, r *http.Request, status int,
 	}
 	data["U"], data["PK"], data["PasskeysOn"] = me, pks, s.wa != nil
 	data["TOTPEnabled"], data["CodesLeft"] = enabled, left
+	data["RequireMFA"] = s.mfaRequired()
+	data["MFAMissing"] = s.mfaRequired() && !enabled && len(pks) == 0
 	if !enabled {
 		data["TOTPSecret"] = secret // laufende Einrichtung (noch nicht scharf)
 	}
@@ -340,7 +362,8 @@ func (s *Server) accountPassword(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.startSession(w, r, u)
+	_, _, curMFA, _ := s.sessionUserExpMFA(r)
+	s.startSessionMFA(w, r, u, curMFA)
 	redirect(w, r, "/konto?gespeichert=1")
 }
 
@@ -358,6 +381,10 @@ func (s *Server) accountDeletePasskey(w http.ResponseWriter, r *http.Request) {
 	}
 	if me.PasswordHash == "" && len(pks) <= 1 {
 		redirect(w, r, "/konto?fehler=%s", urlPathEscape("Das ist dein einziger Zugang – erst ein Passwort setzen oder einen weiteren Passkey anlegen."))
+		return
+	}
+	if s.mfaRequired() && !me.TOTPEnabled && len(pks) <= 1 {
+		redirect(w, r, "/konto?fehler=%s#passkeys", urlPathEscape("Zwei-Faktor-Anmeldung ist für diese Installation verpflichtend – bitte zuerst TOTP oder einen weiteren Passkey einrichten."))
 		return
 	}
 	if _, err := s.st.DeletePasskey(r.Context(), pid, me.ID); err != nil {

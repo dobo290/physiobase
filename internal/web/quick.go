@@ -3,6 +3,8 @@ package web
 import (
 	"net/http"
 	"time"
+
+	"forge.gpl-nas.de/physiobase/internal/store"
 )
 
 // Schnell-Anlage („+ Neu“) auf jeder Seite: ein kleiner Dialog, der Termin,
@@ -36,7 +38,15 @@ type quickData struct {
 
 func (s *Server) quickAPI(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	ps, err := s.st.Patients(ctx, "", false)
+	var (
+		ps  []store.Patient
+		err error
+	)
+	if u, scoped := s.isPatientScopedUser(r); scoped {
+		ps, _, err = s.st.PatientPageForUser(ctx, u.ID, s.currentTime().Format("2006-01-02"), "", false, 500, 0)
+	} else {
+		ps, err = s.st.Patients(ctx, "", false)
+	}
 	if err != nil {
 		s.fail(w, r, err)
 		return

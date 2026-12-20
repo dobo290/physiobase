@@ -210,6 +210,9 @@ func (s *Server) passkeyRegisterFinish(w http.ResponseWriter, r *http.Request) {
 	}
 	if c.token != "" {
 		_ = s.st.ConsumeSetupToken(ctx, c.token)
+	} else {
+		// Angemeldete Benutzer*in hat soeben einen Passkey auf dem Gerät bestätigt.
+		s.issueSessionCookie(w, u, true)
 	}
 	s.log.Info("passkey hinzugefügt", "benutzer", u.Username, "name", c.name)
 	jsonOut(w, http.StatusOK, map[string]string{"ok": "Passkey gespeichert."})
@@ -323,7 +326,7 @@ func (s *Server) passkeyLoginFinish(w http.ResponseWriter, r *http.Request) {
 	if err := s.st.UpdatePasskeyUse(ctx, cred.ID, string(data)); err != nil {
 		s.log.Warn("passkey zähler", "err", err)
 	}
-	s.startSession(w, r, found)
+	s.startSessionMFA(w, r, found, true)
 	if s.cfg.AdminStrongAuth && found.IsAdmin() {
 		s.setAdminAuthCookie(w, found)
 	}

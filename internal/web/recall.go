@@ -37,6 +37,25 @@ func (s *Server) recallPage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if allowed, scoped, err := s.accessiblePatientSet(r); err != nil {
+		s.fail(w, r, err)
+		return
+	} else if scoped {
+		var fAssess []openAssessment
+		for _, a := range assessments {
+			if allowed[a.PatientID] {
+				fAssess = append(fAssess, a)
+			}
+		}
+		assessments = fAssess
+		var fBilling []store.PrescriptionBilling
+		for _, b := range openBilling {
+			if allowed[b.Prescription.PatientID] {
+				fBilling = append(fBilling, b)
+			}
+		}
+		openBilling = fBilling
+	}
 	today := now.Format("2006-01-02")
 	soon := now.AddDate(0, 0, 7).Format("2006-01-02")
 	var rxRecalls []recallPrescription

@@ -22,6 +22,7 @@ type Patient struct {
 	Email                   string
 	EmailConsent            bool // Einwilligung in den Versand von Gesundheitsinformationen per E-Mail
 	Archived                bool
+	Version                 int64
 	Created, Updated        time.Time
 	Befunde, Sessions       int
 	LastDate                string // letzter Befund oder letzte Behandlung (YYYY-MM-DD)
@@ -41,6 +42,7 @@ type Befund struct {
 	Date, Title      string
 	FormID           string // Befundbogen (Tabelle forms), z. B. "physiotherapy-icf"
 	Data             string // JSON, siehe Paket befund
+	Version          int64
 	Created, Updated time.Time
 }
 
@@ -85,7 +87,7 @@ func (s *Store) patientList(ctx context.Context, q string, archived *bool, limit
 	if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM patients p WHERE `+where, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	query := `SELECT p.id, p.name, p.dob, p.dob_precision, p.dob_raw, p.phone, p.notes, p.email, p.email_consent, p.archived, p.created_at, p.updated_at, p.address, p.job, p.doctor, p.doctors, p.insurance, p.payer_self, p.payer_private, p.payer_beihilfe, p.payer_bg,
+	query := `SELECT p.id, p.name, p.dob, p.dob_precision, p.dob_raw, p.phone, p.notes, p.email, p.email_consent, p.archived, p.version, p.created_at, p.updated_at, p.address, p.job, p.doctor, p.doctors, p.insurance, p.payer_self, p.payer_private, p.payer_beihilfe, p.payer_bg,
 		(SELECT count(*) FROM befunde b WHERE b.patient_id = p.id),
 		(SELECT count(*) FROM sessions x WHERE x.patient_id = p.id),
 		COALESCE(max((SELECT max(date) FROM befunde b WHERE b.patient_id = p.id),
@@ -116,7 +118,7 @@ func scanPatient(sc scanner, withStats bool) (Patient, error) {
 	var c, u int64
 	var last sql.NullString
 	dest := []any{
-		&p.ID, &p.Name, &p.Dob, &p.DobPrecision, &p.DobRaw, &p.Phone, &p.Notes, &p.Email, &p.EmailConsent, &p.Archived, &c, &u,
+		&p.ID, &p.Name, &p.Dob, &p.DobPrecision, &p.DobRaw, &p.Phone, &p.Notes, &p.Email, &p.EmailConsent, &p.Archived, &p.Version, &c, &u,
 		&p.Address, &p.Job, &p.Doctor, &p.Doctors, &p.Insurance,
 		&p.PayerSelf, &p.PayerPrivate, &p.PayerBeihilfe, &p.PayerBG,
 	}
@@ -129,7 +131,7 @@ func scanPatient(sc scanner, withStats bool) (Patient, error) {
 }
 
 func (s *Store) Patient(ctx context.Context, id int64) (Patient, error) {
-	p, err := scanPatient(s.db.QueryRowContext(ctx, `SELECT id, name, dob, dob_precision, dob_raw, phone, notes, email, email_consent, archived, created_at, updated_at,
+	p, err := scanPatient(s.db.QueryRowContext(ctx, `SELECT id, name, dob, dob_precision, dob_raw, phone, notes, email, email_consent, archived, version, created_at, updated_at,
 		address, job, doctor, doctors, insurance, payer_self, payer_private, payer_beihilfe, payer_bg
 		FROM patients WHERE id = ?`, id), false)
 	return p, notFound(err)
@@ -152,17 +154,37 @@ func (s *Store) CreatePatient(ctx context.Context, p Patient) (int64, error) {
 
 func (s *Store) UpdatePatient(ctx context.Context, p Patient) error {
 	p.normalizeDob(time.Now())
-	res, err := s.db.ExecContext(ctx, `UPDATE patients SET name=?, dob=?, dob_precision=?, dob_raw=?, phone=?, notes=?, email=?, email_consent=?,
-		address=?, job=?, doctor=?, doctors=?, insurance=?,
-		payer_self=?, payer_private=?, payer_beihilfe=?, payer_bg=?,
-		updated_at=unixepoch() WHERE id=?`,
-		p.Name, p.Dob, p.DobPrecision, p.DobRaw, p.Phone, p.Notes, p.Email, p.EmailConsent,
-		p.Address, p.Job, p.Doctor, p.Doctors, p.Insurance,
-		p.PayerSelf, p.PayerPrivate, p.PayerBeihilfe, p.PayerBG, p.ID)
+	var (
+		res sql.Result
+		err error
+	)
+	if p.Version > 0 {
+		res, err = s.db.ExecContext(ctx, `UPDATE patients SET name=?, dob=?, dob_precision=?, dob_raw=?, phone=?, notes=?, email=?, email_consent=?,
+			address=?, job=?, doctor=?, doctors=?, insurance=?,
+			payer_self=?, payer_private=?, payer_beihilfe=?, payer_bg=?,
+			version=version+1, updated_at=unixepoch() WHERE id=? AND version=?`,
+			p.Name, p.Dob, p.DobPrecision, p.DobRaw, p.Phone, p.Notes, p.Email, p.EmailConsent,
+			p.Address, p.Job, p.Doctor, p.Doctors, p.Insurance,
+			p.PayerSelf, p.PayerPrivate, p.PayerBeihilfe, p.PayerBG, p.ID, p.Version)
+	} else {
+		res, err = s.db.ExecContext(ctx, `UPDATE patients SET name=?, dob=?, dob_precision=?, dob_raw=?, phone=?, notes=?, email=?, email_consent=?,
+			address=?, job=?, doctor=?, doctors=?, insurance=?,
+			payer_self=?, payer_private=?, payer_beihilfe=?, payer_bg=?,
+			version=version+1, updated_at=unixepoch() WHERE id=?`,
+			p.Name, p.Dob, p.DobPrecision, p.DobRaw, p.Phone, p.Notes, p.Email, p.EmailConsent,
+			p.Address, p.Job, p.Doctor, p.Doctors, p.Insurance,
+			p.PayerSelf, p.PayerPrivate, p.PayerBeihilfe, p.PayerBG, p.ID)
+	}
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
+		if p.Version > 0 {
+			var exists int
+			if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM patients WHERE id = ?`, p.ID).Scan(&exists); err == nil && exists > 0 {
+				return ErrVersionConflict
+			}
+		}
 		return ErrNotFound
 	}
 	return nil
@@ -198,12 +220,12 @@ func (s *Store) FindPatient(ctx context.Context, name, dob string) (int64, bool,
 
 // ---------- Befunde ----------
 
-const befundCols = `id, patient_id, date, title, form_id, data, created_at, updated_at`
+const befundCols = `id, patient_id, date, title, form_id, data, version, created_at, updated_at`
 
 func scanBefund(sc scanner) (Befund, error) {
 	var b Befund
 	var c, u int64
-	err := sc.Scan(&b.ID, &b.PatientID, &b.Date, &b.Title, &b.FormID, &b.Data, &c, &u)
+	err := sc.Scan(&b.ID, &b.PatientID, &b.Date, &b.Title, &b.FormID, &b.Data, &b.Version, &c, &u)
 	b.Created, b.Updated = time.Unix(c, 0), time.Unix(u, 0)
 	return b, err
 }

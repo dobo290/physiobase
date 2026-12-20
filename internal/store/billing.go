@@ -247,7 +247,7 @@ func (s *Store) BillingOverview(ctx context.Context, filter string) ([]Prescript
 				&blanko, &p.PrescribedUnits, &p.DoctorName, &p.DoctorPractice, &p.DoctorLANR, &p.DoctorBSNR,
 				&p.InsurerName, &p.InsuredNumber, &p.InsuredStatus, &p.Diagnosis, &p.ICD10, &p.DiagnosisGroup,
 				&p.LeadingSymptom, &p.TherapyFrequency, &houseVisit, &report, &p.TherapyGoal, &p.MedicalNotes, &exempt,
-				&p.PrescriptionFeeCents, &p.ClosureReason, &closedAt, &p.PatientName); err != nil {
+				&p.PrescriptionFeeCents, &p.ClosureReason, &closedAt, &p.Version, &p.PatientName); err != nil {
 				return err
 			}
 			p.Urgent, p.HouseVisit, p.ReportRequested, p.CopayExempt, p.Blanko = urgent, houseVisit, report, exempt, blanko

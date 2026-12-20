@@ -12,7 +12,11 @@ func (s *Server) searchAssessments(w http.ResponseWriter, r *http.Request) {
 	var hits []store.BefundSearchHit
 	if q != "" {
 		var err error
-		hits, err = s.st.SearchBefunde(r.Context(), q, 100)
+		if u, scoped := s.isPatientScopedUser(r); scoped {
+			hits, err = s.st.SearchBefundeForUser(r.Context(), u.ID, s.currentTime().Format("2006-01-02"), q, 100)
+		} else {
+			hits, err = s.st.SearchBefunde(r.Context(), q, 100)
+		}
 		if err != nil {
 			s.fail(w, r, err)
 			return

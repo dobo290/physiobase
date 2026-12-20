@@ -4,10 +4,12 @@ WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
+ARG GIT_COMMIT=unknown
 # -buildvcs=false und -buildid= machen den Build unabhaengig von .git und
-# wiederholbar (gleicher Input -> gleiches Binary).
+# wiederholbar (gleicher Input + gleicher Commit -> gleiches Binary).
 RUN go vet ./... \
- && CGO_ENABLED=0 GOFLAGS=-buildvcs=false go build -trimpath -ldflags='-s -w -buildid=' \
+ && CGO_ENABLED=0 GOFLAGS=-buildvcs=false go build -trimpath \
+      -ldflags="-s -w -buildid= -X forge.gpl-nas.de/physiobase/internal/version.Commit=${GIT_COMMIT}" \
       -o /physiobase ./cmd/physiobase
 
 # Laufzeit: Alpine + statisches Binary. Templates/CSS und die Zeitzonendaten

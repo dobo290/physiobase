@@ -213,6 +213,9 @@ func (s *Server) newPrescriptionForm(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if !s.requirePatientAccess(w, r, patientID) {
+		return
+	}
 	p, err := s.st.Patient(r.Context(), patientID)
 	if err != nil {
 		s.fail(w, r, err)
@@ -275,6 +278,9 @@ func (s *Server) createPrescription(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if !s.requirePatientAccess(w, r, patientID) {
+		return
+	}
 	p, err := prescriptionForm(r)
 	if err != nil {
 		redirect(w, r, "/patient/%d/rezept/neu?fehler=%s", patientID, urlPathEscape(err.Error()))
@@ -300,9 +306,16 @@ func (s *Server) showPrescription(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	s.renderPrescription(w, r, id, http.StatusOK, r.URL.Query().Get("fehler"))
+}
+
+func (s *Server) renderPrescription(w http.ResponseWriter, r *http.Request, id int64, status int, errMsg string) {
 	rx, err := s.st.Prescription(r.Context(), id)
 	if err != nil {
 		s.fail(w, r, err)
+		return
+	}
+	if !s.requirePatientAccess(w, r, rx.PatientID) {
 		return
 	}
 	p, err := s.st.Patient(r.Context(), rx.PatientID)
@@ -327,15 +340,15 @@ func (s *Server) showPrescription(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.render(w, r, "prescription", http.StatusOK, map[string]any{
+	s.render(w, r, "prescription", status, map[string]any{
 		"P": p, "RX": rx, "New": false, "Previous": previous, "Catalog": cat.Rates,
 		"BefundCatalog": cat.Diagnostics, "Professions": professions,
 		"PrivateTariff": privTariff, "PrivateRates": privRates,
 		"Billing": billing, "DefaultPayer": prescriptionPayerLabel(rx, p),
 		"Today":        time.Now().Format("2006-01-02"),
 		"TariffSource": cat.Source, "TariffURL": cat.URL, "TariffValidFrom": cat.ValidFrom,
-		"StartBy": prescriptionStartBy(rx), "Error": r.URL.Query().Get("fehler"),
-		"Saved": r.URL.Query().Get("gespeichert") == "1",
+		"StartBy": prescriptionStartBy(rx), "Error": errMsg,
+		"Saved": status == http.StatusOK && r.URL.Query().Get("gespeichert") == "1",
 	})
 }
 
@@ -353,13 +366,20 @@ func (s *Server) updatePrescription(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if !s.requirePatientAccess(w, r, old.PatientID) {
+		return
+	}
 	p, err := prescriptionForm(r)
 	if err != nil {
 		redirect(w, r, "/rezept/%d?fehler=%s", id, urlPathEscape(err.Error()))
 		return
 	}
-	p.ID, p.PatientID = id, old.PatientID
+	p.ID, p.PatientID, p.Version = id, old.PatientID, formVersion(r)
 	if err := s.st.UpdatePrescription(r.Context(), p); err != nil {
+		if errors.Is(err, store.ErrVersionConflict) {
+			s.renderPrescription(w, r, id, http.StatusConflict, conflictMessage)
+			return
+		}
 		redirect(w, r, "/rezept/%d?fehler=%s", id, urlPathEscape(err.Error()))
 		return
 	}
@@ -406,6 +426,9 @@ func (s *Server) closePrescription(w http.ResponseWriter, r *http.Request) {
 	rx, err := s.st.Prescription(r.Context(), id)
 	if err != nil {
 		s.fail(w, r, err)
+		return
+	}
+	if !s.requirePatientAccess(w, r, rx.PatientID) {
 		return
 	}
 	if rx.PlannedUnits > 0 && r.FormValue("confirm_planned") != "1" {

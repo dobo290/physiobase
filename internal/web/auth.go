@@ -87,6 +87,16 @@ func (s *Server) mac(uid, ver, exp int64) string {
 	return hex.EncodeToString(m.Sum(nil))
 }
 
+func (s *Server) macMFA(uid, ver, exp int64) string {
+	m := hmac.New(sha256.New, s.sessionKey)
+	_, _ = fmt.Fprintf(m, "mfa|%d|%d|%d|1", uid, ver, exp)
+	return hex.EncodeToString(m.Sum(nil))
+}
+
+func (s *Server) mfaRequired() bool {
+	return s.cfg != nil && s.cfg.RequireMFA && !s.cfg.Demo
+}
+
 func (s *Server) adminAuthMAC(uid, ver, exp int64) string {
 	m := hmac.New(sha256.New, s.sessionKey)
 	_, _ = fmt.Fprintf(m, "admin-auth|%d|%d|%d", uid, ver, exp)
@@ -151,46 +161,63 @@ func (s *Server) sessionDuration() time.Duration {
 	return sessionTTL
 }
 
-func (s *Server) issueSessionCookie(w http.ResponseWriter, u store.User) {
+func (s *Server) issueSessionCookie(w http.ResponseWriter, u store.User, mfa bool) {
 	ttl := s.sessionDuration()
 	exp := s.currentTime().Add(ttl).Unix()
 	maxAge := max(int(ttl.Seconds()), 1)
+	if mfa {
+		s.setCookie(w, fmt.Sprintf("%d.%d.%d.1.%s", u.ID, u.SessionVersion, exp, s.macMFA(u.ID, u.SessionVersion, exp)), maxAge)
+		return
+	}
 	s.setCookie(w, fmt.Sprintf("%d.%d.%d.%s", u.ID, u.SessionVersion, exp, s.mac(u.ID, u.SessionVersion, exp)), maxAge)
 }
 
 func (s *Server) startSession(w http.ResponseWriter, r *http.Request, u store.User) {
-	s.issueSessionCookie(w, u)
+	s.startSessionMFA(w, r, u, false)
+}
+
+func (s *Server) startSessionMFA(w http.ResponseWriter, r *http.Request, u store.User, mfa bool) {
+	s.issueSessionCookie(w, u, mfa)
 	if err := s.st.TouchLogin(r.Context(), u.ID); err != nil {
 		s.log.Warn("letzte anmeldung", "err", err)
 	}
-	s.log.Info("anmeldung", "benutzer", u.Username)
+	s.log.Info("anmeldung", "benutzer", u.Username, "mfa", mfa)
 }
 
-// sessionUserExp prüft das Cookie und lädt Benutzer samt Ablaufzeitpunkt.
-func (s *Server) sessionUserExp(r *http.Request) (store.User, int64, bool) {
+// sessionUserExpMFA prüft das Cookie und liefert Benutzer, Ablaufzeitpunkt und MFA-Status.
+func (s *Server) sessionUserExpMFA(r *http.Request) (store.User, int64, bool, bool) {
 	c, err := r.Cookie(sessionCookie)
 	if err != nil {
-		return store.User{}, 0, false
+		return store.User{}, 0, false, false
 	}
 	parts := strings.Split(c.Value, ".")
-	if len(parts) != 4 {
-		return store.User{}, 0, false
+	if len(parts) != 4 && len(parts) != 5 {
+		return store.User{}, 0, false, false
 	}
 	var n [3]int64
 	for i := range 3 {
 		if n[i], err = strconv.ParseInt(parts[i], 10, 64); err != nil {
-			return store.User{}, 0, false
+			return store.User{}, 0, false, false
 		}
 	}
 	uid, ver, exp := n[0], n[1], n[2]
-	if s.currentTime().Unix() >= exp || !hmac.Equal([]byte(parts[3]), []byte(s.mac(uid, ver, exp))) {
-		return store.User{}, 0, false
+	if s.currentTime().Unix() >= exp {
+		return store.User{}, 0, false, false
+	}
+	mfa := false
+	if len(parts) == 5 {
+		if parts[3] != "1" || !hmac.Equal([]byte(parts[4]), []byte(s.macMFA(uid, ver, exp))) {
+			return store.User{}, 0, false, false
+		}
+		mfa = true
+	} else if !hmac.Equal([]byte(parts[3]), []byte(s.mac(uid, ver, exp))) {
+		return store.User{}, 0, false, false
 	}
 	u, err := s.st.User(r.Context(), uid)
 	if err != nil || !u.Active || u.SessionVersion != ver {
-		return store.User{}, 0, false
+		return store.User{}, 0, false, false
 	}
-	return u, exp, true
+	return u, exp, mfa, true
 }
 
 func publicPath(p string) bool {
@@ -214,15 +241,42 @@ func adminFactorSetupPath(path string) bool {
 		path == "/manifest.webmanifest" || path == "/healthz" || path == "/logout"
 }
 
+func mfaSetupPath(path string) bool {
+	return path == "/konto" || strings.HasPrefix(path, "/konto/") ||
+		strings.HasPrefix(path, "/passkey/registrieren/") ||
+		strings.HasPrefix(path, "/static/") || strings.HasPrefix(path, "/branding/") ||
+		path == "/manifest.webmanifest" || path == "/healthz" || path == "/logout"
+}
+
+func (s *Server) userHasMFA(ctx context.Context, u store.User) bool {
+	if u.TOTPEnabled {
+		return true
+	}
+	if pks, err := s.st.Passkeys(ctx, u.ID); err == nil && len(pks) > 0 {
+		return true
+	}
+	return false
+}
+
 func (s *Server) requireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if u, exp, ok := s.sessionUserExp(r); ok {
+		if u, exp, mfa, ok := s.sessionUserExpMFA(r); ok {
 			// Gleitendes Leerlauf-Zeitlimit (PHYSIOBASE_IDLE_TIMEOUT): bei Aktivität
 			// Sitzungs-Cookie erneuern, außer beim Abmelden.
 			if s.cfg.IdleTimeout > 0 && r.URL.Path != "/logout" {
 				if nextExp := s.currentTime().Add(s.cfg.IdleTimeout).Unix(); nextExp > exp {
-					s.issueSessionCookie(w, u)
+					s.issueSessionCookie(w, u, mfa)
 				}
+			}
+			// Pflicht-MFA für alle Konten (PHYSIOBASE_REQUIRE_MFA=1, ASVS V6.3.3).
+			if s.mfaRequired() && !mfa && !mfaSetupPath(r.URL.Path) {
+				if s.userHasMFA(r.Context(), u) {
+					s.setCookie(w, "", -1)
+					http.Redirect(w, r, "/login", http.StatusSeeOther)
+					return
+				}
+				http.Redirect(w, r, "/konto?mfa=pflicht#2fa", http.StatusSeeOther)
+				return
 			}
 			if s.cfg.AdminStrongAuth && u.IsAdmin() && !s.hasRecentAdminAuth(r, u) && !adminFactorSetupPath(r.URL.Path) {
 				http.Redirect(w, r, "/admin/auth", http.StatusSeeOther)
@@ -299,6 +353,17 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if u.TOTPEnabled {
 		s.startTwoFactor(w, r, u)
 		http.Redirect(w, r, "/login/2fa", http.StatusSeeOther)
+		return
+	}
+	if s.mfaRequired() {
+		if pks, err := s.st.Passkeys(r.Context(), u.ID); err == nil && len(pks) > 0 && s.wa != nil {
+			s.render(w, r, "login", http.StatusUnauthorized, map[string]any{
+				"Error": "Für dieses Konto ist ein Passkey eingerichtet. Bitte mit Passkey anmelden.",
+			})
+			return
+		}
+		s.startSessionMFA(w, r, u, false)
+		http.Redirect(w, r, "/konto?mfa=pflicht#2fa", http.StatusSeeOther)
 		return
 	}
 	s.startSession(w, r, u)

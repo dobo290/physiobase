@@ -316,9 +316,56 @@
 </div>
 {{end}}
 
+{{if and .Me.CanSeeClinical (or .AccessScoped .Me.IsAdmin)}}
+<article id="zugriff">
+  <h3>Zugriffsrechte &amp; Vertretung</h3>
+  {{if .AccessScoped}}
+  <p class="muted small">Patientenbezogene Zugriffsrechte sind aktiv (§ 203 StGB): Nur zugewiesene Therapeut*innen, aktive Vertretungen und Admins können diese Akte öffnen.</p>
+  {{else}}
+  <p class="muted small">Aktuell dürfen alle Therapeut*innen alle Akten öffnen. Die Einschränkung auf zugewiesene Akten lässt sich unter <a href="/admin/einstellungen#zugriffsrechte">Einstellungen</a> aktivieren.</p>
+  {{end}}
+  {{if .AccessList}}
+  <div class="tablewrap"><table class="list">
+    <thead><tr><th>Benutzer*in</th><th>Art</th><th>Befristung</th><th class="hide-sm">Hinweis</th><th></th></tr></thead>
+    <tbody>{{range .AccessList}}
+      <tr>
+        <td><strong>{{.Name}}</strong> <small class="muted">({{.Username}})</small></td>
+        <td>{{if eq .Kind "locum"}}Vertretung{{else}}Zuständig{{end}}</td>
+        <td>{{if .ValidUntil}}bis {{de .ValidUntil}}{{if .Expired $.Today}} <span class="error">(abgelaufen)</span>{{end}}{{else}}unbefristet{{end}}</td>
+        <td class="hide-sm">{{.Note}}</td>
+        <td class="actions">{{if $.Me.IsAdmin}}<form method="post" action="/patient/{{$p.ID}}/zugriff/{{.UserID}}/loeschen" class="inline"><button type="submit" class="link small-link">Entziehen</button></form>{{end}}</td>
+      </tr>
+    {{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted">Noch keine individuelle Fallzuordnung hinterlegt.</p>{{end}}
+  {{if and .Me.IsAdmin .AccessUsers}}
+  <form method="post" action="/patient/{{$p.ID}}/zugriff">
+    <div class="grid">
+      <label>Therapeut*in
+        <select name="user_id" required>
+          <option value="">Benutzer*in wählen …</option>
+          {{range .AccessUsers}}<option value="{{.ID}}">{{.Name}} ({{.Username}})</option>{{end}}
+        </select>
+      </label>
+      <label>Art
+        <select name="kind">
+          <option value="assigned">Zuständig</option>
+          <option value="locum">Befristete Vertretung</option>
+        </select>
+      </label>
+      <label>Gültig bis (optional) <input type="date" name="valid_until"></label>
+    </div>
+    <label>Hinweis (optional) <input name="note" placeholder="z. B. Urlaubsvertretung"></label>
+    <button type="submit" class="secondary">Zugriff erteilen</button>
+  </form>
+  {{end}}
+</article>
+{{end}}
+
 <details{{if .Me.IsEditor}} open{{end}}>
   <summary>Stammdaten bearbeiten</summary>
   <form method="post" action="/patient/{{$p.ID}}">
+    <input type="hidden" name="version" value="{{$p.Version}}">
     <div class="grid">
       <label>Name <input name="name" value="{{$p.Name}}" required></label>
       <label>Geburtsdatum/Alter <input name="dob" value="{{$p.DobInput}}"></label>
@@ -342,9 +389,9 @@
     </fieldset>
     <label>E-Mail <input type="email" name="email" value="{{$p.Email}}" autocomplete="off"></label>
     <label class="consent"><input type="checkbox" name="email_consent" value="1"{{if $p.EmailConsent}} checked{{end}}>
-      Patient ist einverstanden, Zusammenfassungen mit Gesundheitsinformationen per E-Mail zu erhalten
+      Patient*in ist einverstanden, Zusammenfassungen mit Gesundheitsinformationen per E-Mail zu erhalten
       (Einwilligung nach Art. 9 DSGVO, schriftlich dokumentieren – z. B. unter „Dokumente“).</label>
-    <label>Notizen <textarea name="notes" rows="3">{{$p.Notes}}</textarea></label>
+    {{if .Me.CanSeeClinical}}<label>Notizen <textarea name="notes" rows="3">{{$p.Notes}}</textarea></label>{{end}}
     <button type="submit">Speichern</button>
   </form>
   <div class="actions">
@@ -352,7 +399,7 @@
       <input type="hidden" name="archiv" value="{{if $p.Archived}}0{{else}}1{{end}}">
       <button type="submit" class="secondary outline">{{if $p.Archived}}Aus Archiv holen{{else}}Archivieren (Behandlung abgeschlossen){{end}}</button>
     </form>
-    <details class="danger">
+    {{if .Me.CanSeeClinical}}<details class="danger">
       <summary>Patient löschen …</summary>
       {{with .Retention}}
       {{if .Blocked}}<p class="muted"><strong>Aufbewahrungspflicht:</strong> Die Akte ist nach § 630f Abs. 3 BGB
@@ -364,7 +411,7 @@
         <p>Alle Befunde, Behandlungen und Verknüpfungen von „{{$p.Name}}“ werden endgültig gelöscht.</p>
         <button type="submit" class="danger">Endgültig löschen</button>
       </form>
-    </details>
+    </details>{{end}}
   </div>
 </details>
 <script src="/static/test-search.js?v={{.Version}}" defer></script>

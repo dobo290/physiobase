@@ -43,6 +43,18 @@ func (s *Server) billingOverviewPage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if allowed, scoped, err := s.accessiblePatientSet(r); err != nil {
+		s.fail(w, r, err)
+		return
+	} else if scoped {
+		var filtered []store.PrescriptionBilling
+		for _, it := range allItems {
+			if allowed[it.Prescription.PatientID] {
+				filtered = append(filtered, it)
+			}
+		}
+		allItems = filtered
+	}
 	var openCount, billedCount, paidCount int
 	var openGross, billedGross, paidGross int64
 	var shown []store.PrescriptionBilling
@@ -100,6 +112,9 @@ func (s *Server) createPrescriptionInvoice(w http.ResponseWriter, r *http.Reques
 		s.fail(w, r, err)
 		return
 	}
+	if !s.requirePatientAccess(w, r, rx.PatientID) {
+		return
+	}
 	gross, err := parseMoneyCents(formText(r, "gross"))
 	if err != nil {
 		redirect(w, r, "/rezept/%d?fehler=%s#abrechnung", rxID, urlPathEscape(err.Error()))
@@ -149,6 +164,12 @@ func (s *Server) markInvoicePaid(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if owner, err := s.st.InvoiceOwner(r.Context(), id); err != nil {
+		s.fail(w, r, err)
+		return
+	} else if !s.requirePatientAccess(w, r, owner) {
+		return
+	}
 	paidAt := formText(r, "paid_at")
 	if err := s.st.MarkPrescriptionInvoicePaid(r.Context(), id, paidAt); err != nil {
 		redirect(w, r, "/rezept/%d?fehler=%s#abrechnung", inv.PrescriptionID, urlPathEscape(err.Error()))
@@ -179,6 +200,12 @@ func (s *Server) cancelInvoice(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if owner, err := s.st.InvoiceOwner(r.Context(), id); err != nil {
+		s.fail(w, r, err)
+		return
+	} else if !s.requirePatientAccess(w, r, owner) {
+		return
+	}
 	if err := s.st.CancelPrescriptionInvoice(r.Context(), id); err != nil {
 		s.fail(w, r, err)
 		return
@@ -203,6 +230,9 @@ func (s *Server) printPrescriptionBilling(w http.ResponseWriter, r *http.Request
 	billing, err := s.st.PrescriptionBilling(r.Context(), rxID)
 	if err != nil {
 		s.fail(w, r, err)
+		return
+	}
+	if !s.requirePatientAccess(w, r, billing.Prescription.PatientID) {
 		return
 	}
 	p, err := s.st.Patient(r.Context(), billing.Prescription.PatientID)

@@ -32,6 +32,17 @@
       {{range .Professions}}<label class="checkline"><input type="checkbox" name="prof.{{.ID}}" value="1"{{if .Enabled}} checked{{end}}> {{.Label}}</label>{{end}}
     </fieldset>
   </article>
+  <article id="zugriffsrechte">
+    <h3>Patientenbezogene Zugriffsrechte (§ 203 StGB)</h3>
+    <p class="muted">Legt fest, ob Therapeut*innen alle Patientenakten oder ausschließlich zugewiesene Akten und zeitlich befristete Vertretungen öffnen dürfen.</p>
+    <label>Zugriffsmodus
+      <select name="patient_access_mode"{{if .AccessLocked}} disabled{{end}}>
+        <option value="all"{{if ne .AccessMode "assigned"}} selected{{end}}>Alle Therapeut*innen sehen alle Akten (Standard)</option>
+        <option value="assigned"{{if eq .AccessMode "assigned"}} selected{{end}}>Nur zugewiesene Akten &amp; aktive Vertretungen</option>
+      </select>
+    </label>
+    {{if .AccessLocked}}<small class="muted">Fest vorgegeben über Umgebungsvariable <code>PHYSIOBASE_PATIENT_ACCESS={{.AccessMode}}</code>.</small>{{end}}
+  </article>
   {{range $i, $g := .Groups}}
   <details class="settings-group" {{if eq $i 0}}open{{end}}>
     <summary>{{$g.Name}}</summary>

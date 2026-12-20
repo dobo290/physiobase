@@ -338,6 +338,9 @@ func (s *Server) testHistoryPage(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if !s.requirePatientAccess(w, r, pid) {
+		return
+	}
 	p, err := s.st.Patient(ctx, pid)
 	if err != nil {
 		s.fail(w, r, err)

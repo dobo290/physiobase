@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -16,6 +17,16 @@ import (
 	"forge.gpl-nas.de/physiobase/internal/mailer"
 	"forge.gpl-nas.de/physiobase/internal/store"
 )
+
+const conflictMessage = "Speichern abgebrochen (Bearbeitungskonflikt): Dieser Datensatz wurde zwischenzeitlich von jemand anderem geändert. Bitte den aktuellen Stand prüfen und Änderungen erneut speichern."
+
+func formVersion(r *http.Request) int64 {
+	v, err := strconv.ParseInt(strings.TrimSpace(r.FormValue("version")), 10, 64)
+	if err != nil || v < 1 {
+		return 0
+	}
+	return v
+}
 
 var isoDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 
@@ -46,15 +57,25 @@ type patientListResponse struct {
 	Pages    int               `json:"pages"`
 }
 
-func patientListItems(ps []store.Patient) []patientListItem {
+func patientListItems(ps []store.Patient, clinical bool) []patientListItem {
 	out := make([]patientListItem, 0, len(ps))
 	for _, p := range ps {
-		out = append(out, patientListItem{
-			ID: p.ID, Name: p.Name, Dob: dobLabel(p), Befunde: p.Befunde,
-			Sessions: p.Sessions, LastDate: deDate(p.LastDate),
-		})
+		item := patientListItem{ID: p.ID, Name: p.Name, Dob: dobLabel(p)}
+		if clinical {
+			item.Befunde = p.Befunde
+			item.Sessions = p.Sessions
+			item.LastDate = deDate(p.LastDate)
+		}
+		out = append(out, item)
 	}
 	return out
+}
+
+func (s *Server) patientPageForRequest(r *http.Request, q string, archived bool, limit, offset int) ([]store.Patient, int, error) {
+	if u, scoped := s.isPatientScopedUser(r); scoped {
+		return s.st.PatientPageForUser(r.Context(), u.ID, s.currentTime().Format("2006-01-02"), q, archived, limit, offset)
+	}
+	return s.st.PatientPage(r.Context(), q, archived, limit, offset)
 }
 
 func parsePatientPage(raw string) int {
@@ -86,7 +107,7 @@ func (s *Server) listPatients(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	archived := r.URL.Query().Get("archiv") == "1"
 	page := parsePatientPage(r.URL.Query().Get("page"))
-	ps, total, err := s.st.PatientPage(r.Context(), q, archived, patientListPageSize, (page-1)*patientListPageSize)
+	ps, total, err := s.patientPageForRequest(r, q, archived, patientListPageSize, (page-1)*patientListPageSize)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -94,10 +115,18 @@ func (s *Server) listPatients(w http.ResponseWriter, r *http.Request) {
 	pages := max(1, (total+patientListPageSize-1)/patientListPageSize)
 	if page > pages {
 		page = pages
-		ps, _, err = s.st.PatientPage(r.Context(), q, archived, patientListPageSize, (page-1)*patientListPageSize)
+		ps, _, err = s.patientPageForRequest(r, q, archived, patientListPageSize, (page-1)*patientListPageSize)
 		if err != nil {
 			s.fail(w, r, err)
 			return
+		}
+	}
+	if u, ok := currentUser(r); ok && !u.CanSeeClinical() {
+		for i := range ps {
+			ps[i].Notes = ""
+			ps[i].Befunde = 0
+			ps[i].Sessions = 0
+			ps[i].LastDate = ""
 		}
 	}
 	s.render(w, r, "patients", http.StatusOK, map[string]any{
@@ -113,7 +142,7 @@ func (s *Server) apiPatients(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	archived := r.URL.Query().Get("archiv") == "1"
 	page := parsePatientPage(r.URL.Query().Get("page"))
-	ps, total, err := s.st.PatientPage(r.Context(), q, archived, patientListPageSize, (page-1)*patientListPageSize)
+	ps, total, err := s.patientPageForRequest(r, q, archived, patientListPageSize, (page-1)*patientListPageSize)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -121,13 +150,14 @@ func (s *Server) apiPatients(w http.ResponseWriter, r *http.Request) {
 	pages := max(1, (total+patientListPageSize-1)/patientListPageSize)
 	if page > pages {
 		page = pages
-		ps, _, err = s.st.PatientPage(r.Context(), q, archived, patientListPageSize, (page-1)*patientListPageSize)
+		ps, _, err = s.patientPageForRequest(r, q, archived, patientListPageSize, (page-1)*patientListPageSize)
 		if err != nil {
 			s.fail(w, r, err)
 			return
 		}
 	}
-	writeJSON(w, http.StatusOK, patientListResponse{Patients: patientListItems(ps), Total: total, Page: page, Pages: pages})
+	u, _ := currentUser(r)
+	writeJSON(w, http.StatusOK, patientListResponse{Patients: patientListItems(ps, u.CanSeeClinical()), Total: total, Page: page, Pages: pages})
 }
 
 func (s *Server) adminAllPatients(w http.ResponseWriter, r *http.Request) {
@@ -177,16 +207,29 @@ func (s *Server) createPatient(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	// Wer eine Patientenakte als Therapeut*in anlegt, erhält direkt die Fallzuordnung.
+	if u, ok := currentUser(r); ok && u.Role == "user" {
+		_ = s.st.GrantPatientAccess(r.Context(), store.PatientAccess{
+			PatientID: id, UserID: u.ID, Kind: "assigned", GrantedBy: u.ID, Note: "Akte angelegt",
+		})
+	}
 	redirect(w, r, "/patient/%d", id)
 }
 
 // ---------- Patient ----------
 
 func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
 	id, ok := pathID(r, "id")
 	if !ok {
 		http.NotFound(w, r)
+		return
+	}
+	s.renderPatient(w, r, id, http.StatusOK, r.URL.Query().Get("fehler"))
+}
+
+func (s *Server) renderPatient(w http.ResponseWriter, r *http.Request, id int64, status int, errMsg string) {
+	ctx := r.Context()
+	if !s.requirePatientAccess(w, r, id) {
 		return
 	}
 	p, err := s.st.Patient(ctx, id)
@@ -194,10 +237,33 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	me, _ := currentUser(r)
 	// Lesezugriff auf die Patientenakte protokollieren (Nachvollziehbarkeit,
 	// Art. 5 Abs. 2 und Art. 32 DSGVO). Es wird nur der Aufruf der Akte selbst
 	// erfasst, nicht jeder Unterschritt, damit das Protokoll lesbar bleibt.
-	s.audit(r, "read", "patient", id, id, auditDetail("Patientenakte geöffnet: %s", p.Name))
+	if status == http.StatusOK {
+		s.audit(r, "read", "patient", id, id, auditDetail("Patientenakte geöffnet: %s", p.Name))
+	}
+
+	// Feldbasierte Zugriffskontrolle (ASVS V8.2.3): Empfang und Redaktion erhalten
+	// ausschließlich Stammdaten (und Empfang zusätzlich Termine), keine klinischen
+	// Daten und keine Fallnotizen.
+	if !me.CanSeeClinical() {
+		p.Notes = ""
+		var appt any
+		if !me.IsEditor() {
+			appt, err = s.patientAppointmentData(r, p)
+			if err != nil {
+				s.fail(w, r, err)
+				return
+			}
+		}
+		s.render(w, r, "patient", status, map[string]any{
+			"P": p, "Appt": appt, "Today": time.Now().Format("2006-01-02"), "Error": errMsg,
+		})
+		return
+	}
+
 	bs, err := s.st.Befunde(ctx, id)
 	if err != nil {
 		s.fail(w, r, err)
@@ -320,7 +386,22 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.render(w, r, "patient", http.StatusOK, map[string]any{
+	accessList, err := s.st.PatientAccessList(ctx, id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	var accessUsers []store.User
+	if me.IsAdmin() {
+		if allUsers, err := s.st.Users(ctx); err == nil {
+			for _, u := range allUsers {
+				if u.Active && u.Role == "user" {
+					accessUsers = append(accessUsers, u)
+				}
+			}
+		}
+	}
+	s.render(w, r, "patient", status, map[string]any{
 		"P": p, "Befunde": befundeShown, "Sessions": sessionsShown, "Prescriptions": prescriptions,
 		"MoreBefunde": moreBefunde, "MoreSessions": moreSessions, "AllHref": "/patient/" + strconv.FormatInt(id, 10) + "?alle=1",
 		"Linked": linked, "Linkable": linkable,
@@ -329,8 +410,9 @@ func (s *Server) showPatient(w http.ResponseWriter, r *http.Request) {
 		"Docs": docs, "DocCategories": s.lines("doc_categories"), "Summaries": summaries, "Appt": appt, "QHist": qhist, "Tests": ptests,
 		"TH":        seriesByEntry(histories),
 		"Retention": s.retentionInfo(r, id),
-		"Error":     r.URL.Query().Get("fehler"),
+		"Error":     errMsg,
 		"Forms":     choices, "DefaultFormName": defaultFormName, "PrescriptionProfessions": professions,
+		"AccessList": accessList, "AccessUsers": accessUsers, "AccessScoped": s.patientAccessScoped(ctx),
 	})
 }
 
@@ -343,11 +425,26 @@ func (s *Server) updatePatient(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if !s.requirePatientAccess(w, r, id) {
+		return
+	}
+	existing, err := s.st.Patient(r.Context(), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	me, _ := currentUser(r)
 	dobDate, dobPrecision, dobRaw := dob.Parse(formText(r, "dob"), time.Now())
+	notes := formText(r, "notes")
+	if !me.CanSeeClinical() {
+		// Feldbasierte Schreibsperre (ASVS V8.2.3): Empfang/Redaktion verändern keine klinischen Fallnotizen.
+		notes = existing.Notes
+	}
 	p := store.Patient{
 		ID: id, Name: formText(r, "name"), Dob: dobDate, DobPrecision: dobPrecision, DobRaw: dobRaw,
-		Phone: formText(r, "phone"), Notes: formText(r, "notes"),
+		Phone: formText(r, "phone"), Notes: notes,
 		Email: formText(r, "email"), EmailConsent: r.FormValue("email_consent") == "1",
+		Version: formVersion(r),
 	}
 	patientMeta(r, &p)
 	if p.Name == "" {
@@ -359,6 +456,10 @@ func (s *Server) updatePatient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.st.UpdatePatient(r.Context(), p); err != nil {
+		if errors.Is(err, store.ErrVersionConflict) {
+			s.renderPatient(w, r, id, http.StatusConflict, conflictMessage)
+			return
+		}
 		s.fail(w, r, err)
 		return
 	}
@@ -369,6 +470,9 @@ func (s *Server) archivePatient(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r, "id")
 	if !ok {
 		http.NotFound(w, r)
+		return
+	}
+	if !s.requirePatientAccess(w, r, id) {
 		return
 	}
 	if err := s.st.SetArchived(r.Context(), id, r.FormValue("archiv") == "1"); err != nil {
@@ -382,6 +486,14 @@ func (s *Server) deletePatient(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r, "id")
 	if !ok {
 		http.NotFound(w, r)
+		return
+	}
+	u, _ := currentUser(r)
+	if !u.CanSeeClinical() {
+		http.NotFound(w, r)
+		return
+	}
+	if !s.requirePatientAccess(w, r, id) {
 		return
 	}
 	var pname string
@@ -434,6 +546,9 @@ func (s *Server) addSession(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if !s.requirePatientAccess(w, r, id) {
+		return
+	}
 	x := store.Session{PatientID: id, Date: validDate(formText(r, "date")), Goal: formText(r, "goal"), Note: formText(r, "note")}
 	if x.Goal != "" || x.Note != "" {
 		if err := s.st.AddSession(r.Context(), x); err != nil {
@@ -454,6 +569,9 @@ func (s *Server) deleteSession(w http.ResponseWriter, r *http.Request) {
 	owner, err := s.sessionOwner(r, id)
 	if err != nil {
 		s.fail(w, r, err)
+		return
+	}
+	if !s.requirePatientAccess(w, r, owner) {
 		return
 	}
 	if s.retentionBlocked(w, r, owner, "Der Behandlungseintrag") {
@@ -478,6 +596,9 @@ func (s *Server) linkPatientEntry(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Bitte einen Eintrag auswählen", http.StatusBadRequest)
 		return
 	}
+	if !s.requirePatientAccess(w, r, id) {
+		return
+	}
 	if err := s.st.LinkPatientEntry(r.Context(), id, eid); err != nil {
 		s.fail(w, r, err)
 		return
@@ -490,6 +611,9 @@ func (s *Server) unlinkPatientEntry(w http.ResponseWriter, r *http.Request) {
 	eid, ok2 := pathID(r, "eid")
 	if !ok1 || !ok2 {
 		http.NotFound(w, r)
+		return
+	}
+	if !s.requirePatientAccess(w, r, id) {
 		return
 	}
 	if err := s.st.UnlinkPatientEntry(r.Context(), id, eid); err != nil {
@@ -506,6 +630,9 @@ func (s *Server) createPatientHandout(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r, "id")
 	if !ok {
 		http.NotFound(w, r)
+		return
+	}
+	if !s.requirePatientAccess(w, r, id) {
 		return
 	}
 	p, err := s.st.Patient(r.Context(), id)
@@ -545,6 +672,9 @@ func (s *Server) newBefund(w http.ResponseWriter, r *http.Request) {
 	pid, ok := pathID(r, "id")
 	if !ok {
 		http.NotFound(w, r)
+		return
+	}
+	if !s.requirePatientAccess(w, r, pid) {
 		return
 	}
 	if _, err := s.st.Patient(ctx, pid); err != nil {
@@ -600,6 +730,9 @@ func (s *Server) loadBefund(w http.ResponseWriter, r *http.Request) (store.Befun
 		s.fail(w, r, err)
 		return b, store.Patient{}, befund.Data{}, false
 	}
+	if !s.requirePatientAccess(w, r, b.PatientID) {
+		return b, store.Patient{}, befund.Data{}, false
+	}
 	p, err := s.st.Patient(ctx, b.PatientID)
 	if err != nil {
 		s.fail(w, r, err)
@@ -614,6 +747,10 @@ func (s *Server) loadBefund(w http.ResponseWriter, r *http.Request) (store.Befun
 }
 
 func (s *Server) showBefund(w http.ResponseWriter, r *http.Request) {
+	s.renderBefund(w, r, http.StatusOK, r.URL.Query().Get("fehler"))
+}
+
+func (s *Server) renderBefund(w http.ResponseWriter, r *http.Request, status int, errMsg string) {
 	b, p, d, ok := s.loadBefund(w, r)
 	if !ok {
 		return
@@ -653,10 +790,10 @@ func (s *Server) showBefund(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.render(w, r, "befund", http.StatusOK, map[string]any{
+	s.render(w, r, "befund", status, map[string]any{
 		"B": b, "P": p, "D": d, "F": lf.F, "Form": lf.Rec, "Sections": lf.F.Sections, "Symbols": syms, "Views": lf.F.Views,
-		"Tests": tests, "Measures": befund.Measures, "Saved": r.URL.Query().Get("gespeichert") == "1",
-		"Q": qes, "PrevScores": prev, "Revisions": revisions,
+		"Tests": tests, "Measures": befund.Measures, "Saved": status == http.StatusOK && r.URL.Query().Get("gespeichert") == "1",
+		"Error": errMsg, "Q": qes, "PrevScores": prev, "Revisions": revisions,
 	})
 }
 
@@ -717,11 +854,16 @@ func (s *Server) saveBefund(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b.Data = lf.F.FromForm(r.PostForm).JSON()
+	b.Version = formVersion(r)
 	author := store.User{}
 	if u, ok := currentUser(r); ok {
 		author = u
 	}
 	if err := s.st.UpdateBefundBy(r.Context(), b, author.ID, author.Username, formText(r, "change_reason")); err != nil {
+		if errors.Is(err, store.ErrVersionConflict) {
+			s.renderBefund(w, r, http.StatusConflict, conflictMessage)
+			return
+		}
 		s.fail(w, r, err)
 		return
 	}
@@ -739,11 +881,15 @@ func (s *Server) deleteBefund(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	var btitle string
-	var bpatient int64
-	if b, err := s.st.Befund(r.Context(), id); err == nil {
-		btitle, bpatient = b.Title, b.PatientID
+	b, err := s.st.Befund(r.Context(), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
 	}
+	if !s.requirePatientAccess(w, r, b.PatientID) {
+		return
+	}
+	btitle, bpatient := b.Title, b.PatientID
 	if bpatient > 0 && s.retentionBlocked(w, r, bpatient, "Der Befund") {
 		return
 	}
@@ -833,6 +979,9 @@ func (s *Server) compareBefunde(w http.ResponseWriter, r *http.Request) {
 	pid, ok := pathID(r, "id")
 	if !ok {
 		http.NotFound(w, r)
+		return
+	}
+	if !s.requirePatientAccess(w, r, pid) {
 		return
 	}
 	p, err := s.st.Patient(ctx, pid)
@@ -990,6 +1139,19 @@ func (s *Server) importOne(r *http.Request, raw []byte) error {
 		if pid, err = s.st.CreatePatient(ctx, store.Patient{Name: name, Dob: dobDate, DobPrecision: dobPrecision, DobRaw: dobRaw}); err != nil {
 			return err
 		}
+		if u, ok := currentUser(r); ok && u.Role == "user" {
+			_ = s.st.GrantPatientAccess(ctx, store.PatientAccess{
+				PatientID: pid, UserID: u.ID, Kind: "assigned", GrantedBy: u.ID, Note: "Import",
+			})
+		}
+	} else if u, scoped := s.isPatientScopedUser(r); scoped {
+		allowed, err := s.st.CanAccessPatient(ctx, u.ID, u.Role, pid, true, s.currentTime().Format("2006-01-02"))
+		if err != nil {
+			return err
+		}
+		if !allowed {
+			return errors.New("kein Zugriff auf diese bestehende Patientenakte")
+		}
 	}
 	if formID == "" {
 		formID = builtinFormID
@@ -1013,14 +1175,22 @@ func (s *Server) importOne(r *http.Request, raw []byte) error {
 
 // showBefundRevision zeigt eine frühere Fassung eines Befunds (Lesezugriff).
 func (s *Server) showBefundRevision(w http.ResponseWriter, r *http.Request) {
-	revID, ok := pathID(r, "rev")
-	if !ok {
+	befundID, ok1 := pathID(r, "id")
+	revID, ok2 := pathID(r, "rev")
+	if !ok1 || !ok2 {
 		http.NotFound(w, r)
 		return
 	}
 	rev, err := s.st.BefundRevision(r.Context(), revID)
 	if err != nil {
 		s.fail(w, r, err)
+		return
+	}
+	if rev.BefundID != befundID {
+		http.NotFound(w, r)
+		return
+	}
+	if !s.requirePatientAccess(w, r, rev.PatientID) {
 		return
 	}
 	p, err := s.st.Patient(r.Context(), rev.PatientID)

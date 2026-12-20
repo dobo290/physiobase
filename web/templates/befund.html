@@ -7,8 +7,10 @@
   <li>{{.B.Title}} {{de .B.Date}}</li>
 </ul></nav>
 {{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 
 <form method="post" action="/befund/{{.B.ID}}" id="befund-form" class="befund">
+  <input type="hidden" name="version" value="{{.B.Version}}">
   <div class="befund-head">
     <div><strong>{{.P.Name}}</strong>{{with dobLabel .P}} · {{.}}{{end}}<br><small class="muted">{{.Form.Name}}</small></div>
     <label>Titel <input name="title" value="{{.B.Title}}" list="dl-titles"></label>

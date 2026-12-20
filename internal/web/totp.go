@@ -141,7 +141,7 @@ func (s *Server) loginTwoFactor(w http.ResponseWriter, r *http.Request) {
 // finishTwoFactor beendet den Zwischenschritt und meldet an.
 func (s *Server) finishTwoFactor(w http.ResponseWriter, r *http.Request, u store.User) {
 	s.clearTwoFactor(w)
-	s.startSession(w, r, u)
+	s.startSessionMFA(w, r, u, true)
 	if s.cfg.AdminStrongAuth && u.IsAdmin() {
 		s.setAdminAuthCookie(w, u)
 	}
@@ -235,6 +235,8 @@ func (s *Server) accountTOTPConfirm(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	// Der aktuelle TOTP-Code wurde soeben bestätigt: Sitzung als MFA-geprüft markieren.
+	s.issueSessionCookie(w, me, true)
 	s.log.Info("zwei-faktor-anmeldung aktiviert", "benutzer", me.Username)
 	// Die Klartext-Codes gibt es nur in dieser Antwort.
 	s.showAccount(w, r, http.StatusOK, map[string]any{"Codes": codes, "Saved": true})
@@ -260,6 +262,12 @@ func (s *Server) accountTOTPDisable(w http.ResponseWriter, r *http.Request) {
 		s.pause(time.Second)
 		redirect(w, r, "/konto?fehler=%s", urlPathEscape("Das aktuelle Passwort stimmt nicht."))
 		return
+	}
+	if s.mfaRequired() {
+		if pks, err := s.st.Passkeys(r.Context(), me.ID); err == nil && len(pks) == 0 {
+			redirect(w, r, "/konto?fehler=%s#2fa", urlPathEscape("Zwei-Faktor-Anmeldung ist für diese Installation verpflichtend – bitte zuerst einen Passkey einrichten."))
+			return
+		}
 	}
 	if err := s.st.DisableTOTP(r.Context(), me.ID); err != nil {
 		s.fail(w, r, err)

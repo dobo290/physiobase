@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -221,6 +222,9 @@ func (s *Server) createGeneralSummary(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if !s.requirePatientAccess(w, r, pid) {
+		return
+	}
 	p, err := s.st.Patient(ctx, pid)
 	if err != nil {
 		s.fail(w, r, err)
@@ -254,6 +258,9 @@ func (s *Server) createSessionSummary(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if !s.requirePatientAccess(w, r, x.PatientID) {
+		return
+	}
 	body, err := s.sessionDraft(ctx, x)
 	if err != nil {
 		s.fail(w, r, err)
@@ -281,6 +288,9 @@ func (s *Server) loadSummary(w http.ResponseWriter, r *http.Request) (store.Summ
 		s.fail(w, r, err)
 		return x, store.Patient{}, false
 	}
+	if !s.requirePatientAccess(w, r, x.PatientID) {
+		return x, store.Patient{}, false
+	}
 	p, err := s.st.Patient(r.Context(), x.PatientID)
 	if err != nil {
 		s.fail(w, r, err)
@@ -290,6 +300,10 @@ func (s *Server) loadSummary(w http.ResponseWriter, r *http.Request) (store.Summ
 }
 
 func (s *Server) showSummary(w http.ResponseWriter, r *http.Request) {
+	s.renderSummary(w, r, http.StatusOK, "")
+}
+
+func (s *Server) renderSummary(w http.ResponseWriter, r *http.Request, status int, errMsg string) {
 	x, p, ok := s.loadSummary(w, r)
 	if !ok {
 		return
@@ -300,8 +314,9 @@ func (s *Server) showSummary(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	s.render(w, r, "summary", http.StatusOK, map[string]any{
-		"S": x, "P": p, "Preview": Printable(x.Body), "Saved": q.Get("gespeichert") == "1",
+	s.render(w, r, "summary", status, map[string]any{
+		"S": x, "P": p, "Preview": Printable(x.Body), "Saved": status == http.StatusOK && q.Get("gespeichert") == "1",
+		"Error":     errMsg,
 		"MailBlock": s.mailBlockReason(p), "MailLog": log, "Sent": q.Get("gesendet") == "1", "MailError": q.Get("fehler"),
 	})
 }
@@ -315,10 +330,15 @@ func (s *Server) saveSummary(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	x.Title, x.Date, x.Body = formText(r, "title"), validDate(formText(r, "date")), formText(r, "body")
+	x.Version = formVersion(r)
 	if x.Title == "" {
 		x.Title = "Zusammenfassung"
 	}
 	if err := s.st.UpdateSummary(r.Context(), x); err != nil {
+		if errors.Is(err, store.ErrVersionConflict) {
+			s.renderSummary(w, r, http.StatusConflict, conflictMessage)
+			return
+		}
 		s.fail(w, r, err)
 		return
 	}
@@ -338,6 +358,9 @@ func (s *Server) deleteSummary(w http.ResponseWriter, r *http.Request) {
 	owner, err := s.summaryOwner(r, id)
 	if err != nil {
 		s.fail(w, r, err)
+		return
+	}
+	if !s.requirePatientAccess(w, r, owner) {
 		return
 	}
 	if s.retentionBlocked(w, r, owner, "Die Zusammenfassung") {

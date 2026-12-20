@@ -43,14 +43,17 @@ func (s *Store) UpdateBefundBy(ctx context.Context, b Befund, authorID int64, au
 
 	var old Befund
 	var created, updated int64
-	err = tx.QueryRowContext(ctx, `SELECT id, patient_id, date, title, form_id, data, created_at, updated_at
+	err = tx.QueryRowContext(ctx, `SELECT id, patient_id, date, title, form_id, data, version, created_at, updated_at
 		FROM befunde WHERE id=?`, b.ID).
-		Scan(&old.ID, &old.PatientID, &old.Date, &old.Title, &old.FormID, &old.Data, &created, &updated)
+		Scan(&old.ID, &old.PatientID, &old.Date, &old.Title, &old.FormID, &old.Data, &old.Version, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}
 	if err != nil {
 		return err
+	}
+	if b.Version > 0 && old.Version != b.Version {
+		return ErrVersionConflict
 	}
 
 	// Nur bei echter inhaltlicher Änderung eine Revision anlegen.
@@ -68,9 +71,13 @@ func (s *Store) UpdateBefundBy(ctx context.Context, b Befund, authorID int64, au
 		}
 	}
 
-	if _, err := tx.ExecContext(ctx, `UPDATE befunde SET date=?, title=?, data=?, updated_at=unixepoch() WHERE id=?`,
-		b.Date, b.Title, b.Data, b.ID); err != nil {
+	res, err := tx.ExecContext(ctx, `UPDATE befunde SET date=?, title=?, data=?, version=version+1, updated_at=unixepoch() WHERE id=? AND version=?`,
+		b.Date, b.Title, b.Data, b.ID, old.Version)
+	if err != nil {
 		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrVersionConflict
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE patients SET updated_at=unixepoch() WHERE id=?`, old.PatientID); err != nil {
 		return err

@@ -11,16 +11,17 @@ type Summary struct {
 	ID, PatientID           int64
 	SessionID               int64 // 0 = keine
 	Kind, Date, Title, Body string
+	Version                 int64
 	Created, Updated        time.Time
 }
 
-const summaryCols = `id, patient_id, session_id, kind, date, title, body, created_at, updated_at`
+const summaryCols = `id, patient_id, session_id, kind, date, title, body, version, created_at, updated_at`
 
 func scanSummary(sc scanner) (Summary, error) {
 	var x Summary
 	var sid sql.NullInt64
 	var c, u int64
-	err := sc.Scan(&x.ID, &x.PatientID, &sid, &x.Kind, &x.Date, &x.Title, &x.Body, &c, &u)
+	err := sc.Scan(&x.ID, &x.PatientID, &sid, &x.Kind, &x.Date, &x.Title, &x.Body, &x.Version, &c, &u)
 	x.SessionID, x.Created, x.Updated = sid.Int64, time.Unix(c, 0), time.Unix(u, 0)
 	return x, err
 }
@@ -62,12 +63,27 @@ func (s *Store) CreateSummary(ctx context.Context, x Summary) (int64, error) {
 }
 
 func (s *Store) UpdateSummary(ctx context.Context, x Summary) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE summaries SET date=?, title=?, body=?, updated_at=unixepoch() WHERE id=?`,
-		x.Date, x.Title, x.Body, x.ID)
+	var (
+		res sql.Result
+		err error
+	)
+	if x.Version > 0 {
+		res, err = s.db.ExecContext(ctx, `UPDATE summaries SET date=?, title=?, body=?, version=version+1, updated_at=unixepoch() WHERE id=? AND version=?`,
+			x.Date, x.Title, x.Body, x.ID, x.Version)
+	} else {
+		res, err = s.db.ExecContext(ctx, `UPDATE summaries SET date=?, title=?, body=?, version=version+1, updated_at=unixepoch() WHERE id=?`,
+			x.Date, x.Title, x.Body, x.ID)
+	}
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
+		if x.Version > 0 {
+			var exists int
+			if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM summaries WHERE id=?`, x.ID).Scan(&exists); err == nil && exists > 0 {
+				return ErrVersionConflict
+			}
+		}
 		return ErrNotFound
 	}
 	return nil

@@ -115,3 +115,78 @@ func TestRestoreRoundtrip(t *testing.T) {
 		t.Fatalf("Schreiben nach Restore: %v", err)
 	}
 }
+
+func TestRestoreDrillAndOfflineRestore(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	live := filepath.Join(dir, "live.db")
+	db, err := Open(live)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO patients (name, dob) VALUES ('Drill Patient', '1980-01-02')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO befunde (patient_id, date, title, data) VALUES (1, '2026-12-01', 'Erstbefund', '{}')`); err != nil {
+		t.Fatal(err)
+	}
+	bdir := filepath.Join(dir, "backup")
+	snap, err := Backup(ctx, db, bdir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Isolierter Restore-Drill während die Live-DB noch offen ist.
+	rep, err := RestoreDrill(ctx, snap)
+	if err != nil {
+		t.Fatalf("RestoreDrill fehlgeschlagen: %v", err)
+	}
+	if !rep.IntegrityOK || !rep.ForeignKeysOK {
+		t.Fatalf("Drill-Flags unerwartet: %+v", rep)
+	}
+	if rep.SchemaVersion != len(migrations) {
+		t.Errorf("SchemaVersion = %d, erwartet %d", rep.SchemaVersion, len(migrations))
+	}
+	if rep.Counts["patients"] != 1 || rep.Counts["befunde"] != 1 {
+		t.Errorf("Counts unerwartet: %+v", rep.Counts)
+	}
+	if len(rep.SHA256) != 64 {
+		t.Errorf("SHA256 ungültig: %q", rep.SHA256)
+	}
+
+	// Beschädigtes Backup muss abgelehnt werden.
+	corrupt := filepath.Join(dir, "corrupt.db")
+	if err := os.WriteFile(corrupt, []byte("not a sqlite database"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := RestoreDrill(ctx, corrupt); err == nil {
+		t.Fatal("beschädigtes Backup hätte fehlschlagen müssen")
+	}
+
+	// Offline-Restore: Live schließen, Inhalt ändern, Backup einspielen.
+	if _, err := db.Exec(`DELETE FROM patients`); err != nil {
+		t.Fatal(err)
+	}
+	if err := Close(db); err != nil {
+		t.Fatal(err)
+	}
+	pre, rrep, err := RestoreFromBackup(ctx, snap, live, bdir)
+	if err != nil {
+		t.Fatalf("RestoreFromBackup fehlgeschlagen: %v", err)
+	}
+	if pre == "" || rrep.Counts["patients"] != 1 {
+		t.Fatalf("unerwartetes Restore-Ergebnis: pre=%q rep=%+v", pre, rrep)
+	}
+	if _, err := os.Stat(pre); err != nil {
+		t.Fatalf("Vorsichts-Sicherung fehlt: %v", err)
+	}
+	reopened, err := Open(live)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(reopened)
+	var count int
+	if err := reopened.QueryRow(`SELECT count(*) FROM patients`).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("Patienten nach Restore = %d (err=%v), erwartet 1", count, err)
+	}
+}

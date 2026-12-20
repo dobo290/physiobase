@@ -25,6 +25,8 @@ type Config struct {
 	SMTP            SMTP
 	Demo            bool          // Demo-Modus: Daten werden beim Abmelden/zurücksetzen gelöscht, Uploads/Mail aus
 	AdminStrongAuth bool          // Admin-Konten brauchen kürzlich bestätigte 2FA oder Passkey
+	RequireMFA      bool          // Pflicht-MFA (TOTP oder Passkey) für alle Benutzerkonten (ASVS V6.3.3)
+	PatientAccess   string        // "", "all" oder "assigned" (patientenbezogene Zugriffsrechte, ASVS V8.2.2)
 	IdleTimeout     time.Duration // Sitzungs-Leerlaufzeit (0 = Standard 30 Tage ohne Leerlauf-Ablauf)
 	DemoHome        string        // "Zur eigenen Startseite" im Demo-Banner
 	DemoStatsFile   string        // dauerhafte Datei für Besucher-Statistik (überlebt Restarts)
@@ -127,6 +129,15 @@ func Load() (*Config, error) {
 	}
 	if c.AdminStrongAuth, err = strconv.ParseBool(get("ADMIN_STRONG_AUTH", "0")); err != nil {
 		return nil, fmt.Errorf("PHYSIOBASE_ADMIN_STRONG_AUTH ungültig: %w", err)
+	}
+	if c.RequireMFA, err = strconv.ParseBool(get("REQUIRE_MFA", "0")); err != nil {
+		return nil, fmt.Errorf("PHYSIOBASE_REQUIRE_MFA ungültig: %w", err)
+	}
+	switch pa := strings.ToLower(strings.TrimSpace(get("PATIENT_ACCESS", ""))); pa {
+	case "", "all", "assigned":
+		c.PatientAccess = pa
+	default:
+		return nil, fmt.Errorf("PHYSIOBASE_PATIENT_ACCESS muss all oder assigned sein, nicht %q", pa)
 	}
 	if raw := strings.ToLower(strings.TrimSpace(get("IDLE_TIMEOUT", ""))); raw != "" && raw != "0" && raw != "off" {
 		d, err := time.ParseDuration(raw)

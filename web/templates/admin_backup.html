@@ -2,16 +2,34 @@
 {{define "content"}}
 <p class="crumb"><a href="/admin">← Verwaltung</a></p>
 <h1>Sicherung &amp; Backup</h1>
-<p class="muted">Konsistente SQLite-Sicherungen (<code>VACUUM INTO</code>) mit automatischer Integritätsprüfung (<code>PRAGMA integrity_check</code>). Hinweis: Hochgeladene Dokumente, Medien und Zertifikate liegen im Datenverzeichnis neben der Datenbank und sollten im externen Backup mitgesichert werden.</p>
+<p class="muted">Konsistente SQLite-Sicherungen (<code>VACUUM INTO</code>) mit automatischer Integritätsprüfung (<code>PRAGMA integrity_check</code>) und isoliertem Wiederherstellungs-Test (Restore-Drill). Hinweis: Hochgeladene Dokumente, Medien und Zertifikate liegen im Datenverzeichnis neben der Datenbank und sollten im externen Backup mitgesichert werden.</p>
 
-{{with .Created}}<p role="status"><strong>Sicherung erstellt und geprüft:</strong> <code>{{.}}</code></p>{{end}}
+{{with .Created}}<p class="ok" role="status"><strong>Sicherung erstellt und geprüft:</strong> <code>{{.}}</code></p>{{end}}
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+
+{{with .Drill}}
+<article class="ok-block" role="status">
+  <h2>Wiederherstellungs-Test bestanden</h2>
+  <p>Die Sicherung <code>{{.File}}</code> wurde in ein isoliertes temporäres Verzeichnis eingespielt und vollständig geprüft (ohne die laufende Datenbank zu berühren).</p>
+  <ul>
+    <li><strong>Integrität:</strong> <code>PRAGMA integrity_check = ok</code> · <strong>Fremdschlüssel:</strong> <code>PRAGMA foreign_key_check = ok</code></li>
+    <li><strong>Schemaversion:</strong> {{.SchemaVersion}} · <strong>Prüfdauer:</strong> {{.DurationMs}} ms</li>
+    <li><strong>Datensätze:</strong> {{index .Counts "users"}} Benutzer*innen · {{index .Counts "patients"}} Patient*innen · {{index .Counts "befunde"}} Befunde · {{index .Counts "sessions"}} Verlaufseinträge · {{index .Counts "prescriptions"}} Verordnungen · {{index .Counts "appointments"}} Termine · {{index .Counts "audit_log"}} Protokolleinträge</li>
+    <li><strong>SHA-256:</strong> <code class="mono">{{.SHA256}}</code></li>
+  </ul>
+</article>
+{{end}}
 
 <article>
   <h2>Sofort-Sicherung</h2>
   <p class="muted small">Zielverzeichnis: <code>{{.BackupDir}}</code> · Automatische Aufbewahrung: {{if gt .BackupKeep 0}}neueste {{.BackupKeep}} Sicherungen{{else}}automatische Rotation aus{{end}}.</p>
+  {{with .LastDrill}}
+  <p class="muted small">Letzter bestandener Wiederherstellungs-Test: <code>{{.File}}</code> (Schema {{.SchemaVersion}}, {{.CheckedAt}}).</p>
+  {{else}}
+  <p class="muted small">Noch kein Wiederherstellungs-Test protokolliert.</p>
+  {{end}}
   {{if .Demo}}
-  <p class="muted">Im Demo-Modus sind manuelle Backups und Downloads deaktiviert.</p>
+  <p class="muted">Im Demo-Modus sind manuelle Backups, Downloads und Wiederherstellungs-Tests deaktiviert.</p>
   {{else}}
   <form method="post" action="/admin/backup" class="inline">
     <button type="submit">Jetzt sichern &amp; prüfen</button>
@@ -29,12 +47,22 @@
         <td><code>{{.Name}}</code></td>
         <td>{{date .ModTime}} · {{hm .ModTime}}</td>
         <td>{{size .Size}}</td>
-        <td class="actions">{{if not $.Demo}}<a role="button" class="secondary outline small" href="/admin/backup/{{.Name}}">Herunterladen</a>{{end}}</td>
+        <td class="actions">{{if not $.Demo}}
+          <form method="post" action="/admin/backup/{{.Name}}/pruefen" class="inline"><button type="submit" class="outline small">Restore testen</button></form>
+          <a role="button" class="secondary outline small" href="/admin/backup/{{.Name}}">Herunterladen</a>
+        {{end}}</td>
       </tr>
     {{end}}</tbody>
   </table></div>
   {{else}}
   <p class="muted">Noch keine Sicherungsdateien im Backup-Verzeichnis vorhanden.</p>
   {{end}}
+</article>
+
+<article>
+  <h2>Offline-Wiederherstellung</h2>
+  <p class="muted small">Für eine echte Wiederherstellung zuerst den Dienst stoppen, danach die Sicherung mit dem eingebauten Befehl prüfen und einspielen (legt vorher automatisch eine Vorsichts-Sicherung der bisherigen Datenbank an):</p>
+  <pre><code>physiobase restore-check /data/backup/physiobase-YYYY-MM-DD_HHMMSS.db
+physiobase restore /data/backup/physiobase-YYYY-MM-DD_HHMMSS.db</code></pre>
 </article>
 {{end}}
