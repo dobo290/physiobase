@@ -139,8 +139,9 @@ versioned schema storage; see the [roadmap](ROADMAP.md).
   log, retention guard and verified SQLite snapshots with in-UI/CLI restore
   drills (`/admin/backup`).
 
-See the [German user manual (Bedienung & Features)](docs/bedienung.md) and the
-[detailed English feature reference](docs/features.md) for the full list.
+See the [English user manual (Usage & Features)](docs/user-guide.md), the
+[German user manual (Bedienung & Features)](docs/bedienung.md) and the
+[detailed feature reference](docs/features.md) for the full list.
 
 ## Long-term direction
 

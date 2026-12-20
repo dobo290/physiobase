@@ -52,12 +52,15 @@ SQLite file, patient data stays on your own server.
 
 ## Pages
 
+- [Usage & Features (User Manual EN)](Usage-and-Features) – complete day-to-day
+  reference guide: interface, keyboard shortcuts, roles & per-patient access,
+  patient records, assessments & body chart, prescriptions & billing, calendar,
+  handouts, summaries, knowledge base, account & administration (generated from
+  \`docs/user-guide.md\`).
 - [Bedienung & Features (Handbuch DE)](Bedienung-und-Features) – vollständiges
-  Nachschlagewerk für den Praxisalltag: Oberfläche, Tastaturkürzel, Rollen &
-  Zugriffsrechte, Patientenakte, Befund & Körperschema, Verordnungen &
-  Abrechnung, Kalender, Handouts, Zusammenfassungen, Wissensdatenbank, Konto &
-  Verwaltung (generiert aus \`docs/bedienung.md\`).
-- [Features (English overview)](Features) – concise English overview of all
+  deutsches Nachschlagewerk für den Praxisalltag (generiert aus
+  \`docs/bedienung.md\`).
+- [Features (Concise overview EN)](Features) – compact English overview of all
   implemented features (generated from \`docs/features.md\`).
 - [Roadmap](Roadmap) – what is planned and what is done. The source of truth is
   \`ROADMAP.md\` in the repository; this page is generated from it by
@@ -92,7 +95,13 @@ EOF
 	sed -n '/^## Release process$/,$p' ROADMAP.md
 } >"$work/pages/Versioning.md"
 
-# Bedienung & Features (DE) + Feature-Übersicht (EN)
+# Bedienung & Features (DE) + Usage & Features (EN) + Feature-Übersicht (EN)
+{
+	echo "<!-- Generated from docs/user-guide.md by scripts/wiki-sync.sh – do not edit here. -->"
+	echo
+	cat docs/user-guide.md
+} >"$work/pages/Usage-and-Features.md"
+
 {
 	echo "<!-- Generated from docs/bedienung.md by scripts/wiki-sync.sh – do not edit here. -->"
 	echo
