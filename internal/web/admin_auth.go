@@ -45,25 +45,27 @@ func (s *Server) adminAuthTOTP(w http.ResponseWriter, r *http.Request) {
 	}
 	select {
 	case s.loginSem <- struct{}{}:
-		defer func() { <-s.loginSem }()
 	case <-time.After(loginWait):
 		redirect(w, r, "/admin/auth?fehler=%s", urlPathEscape("Zu viele Versuche, bitte kurz warten."))
 		return
 	}
 	secret, enabled, err := s.st.TOTPState(r.Context(), me.ID)
 	if err != nil || !enabled {
+		<-s.loginSem
 		http.NotFound(w, r)
 		return
 	}
 	valid := false
 	if recovery := formText(r, "recovery"); recovery != "" {
 		valid, err = s.st.UseRecoveryCode(r.Context(), me.ID, store.RecoveryCodeHash(recovery))
+		<-s.loginSem
 		if err != nil {
 			s.fail(w, r, err)
 			return
 		}
 	} else {
 		valid = otp.Verify(secret, formText(r, "code"), time.Now())
+		<-s.loginSem
 	}
 	if !valid {
 		s.pause(time.Second)

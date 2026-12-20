@@ -60,6 +60,10 @@ func (s *Server) uploadDocs(w http.ResponseWriter, r *http.Request) {
 		}
 		name := fmt.Sprintf("%d-%s%s", pid, randomHex(10), ext)
 		if err := saveUpload(s.cfg.DocsDir, fh.Open, name); err != nil {
+			if errors.Is(err, errInvalidFileContent) {
+				http.Error(w, "Dateiinhalt passt nicht zur Dateiendung: "+fh.Filename, http.StatusBadRequest)
+				return
+			}
 			s.fail(w, r, err)
 			return
 		}

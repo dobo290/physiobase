@@ -41,7 +41,7 @@
       {{if .Notifications}}
       <ul class="notify-list">{{range .Notifications}}
         <li{{if not .Read}} class="unread"{{end}}>
-          <a href="{{if .URL}}{{.URL}}{{else}}/hinweise{{end}}" data-notice="{{.ID}}"{{if and .URL (not (hasPrefix .URL "/"))}} target="_blank" rel="noopener noreferrer"{{end}}>
+          <a href="{{if .URL}}{{.URL}}{{else}}/hinweise{{end}}" data-notice="{{.ID}}"{{if and .URL (or (not (hasPrefix .URL "/")) (hasPrefix .URL "//"))}} target="_blank" rel="noopener noreferrer"{{end}}>
             <strong>{{.Title}}</strong>
             <small>{{with .Source}}{{.}} · {{end}}{{if .Published}}{{date .Published}}{{else}}{{date .Created}}{{end}}</small>
           </a>

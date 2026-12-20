@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"forge.gpl-nas.de/physiobase/internal/befund"
+	"forge.gpl-nas.de/physiobase/internal/feed"
 	"forge.gpl-nas.de/physiobase/internal/form"
 	"forge.gpl-nas.de/physiobase/internal/store"
 )
@@ -342,13 +343,18 @@ func (s *Server) formFromURL(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Die Adresse wird aus dem freigegebenen Host und dem Pfad neu gebaut: der
-	// Host stammt aus der Konfiguration, nicht aus der Anfrage.
+	// Host stammt aus der Konfiguration, nicht aus der Anfrage. Auch Redirects
+	// bleiben strikt auf freigegebene HTTPS-Hosts und öffentliche IPs begrenzt.
 	base := &url.URL{Scheme: "https", Host: host, Path: strings.TrimRight(parsed.Path, "/")}
+	client := s.formHTTPClient()
 	fetch := func(name string, limit int64) ([]byte, error) {
 		u := *base
 		u.Path += "/" + name
-		client := &http.Client{Timeout: 15 * time.Second}
-		resp, err := client.Get(u.String())
+		req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, u.String(), nil)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := client.Do(req)
 		if err != nil {
 			return nil, err
 		}
@@ -394,6 +400,27 @@ func (s *Server) formSourceHost(name string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// formHTTPClient lädt Formular-Dateien ausschließlich über HTTPS von erlaubten
+// Hosts mit öffentlichen IP-Adressen – auch über Weiterleitungen hinweg.
+func (s *Server) formHTTPClient() *http.Client {
+	return feed.SafeHTTPClient(15*time.Second, func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 5 {
+			return fmt.Errorf("zu viele Weiterleitungen")
+		}
+		if req.URL.Scheme != "https" || req.URL.User != nil {
+			return fmt.Errorf("weiterleitung auf unsicheres Ziel blockiert")
+		}
+		if port := req.URL.Port(); port != "" && port != "443" {
+			return fmt.Errorf("weiterleitung auf unzulässigen Port blockiert")
+		}
+		if _, ok := s.formSourceHost(req.URL.Hostname()); !ok {
+			return fmt.Errorf("weiterleitung auf nicht freigegebenen Host blockiert")
+		}
+		_, err := feed.CheckURL(req.Context(), req.URL.String())
+		return err
+	})
 }
 
 func readUploaded(r *http.Request, field string, limit int64) ([]byte, error) {

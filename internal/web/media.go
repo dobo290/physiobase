@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +13,47 @@ import (
 
 	"forge.gpl-nas.de/physiobase/internal/store"
 )
+
+var errInvalidFileContent = errors.New("dateiinhalt passt nicht zur dateiendung")
+
+// checkMagicBytes prüft die ersten Bytes (Dateisignatur) gegen die erlaubte
+// Dateiendung, damit getarnte Dateien (z. B. HTML/Skript als .pdf oder .jpg)
+// bereits beim Upload abgewiesen werden.
+func checkMagicBytes(ext string, h []byte) bool {
+	if len(h) == 0 {
+		return false
+	}
+	switch ext {
+	case ".pdf":
+		trimmed := bytes.TrimLeft(h, " \t\r\n\xef\xbb\xbf")
+		return bytes.HasPrefix(trimmed, []byte("%PDF-"))
+	case ".jpg", ".jpeg":
+		return len(h) >= 3 && h[0] == 0xFF && h[1] == 0xD8 && h[2] == 0xFF
+	case ".png":
+		return bytes.HasPrefix(h, []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'})
+	case ".gif":
+		return bytes.HasPrefix(h, []byte("GIF87a")) || bytes.HasPrefix(h, []byte("GIF89a"))
+	case ".webp":
+		return len(h) >= 12 && string(h[0:4]) == "RIFF" && string(h[8:12]) == "WEBP"
+	case ".tif", ".tiff":
+		return bytes.HasPrefix(h, []byte{'I', 'I', 0x2A, 0x00}) ||
+			bytes.HasPrefix(h, []byte{'M', 'M', 0x00, 0x2A}) ||
+			bytes.HasPrefix(h, []byte{'I', 'I', 0x2B, 0x00}) ||
+			bytes.HasPrefix(h, []byte{'M', 'M', 0x00, 0x2B})
+	case ".heic", ".heif", ".mp4", ".m4v":
+		return len(h) >= 12 && string(h[4:8]) == "ftyp"
+	case ".mov":
+		if len(h) < 8 {
+			return false
+		}
+		box := string(h[4:8])
+		return box == "ftyp" || box == "moov" || box == "mdat" || box == "wide" || box == "free" || box == "skip"
+	case ".webm":
+		return bytes.HasPrefix(h, []byte{0x1A, 0x45, 0xDF, 0xA3})
+	default:
+		return false
+	}
+}
 
 const maxUpload = 1 << 30 // 1 GB pro Upload (Videos)
 
@@ -59,6 +101,10 @@ func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 		}
 		name := fmt.Sprintf("%d-%s%s", id, randomHex(8), extOf(fh.Filename))
 		if err := saveUpload(s.cfg.MediaDir, fh.Open, name); err != nil {
+			if errors.Is(err, errInvalidFileContent) {
+				http.Error(w, "Dateiinhalt passt nicht zur Dateiendung: "+fh.Filename, http.StatusBadRequest)
+				return
+			}
 			s.fail(w, r, err)
 			return
 		}
@@ -75,19 +121,34 @@ func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 	redirect(w, r, "/eintrag/%d#medien", id)
 }
 
-// saveUpload schreibt erst in eine Temp-Datei und benennt dann um, damit nie
-// halbe Dateien unter dem endgültigen Namen liegen.
+// saveUpload prüft die Dateisignatur (Magic Bytes), schreibt erst in eine
+// Temp-Datei und benennt dann um, damit nie halbe oder getarnte Dateien unter
+// dem endgültigen Namen liegen.
 func saveUpload(dir string, open func() (multipart.File, error), name string) error {
 	src, err := open()
 	if err != nil {
 		return err
 	}
 	defer func() { _ = src.Close() }()
+	head := make([]byte, 512)
+	n, err := io.ReadFull(src, head)
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
+		return err
+	}
+	head = head[:n]
+	if !checkMagicBytes(extOf(name), head) {
+		return errInvalidFileContent
+	}
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return err
 	}
 	tmp, err := os.CreateTemp(dir, ".upload-*")
 	if err != nil {
+		return err
+	}
+	if _, err := tmp.Write(head); err != nil {
+		_ = tmp.Close()
+		os.Remove(tmp.Name())
 		return err
 	}
 	if _, err := io.Copy(tmp, src); err != nil {

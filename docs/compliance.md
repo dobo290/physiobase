@@ -1,6 +1,6 @@
 # Data protection and medical requirements – current state and open points
 
-**As of:** 20.12.2026 · Version 0.31.1
+**As of:** 20.12.2026 · Version 0.31.2
 
 This document collects which data protection and medical requirements apply to a
 physiotherapy practice, **what PhysioBase covers technically**, and **what is still

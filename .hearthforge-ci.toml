@@ -92,7 +92,7 @@ name = "image-scan"
 warn_on_fail = true
 run_sh = """
 set -euo pipefail
-TRIVY_VERSION=0.76.2
+TRIVY_VERSION=0.77.0
 curl -sSfL -o /tmp/trivy.tar.gz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
 tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
 /tmp/trivy image --quiet --no-progress --cache-dir /tmp/trivy-cache \

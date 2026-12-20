@@ -18,7 +18,7 @@ func validNoticeURL(raw string) bool {
 		return true
 	}
 	if strings.HasPrefix(raw, "/") {
-		return !strings.HasPrefix(raw, "//")
+		return !strings.HasPrefix(raw, "//") && !strings.HasPrefix(raw, "/\\")
 	}
 	u, err := url.Parse(raw)
 	return err == nil && u.Scheme == "https" && u.Host != ""
@@ -241,15 +241,16 @@ func (s *Server) adminFeedRefresh(w http.ResponseWriter, r *http.Request) {
 		if exists {
 			continue
 		}
+		link := feed.SanitizeItemURL(it.Link)
 		title := it.Title
 		if title == "" {
-			title = it.Link
+			title = link
 		}
 		if title == "" {
 			continue
 		}
 		if _, err := s.st.CreateNotification(r.Context(), store.Notification{
-			Kind: "feed", Title: title, Body: it.Summary, URL: it.Link, Source: f.Name,
+			Kind: "feed", Title: title, Body: it.Summary, URL: link, Source: f.Name,
 			ExternalID: ext, FeedID: f.ID, Published: it.Published,
 		}); err != nil {
 			s.fail(w, r, err)

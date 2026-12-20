@@ -33,11 +33,23 @@
   until enrollment and cannot disable their last active factor. Set
   `PHYSIOBASE_ADMIN_STRONG_AUTH=1` to additionally require a fresh 15-minute
   TOTP/passkey step-up confirmation for Admin accounts.
-- Logins are rate limited: at most two bcrypt checks run at once, and each
-  failed attempt waits a second.
+- Logins are rate limited: at most four bcrypt checks run at once (the
+  concurrency slot is released before the 1-second failure delay so automated
+  failed attempts cannot lock out legitimate logins). Open WebAuthn passkey
+  ceremonies are capped separately for unauthenticated logins and authenticated
+  accounts.
+- Outbound HTTP requests (RSS/Atom notification feeds and assessment form URL
+  imports) use a custom SSRF-safe dialer and redirect validator that resolves
+  DNS directly, rejects loopback/private/link-local/CGNAT/multicast/reserved
+  IPs (preventing DNS rebinding and redirect bypasses) and enforces HTTPS. Feed
+  item links are restricted to `http(s)` URLs.
 - Strict Content Security Policy: no inline scripts or styles, and
   `script-src 'self'`.
-- Cross-site POSTs are rejected through Go's `http.CrossOriginProtection`.
+- Cross-site POSTs are rejected through Go's `http.CrossOriginProtection` in both
+  the main application and the public practice website (`internal/site`).
+  The public site evaluates `X-Forwarded-For` only from trusted local/private
+  reverse proxies (right-to-left), caps its in-memory contact rate limiter, and
+  validates `Host` headers when `PHYSIOBASE_SITE_URL` is unset.
 - Supply chain: Dependabot alerts and security updates, CodeQL code scanning and
   secret scanning run on GitHub; every release pipeline also scans the container
   image with Trivy (HIGH/CRITICAL reported). Security reports go through the
@@ -50,7 +62,9 @@
   `-race -shuffle=on`, publishes a coverage report as an artifact and treats
   `govulncheck` as blocking. Base images are pinned by digest and the binary is
   reproducible, so the same sources give the same binary.
-- Uploaded files are only served if they belong to an entry in the database.
+- Uploaded files are verified against magic-byte file signatures matching their
+  allowed extensions (and SVG logos are checked with an XML element/attribute
+  allowlist), and are only served if they belong to an entry in the database.
 - Email goes only to the single address stored for the patient, only with
   recorded consent, and addresses are validated against header injection.
   Sending health information by email needs the patient's explicit consent

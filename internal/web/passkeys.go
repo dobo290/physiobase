@@ -77,18 +77,43 @@ func (s *Server) loadWAUser(ctx context.Context, u store.User) (waUser, error) {
 	return w, nil
 }
 
-func (s *Server) putCeremony(w http.ResponseWriter, c ceremony) {
+// Obergrenzen für offene Passkey-Zeremonien: verhindert Speicher-Erschöpfung
+// durch unauthentifizierte /passkey/login/start-Fluten, ohne angemeldete
+// Benutzer*innen bei Registrierung oder Admin-Step-up zu blockieren.
+const (
+	maxPublicCeremonies = 512
+	maxAuthCeremonies   = 128
+)
+
+func (s *Server) putCeremony(w http.ResponseWriter, c ceremony) bool {
+	now := s.currentTime()
 	id := randomHex(24)
-	c.expires = time.Now().Add(5 * time.Minute)
+	c.expires = now.Add(5 * time.Minute)
 	s.pk.mu.Lock()
-	for k, v := range s.pk.open { // Aufräumen
-		if time.Now().After(v.expires) {
+	publicCount, authCount := 0, 0
+	for k, v := range s.pk.open { // abgelaufene Zeremonien aufräumen
+		if now.After(v.expires) {
 			delete(s.pk.open, k)
+			continue
 		}
+		if v.userID == 0 {
+			publicCount++
+		} else {
+			authCount++
+		}
+	}
+	if c.userID == 0 && publicCount >= maxPublicCeremonies {
+		s.pk.mu.Unlock()
+		return false
+	}
+	if c.userID > 0 && authCount >= maxAuthCeremonies {
+		s.pk.mu.Unlock()
+		return false
 	}
 	s.pk.open[id] = c
 	s.pk.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{Name: ceremonyCookie, Value: id, Path: "/", MaxAge: 300, HttpOnly: true, Secure: s.cfg.IsHTTPS(), SameSite: http.SameSiteStrictMode}) //nolint:gosec // G124: Secure wie Sitzungscookie
+	return true
 }
 
 func (s *Server) takeCeremony(r *http.Request) (ceremony, bool) {
@@ -96,11 +121,12 @@ func (s *Server) takeCeremony(r *http.Request) (ceremony, bool) {
 	if err != nil {
 		return ceremony{}, false
 	}
+	now := s.currentTime()
 	s.pk.mu.Lock()
 	defer s.pk.mu.Unlock()
 	c, ok := s.pk.open[ck.Value]
 	delete(s.pk.open, ck.Value) // jede Zeremonie nur einmal
-	if !ok || time.Now().After(c.expires) {
+	if !ok || now.After(c.expires) {
 		return ceremony{}, false
 	}
 	return c, true
@@ -161,7 +187,10 @@ func (s *Server) passkeyRegisterBegin(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = "Passkey " + time.Now().Format("02.01.2006")
 	}
-	s.putCeremony(w, ceremony{data: *data, userID: u.ID, token: th, name: name})
+	if !s.putCeremony(w, ceremony{data: *data, userID: u.ID, token: th, name: name}) {
+		jsonErr(w, http.StatusTooManyRequests, "Zu viele offene Anmeldevorgänge – bitte gleich nochmal versuchen.")
+		return
+	}
 	jsonOut(w, http.StatusOK, opts)
 }
 
@@ -236,7 +265,10 @@ func (s *Server) adminAuthPasskeyStart(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, http.StatusInternalServerError, "Bestätigung konnte nicht vorbereitet werden.")
 		return
 	}
-	s.putCeremony(w, ceremony{data: *data, userID: me.ID})
+	if !s.putCeremony(w, ceremony{data: *data, userID: me.ID}) {
+		jsonErr(w, http.StatusTooManyRequests, "Zu viele offene Bestätigungen – bitte gleich nochmal versuchen.")
+		return
+	}
 	jsonOut(w, http.StatusOK, opts)
 }
 
@@ -290,7 +322,10 @@ func (s *Server) passkeyLoginBegin(w http.ResponseWriter, _ *http.Request) {
 		jsonErr(w, http.StatusInternalServerError, "Anmeldung konnte nicht vorbereitet werden.")
 		return
 	}
-	s.putCeremony(w, ceremony{data: *data})
+	if !s.putCeremony(w, ceremony{data: *data}) {
+		jsonErr(w, http.StatusTooManyRequests, "Zu viele offene Anmeldevorgänge – bitte gleich nochmal versuchen.")
+		return
+	}
 	jsonOut(w, http.StatusOK, opts)
 }
 

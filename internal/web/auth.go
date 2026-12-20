@@ -28,7 +28,7 @@ const (
 	adminAuthCookie     = "physiobase_admin_auth"
 	adminAuthTTL        = 15 * time.Minute
 	sessionTTL          = 30 * 24 * time.Hour
-	maxConcurrentLogins = 2               // bcrypt ist absichtlich langsam
+	maxConcurrentLogins = 4               // bcrypt ist absichtlich langsam
 	loginWait           = 3 * time.Second // so lange wird auf einen Slot gewartet
 	maxLoginBody        = 4 << 10
 )
@@ -330,9 +330,10 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Erst einen Slot holen, dann hashen – begrenzt die CPU-Last bei vielen Versuchen.
+	// Wichtig: Slot direkt nach bcrypt wieder freigeben (vor s.pause), damit wenige
+	// Fehlversuche nicht alle Slots für legitime Anmeldungen blockieren.
 	select {
 	case s.loginSem <- struct{}{}:
-		defer func() { <-s.loginSem }()
 	case <-time.After(loginWait):
 		s.render(w, r, "login", http.StatusTooManyRequests, map[string]any{"Error": "Zu viele Anmeldeversuche, bitte gleich nochmal."})
 		return
@@ -343,6 +344,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		hash = []byte(u.PasswordHash)
 	}
 	passOK := bcrypt.CompareHashAndPassword(hash, []byte(r.PostFormValue("password"))) == nil
+	<-s.loginSem
 	if err != nil || !u.Active || u.PasswordHash == "" || !passOK {
 		s.log.Warn("fehlgeschlagene anmeldung", "remote", r.RemoteAddr)
 		s.pause(time.Second)

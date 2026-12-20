@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"sync"
@@ -110,17 +111,53 @@ func redirectInternal(w http.ResponseWriter, r *http.Request, target string) {
 	http.Redirect(w, r, target, http.StatusSeeOther) //nolint:gosec // G710: target is checked by safeBackPath or fixed internal paths.
 }
 
+func remoteIPAddr(remoteAddr string) (netip.Addr, string) {
+	host, _, err := net.SplitHostPort(remoteAddr)
+	if err != nil || host == "" {
+		host = remoteAddr
+	}
+	host = strings.Trim(host, "[]")
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
+		return netip.Addr{}, host
+	}
+	return addr.Unmap(), addr.Unmap().String()
+}
+
+func isTrustedProxy(addr netip.Addr) bool {
+	return addr.IsValid() && (addr.IsLoopback() || addr.IsPrivate())
+}
+
+// clientIP bestimmt die Aufrufer-IP. X-Forwarded-For wird nur ausgewertet, wenn
+// die TCP-Verbindung von einem lokalen/privaten Reverse Proxy stammt, und dann
+// von rechts nach links (der Proxy hängt den echten Peer rechts an – links
+// gefälschte Werte eines Angreifers werden ignoriert).
 func clientIP(r *http.Request) string {
-	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
-		if ip := strings.TrimSpace(strings.Split(fwd, ",")[0]); ip != "" {
-			return ip
+	remote, fallback := remoteIPAddr(r.RemoteAddr)
+	if isTrustedProxy(remote) {
+		if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
+			parts := strings.Split(fwd, ",")
+			var lastValid string
+			for i := len(parts) - 1; i >= 0; i-- {
+				cand := strings.TrimSpace(parts[i])
+				addr, err := netip.ParseAddr(cand)
+				if err != nil {
+					continue
+				}
+				addr = addr.Unmap()
+				if lastValid == "" {
+					lastValid = addr.String()
+				}
+				if !isTrustedProxy(addr) {
+					return addr.String()
+				}
+			}
+			if lastValid != "" {
+				return lastValid
+			}
 		}
 	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err == nil && host != "" {
-		return host
-	}
-	return r.RemoteAddr
+	return fallback
 }
 
 // visitorHash rotates every day: no identifier survives to the next day.
@@ -163,6 +200,8 @@ func referrerDomain(r *http.Request) string {
 	return strings.TrimPrefix(host, "www.")
 }
 
+const maxContactLimiterEntries = 4096
+
 type contactLimiter struct {
 	mu    sync.Mutex
 	times map[string][]time.Time
@@ -176,6 +215,24 @@ func (c *contactLimiter) allow(ip string, now time.Time) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	cutoff := now.Add(-15 * time.Minute)
+	if len(c.times) >= maxContactLimiterEntries {
+		for k, ts := range c.times {
+			var live []time.Time
+			for _, t := range ts {
+				if t.After(cutoff) {
+					live = append(live, t)
+				}
+			}
+			if len(live) == 0 {
+				delete(c.times, k)
+			} else {
+				c.times[k] = live
+			}
+		}
+		if _, exists := c.times[ip]; !exists && len(c.times) >= maxContactLimiterEntries {
+			return false
+		}
+	}
 	var kept []time.Time
 	for _, t := range c.times[ip] {
 		if t.After(cutoff) {
@@ -235,9 +292,50 @@ func handleContact(w http.ResponseWriter, r *http.Request, reader Reader, opts O
 	redirectInternal(w, r, "/kontakt?gesendet=1#kontaktformular")
 }
 
+// validHostHeader prüft, ob ein Host-Header nur aus einem gültigen Hostnamen
+// (oder einer IP-Adresse) mit optionalem Port besteht (Schutz vor Host-Header-Injection).
+func validHostHeader(h string) bool {
+	if h == "" || len(h) > 255 || strings.ContainsAny(h, " \t\r\n/@\\?#<>\"'") {
+		return false
+	}
+	host := h
+	if strings.Contains(h, ":") {
+		var port string
+		var err error
+		if host, port, err = net.SplitHostPort(h); err != nil {
+			// Reines IPv6 ohne Port ist im Host-Header ungültig (muss in [] stehen).
+			return false
+		}
+		if port == "" {
+			return false
+		}
+		for _, r := range port {
+			if r < '0' || r > '9' {
+				return false
+			}
+		}
+	}
+	if host == "" {
+		return false
+	}
+	if _, err := netip.ParseAddr(host); err == nil {
+		return true
+	}
+	for _, r := range host {
+		isAlphaNum := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')
+		if !isAlphaNum && r != '.' && r != '-' {
+			return false
+		}
+	}
+	return !strings.HasPrefix(host, ".") && !strings.HasPrefix(host, "-")
+}
+
 func baseURL(r *http.Request, configured string) string {
 	if configured != "" {
 		return strings.TrimRight(configured, "/")
+	}
+	if !validHostHeader(r.Host) {
+		return ""
 	}
 	scheme := "http"
 	if r.TLS != nil {

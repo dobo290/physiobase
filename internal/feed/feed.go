@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"strings"
@@ -72,7 +73,7 @@ func parseRSS(data []byte) ([]Item, error) {
 			published, _ = parseTime(it.Date)
 		}
 		out = append(out, Item{
-			Title: clean(it.Title), Link: strings.TrimSpace(it.Link),
+			Title: clean(it.Title), Link: SanitizeItemURL(it.Link),
 			Summary: clean(it.Description), GUID: strings.TrimSpace(it.GUID), Published: published,
 		})
 	}
@@ -113,7 +114,7 @@ func parseAtom(data []byte) ([]Item, error) {
 			summary = e.Content
 		}
 		out = append(out, Item{
-			Title: clean(e.Title), Link: link, Summary: clean(summary),
+			Title: clean(e.Title), Link: SanitizeItemURL(link), Summary: clean(summary),
 			GUID: strings.TrimSpace(e.ID), Published: published,
 		})
 	}
@@ -149,6 +150,58 @@ func parseTime(s string) (time.Time, error) {
 	return time.Time{}, errors.New("unbekanntes Datum")
 }
 
+// blockedPrefixes enthält zusätzlich zu den Go-Standardprüfungen (Loopback,
+// Private, Link-Local, Multicast, Unspecified) weitere nicht-öffentliche Netze
+// (u. a. CGNAT RFC 6598, Benchmark, Dokumentation, reservierte Bereiche).
+var blockedPrefixes = []netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"),
+	netip.MustParsePrefix("100.64.0.0/10"),
+	netip.MustParsePrefix("192.0.0.0/24"),
+	netip.MustParsePrefix("192.0.2.0/24"),
+	netip.MustParsePrefix("198.18.0.0/15"),
+	netip.MustParsePrefix("198.51.100.0/24"),
+	netip.MustParsePrefix("203.0.113.0/24"),
+	netip.MustParsePrefix("240.0.0.0/4"),
+	netip.MustParsePrefix("100::/64"),
+	netip.MustParsePrefix("2001:db8::/32"),
+}
+
+// IsPublicIP prüft, ob eine IP-Adresse eindeutig im öffentlichen Internet liegt.
+// IPv4-gemappte IPv6-Adressen (::ffff:127.0.0.1) werden vorher entpackt.
+func IsPublicIP(ip net.IP) bool {
+	addr, ok := netip.AddrFromSlice(ip)
+	if !ok {
+		return false
+	}
+	addr = addr.Unmap()
+	if !addr.IsValid() || !addr.IsGlobalUnicast() || addr.IsPrivate() {
+		return false
+	}
+	for _, p := range blockedPrefixes {
+		if p.Contains(addr) {
+			return false
+		}
+	}
+	return true
+}
+
+// SanitizeItemURL lässt für Links aus externen Feeds ausschließlich
+// http(s)-Adressen ohne Zugangsdaten zu; alles andere wird verworfen.
+func SanitizeItemURL(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || strings.ContainsAny(raw, "\r\n") {
+		return ""
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	if (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" || u.User != nil {
+		return ""
+	}
+	return u.String()
+}
+
 // CheckURL erlaubt nur öffentliche https-Adressen (kein SSRF auf interne Netze).
 func CheckURL(ctx context.Context, raw string) (*url.URL, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
@@ -165,12 +218,83 @@ func CheckURL(ctx context.Context, raw string) (*url.URL, error) {
 	if err != nil {
 		return nil, fmt.Errorf("host nicht auflösbar: %w", err)
 	}
+	if len(ips) == 0 {
+		return nil, errors.New("host nicht auflösbar")
+	}
 	for _, a := range ips {
-		if a.IP.IsLoopback() || a.IP.IsPrivate() || a.IP.IsLinkLocalUnicast() || a.IP.IsUnspecified() {
+		if !IsPublicIP(a.IP) {
 			return nil, errors.New("adresse zeigt auf ein internes Netz")
 		}
 	}
 	return u, nil
+}
+
+// SafeDialContext löst den Ziel-Host selbst auf, prüft alle IP-Adressen gegen
+// IsPublicIP und wählt direkt die geprüfte IP-Adresse an (verhindert DNS-Rebinding).
+func SafeDialContext(dialer *net.Dialer) func(ctx context.Context, network, addr string) (net.Conn, error) {
+	if dialer == nil {
+		dialer = &net.Dialer{Timeout: 10 * time.Second}
+	}
+	return func(ctx context.Context, network, addr string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, err
+		}
+		if ip := net.ParseIP(host); ip != nil {
+			if !IsPublicIP(ip) {
+				return nil, errors.New("verbindung in internes Netz blockiert")
+			}
+			return dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
+		}
+		ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+		if err != nil {
+			return nil, err
+		}
+		if len(ips) == 0 {
+			return nil, errors.New("host nicht auflösbar")
+		}
+		for _, a := range ips {
+			if !IsPublicIP(a.IP) {
+				return nil, errors.New("verbindung in internes Netz blockiert")
+			}
+		}
+		var lastErr error
+		for _, a := range ips {
+			conn, dialErr := dialer.DialContext(ctx, network, net.JoinHostPort(a.IP.String(), port))
+			if dialErr == nil {
+				return conn, nil
+			}
+			lastErr = dialErr
+		}
+		return nil, lastErr
+	}
+}
+
+// SafeHTTPClient liefert einen HTTP-Client mit SSRF-sicherem Dialer, deaktiviertem
+// Umgebungs-Proxy und verpflichtender Redirect-Prüfung.
+func SafeHTTPClient(timeout time.Duration, checkRedirect func(req *http.Request, via []*http.Request) error) *http.Client {
+	if checkRedirect == nil {
+		checkRedirect = func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return errors.New("zu viele Weiterleitungen")
+			}
+			_, err := CheckURL(req.Context(), req.URL.String())
+			return err
+		}
+	}
+	tr := &http.Transport{
+		Proxy:                 nil,
+		DialContext:           SafeDialContext(&net.Dialer{Timeout: 10 * time.Second}),
+		TLSHandshakeTimeout:   10 * time.Second,
+		ResponseHeaderTimeout: timeout,
+		DisableKeepAlives:     true,
+		ForceAttemptHTTP2:     true,
+	}
+	return &http.Client{
+		Timeout:       timeout,
+		Transport:     tr,
+		CheckRedirect: checkRedirect,
+	}
 }
 
 // Fetch lädt eine Quelle und liefert ihre Meldungen (neueste zuerst begrenzt).
@@ -179,7 +303,7 @@ func Fetch(ctx context.Context, raw string) ([]Item, error) {
 	if err != nil {
 		return nil, err
 	}
-	client := &http.Client{Timeout: 20 * time.Second}
+	client := SafeHTTPClient(20*time.Second, nil)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
 		return nil, err
@@ -253,15 +377,16 @@ func Refresh(ctx context.Context, st *store.Store, log interface {
 			if exists {
 				continue
 			}
+			link := SanitizeItemURL(it.Link)
 			title := it.Title
 			if title == "" {
-				title = it.Link
+				title = link
 			}
 			if title == "" {
 				continue
 			}
 			_, err = st.CreateNotification(ctx, store.Notification{
-				Kind: "feed", Title: title, Body: it.Summary, URL: it.Link,
+				Kind: "feed", Title: title, Body: it.Summary, URL: link,
 				Source: f.Name, ExternalID: ext, FeedID: f.ID, Published: it.Published,
 			})
 			if err != nil {

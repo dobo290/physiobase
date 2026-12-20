@@ -3,7 +3,10 @@ package web
 import (
 	"bytes"
 	"context"
+	"encoding/xml"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -233,8 +236,41 @@ func (s *Server) rawLogo() string {
 	return s.logo
 }
 
-// SVGs können Skripte enthalten – solche Dateien werden abgelehnt.
-var svgDanger = regexp.MustCompile(`(?i)<\s*script|<\s*foreignobject|\son[a-z]+\s*=|javascript:|<\s*iframe|<\s*embed|<\s*object|href\s*=\s*["']\s*(https?:|data:text)`)
+// Erlaubte SVG-Elemente für statische Praxis-Logos (Allowlist statt Regex-Blacklist).
+// Blockiert u. a. <script>, <foreignObject>, <iframe>, <embed>, <object>,
+// <animate>, <animateTransform>, <set>, <a> und <image>.
+var allowedSVGElements = map[string]bool{
+	"svg": true, "g": true, "defs": true, "title": true, "desc": true,
+	"symbol": true, "use": true, "path": true, "circle": true, "ellipse": true,
+	"rect": true, "line": true, "polyline": true, "polygon": true,
+	"text": true, "tspan": true, "lineargradient": true, "radialgradient": true,
+	"stop": true, "clippath": true, "mask": true, "pattern": true,
+	"filter": true, "fegaussianblur": true, "feoffset": true, "feblend": true,
+	"fecolormatrix": true, "fecomposite": true, "feflood": true, "femerge": true,
+	"femergenode": true, "fedropshadow": true, "style": true,
+}
+
+// svgExternalCSS erkennt CSS-Ausdrücke mit externen Ressourcen oder Skript-Konstrukten.
+// Interne Fragment-Referenzen wie url(#grad1) bleiben erlaubt.
+var (
+	svgCSSComment = regexp.MustCompile(`(?s)/\*.*?\*/`)
+	svgCSSURL     = regexp.MustCompile(`(?i)\burl\s*\(\s*([^)]*)\)`)
+	svgCSSDanger  = regexp.MustCompile(`(?i)@import|expression\s*\(|javascript\s*:|vbscript\s*:|behavior\s*:|-moz-binding`)
+)
+
+func safeSVGStyle(s string) bool {
+	cleaned := svgCSSComment.ReplaceAllString(s, "")
+	if svgCSSDanger.MatchString(cleaned) {
+		return false
+	}
+	for _, m := range svgCSSURL.FindAllStringSubmatch(cleaned, -1) {
+		target := strings.TrimSpace(strings.Trim(strings.TrimSpace(m[1]), `"'`))
+		if !strings.HasPrefix(target, "#") {
+			return false
+		}
+	}
+	return true
+}
 
 // svgStart findet das öffnende <svg>-Tag (Attribute stehen in Gruppe 1).
 var svgStart = regexp.MustCompile(`(?i)<\s*svg\b([^>]*)>`)
@@ -271,11 +307,78 @@ func normalizeSVG(b []byte) []byte {
 }
 
 func checkSVG(b []byte) error {
-	if !bytes.Contains(bytes.ToLower(b[:min(len(b), 4096)]), []byte("<svg")) {
-		return fmt.Errorf("keine SVG-Datei")
+	dec := xml.NewDecoder(bytes.NewReader(b))
+	dec.Strict = true
+	seenRoot := false
+	inStyle := false
+	for {
+		tok, err := dec.Token()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return fmt.Errorf("die SVG-Datei ist kein gültiges XML")
+		}
+		switch t := tok.(type) {
+		case xml.Directive:
+			// Keine DOCTYPE-/ENTITY-Direktiven zulassen.
+			return fmt.Errorf("die SVG-Datei enthält unzulässige XML-Direktiven")
+		case xml.ProcInst:
+			if !strings.EqualFold(t.Target, "xml") {
+				return fmt.Errorf("die SVG-Datei enthält unzulässige Verarbeitungsanweisungen")
+			}
+		case xml.StartElement:
+			name := strings.ToLower(t.Name.Local)
+			if !seenRoot {
+				if name != "svg" {
+					return fmt.Errorf("keine SVG-Datei")
+				}
+				seenRoot = true
+			}
+			if !allowedSVGElements[name] {
+				return fmt.Errorf("die SVG-Datei enthält unzulässige Elemente (%s) und wird aus Sicherheitsgründen nicht übernommen", t.Name.Local)
+			}
+			if name == "style" {
+				inStyle = true
+			}
+			for _, a := range t.Attr {
+				attrName := strings.ToLower(a.Name.Local)
+				val := strings.TrimSpace(a.Value)
+				lowVal := strings.ToLower(val)
+				if strings.HasPrefix(attrName, "on") {
+					return fmt.Errorf("die SVG-Datei enthält Skript-Handler und wird aus Sicherheitsgründen nicht übernommen")
+				}
+				if attrName == "href" || strings.HasSuffix(attrName, ":href") {
+					if val != "" && !strings.HasPrefix(val, "#") {
+						return fmt.Errorf("die SVG-Datei enthält externe Verweise und wird aus Sicherheitsgründen nicht übernommen")
+					}
+					continue
+				}
+				if attrName == "style" {
+					if !safeSVGStyle(val) {
+						return fmt.Errorf("die SVG-Datei enthält unzulässige CSS-Regeln und wird aus Sicherheitsgründen nicht übernommen")
+					}
+					continue
+				}
+				if strings.Contains(lowVal, "javascript:") || strings.Contains(lowVal, "vbscript:") || strings.Contains(lowVal, "data:text") {
+					return fmt.Errorf("die SVG-Datei enthält Skripte oder externe Verweise und wird aus Sicherheitsgründen nicht übernommen")
+				}
+				if strings.Contains(lowVal, "url(") && !safeSVGStyle(val) {
+					return fmt.Errorf("die SVG-Datei enthält externe Verweise und wird aus Sicherheitsgründen nicht übernommen")
+				}
+			}
+		case xml.EndElement:
+			if strings.EqualFold(t.Name.Local, "style") {
+				inStyle = false
+			}
+		case xml.CharData:
+			if inStyle && !safeSVGStyle(string(t)) {
+				return fmt.Errorf("die SVG-Datei enthält unzulässige CSS-Regeln und wird aus Sicherheitsgründen nicht übernommen")
+			}
+		}
 	}
-	if svgDanger.Match(b) {
-		return fmt.Errorf("die SVG-Datei enthält Skripte oder externe Verweise und wird aus Sicherheitsgründen nicht übernommen")
+	if !seenRoot {
+		return fmt.Errorf("keine SVG-Datei")
 	}
 	return nil
 }

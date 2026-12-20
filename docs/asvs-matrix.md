@@ -1,6 +1,6 @@
 # OWASP ASVS assessment matrix
 
-**Assessment date:** 20.12.2026 · **Application version:** 0.31.1
+**Assessment date:** 20.12.2026 · **Application version:** 0.31.2
 
 **Catalogue:** OWASP ASVS 5.0.0, vendored in [`asvs/ASVS-5.0.0-en.csv`](asvs/ASVS-5.0.0-en.csv) (`sha256:98c8fe911b9edb40…`)
 
@@ -27,21 +27,21 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 
 | Status | Count | Share |
 |---|---:|---:|
-| Verified | 28 | 11 % |
-| Implemented | 87 | 33 % |
+| Verified | 31 | 12 % |
+| Implemented | 85 | 33 % |
 | Partial | 43 | 17 % |
 | Not met | 8 | 3 % |
 | Not tested | 20 | 8 % |
-| Not applicable | 74 | 28 % |
+| Not applicable | 73 | 28 % |
 | **Total** | **260** | |
 
 | Chapter | Verified | Implemented | Partial | Not met | Not tested | N/A |
 |---|---:|---:|---:|---:|---:|---:|
-| V1 Encoding and Sanitization | 2 | 14 | 1 | 0 | 2 | 8 |
+| V1 Encoding and Sanitization | 4 | 13 | 1 | 0 | 2 | 7 |
 | V2 Validation and Business Logic | 1 | 6 | 4 | 1 | 1 | 0 |
 | V3 Web Frontend Security | 11 | 4 | 0 | 1 | 1 | 3 |
 | V4 API and Web Service | 1 | 1 | 0 | 0 | 2 | 6 |
-| V5 File Handling | 0 | 6 | 1 | 1 | 0 | 1 |
+| V5 File Handling | 1 | 5 | 1 | 1 | 0 | 1 |
 | V6 Authentication | 2 | 12 | 12 | 1 | 1 | 7 |
 | V7 Session Management | 1 | 8 | 6 | 0 | 0 | 3 |
 | V8 Authorization | 4 | 3 | 0 | 0 | 0 | 1 |
@@ -75,9 +75,9 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | V1.3.1 | 1 | all untrusted HTML input from WYSIWYG editors or similar is sanitized using a well-known and secure HTML sanitization library or framework feature. | **Not applicable** | no WYSIWYG editor; the only rich text is markdown, covered by V1.3.5 |
 | V1.3.2 | 1 | the application avoids the use of eval() or other dynamic code execution features such as Spring Expression Language (SpEL). Where there is no alte… | **Implemented** | no `eval`, no `new Function` in `web/static/*.js` |
 | V1.3.3 | 2 | data being passed to a potentially dangerous context is sanitized beforehand to enforce safety measures, such as only allowing characters which are… | **Not tested** | — |
-| V1.3.4 | 2 | user-supplied Scalable Vector Graphics (SVG) scriptable content is validated or sanitized to contain only tags and attributes (such as draw graphic… | **Implemented** | uploaded SVG is inspected by `checkSVG` and rejected on scripts (`internal/web/settings.go`) |
+| V1.3.4 | 2 | user-supplied Scalable Vector Graphics (SVG) scriptable content is validated or sanitized to contain only tags and attributes (such as draw graphic… | **Verified** | uploaded SVG logos are validated with an XML element/attribute allowlist (`checkSVG` in `internal/web/texts.go`) and served with a strict CSP; verified by `TestCheckSVGAllowlist` |
 | V1.3.5 | 2 | the application sanitizes or disables user-supplied scriptable or expression template language content, such as Markdown, CSS or XSL stylesheets, B… | **Implemented** | markdown via goldmark **without** `WithUnsafe`, raw HTML is dropped (`internal/web/server.go`) |
-| V1.3.6 | 2 | the application protects against Server-side Request Forgery (SSRF) attacks, by validating untrusted data against an allowlist of protocols, domain… | **Not applicable** | the application makes no outbound HTTP requests |
+| V1.3.6 | 2 | the application protects against Server-side Request Forgery (SSRF) attacks, by validating untrusted data against an allowlist of protocols, domain… | **Verified** | RSS/Atom feeds and assessment form URL imports use `SafeDialContext` (DNS-rebinding-safe public-IP check incl. CGNAT/IPv4-mapped IPv6) and `CheckRedirect` (`internal/feed/feed.go`, `internal/web/forms.go`); verified by `TestIsPublicIP`, `TestSafeDialContextBlocksInternal`, `TestSafeHTTPClientBlocksUnsafeRedirect`, `TestFormHTTPClientBlocksDisallowedRedirect` |
 | V1.3.7 | 2 | the application protects against template injection attacks by not allowing templates to be built based on untrusted input. Where there is no alter… | **Implemented** | html/template with a fixed template set, users cannot supply templates |
 | V1.3.8 | 2 | the application appropriately sanitizes untrusted input before use in Java Naming and Directory Interface (JNDI) queries and that JNDI is configure… | **Implemented** | `logValue` strips control characters and truncates before logging (`internal/web/logsafe.go`, tests in `logsafe_test.go`) |
 | V1.3.9 | 2 | the application sanitizes content before it is sent to memcache to prevent injection attacks. | **Verified** | mail headers are built by the application; `ValidAddress` rejects CRLF, comma, semicolon and angle brackets, covered by `TestValidAddress` (`internal/mailer/mailer_test.go`) |
@@ -153,7 +153,7 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 |---|---|---|---|---|
 | V5.1.1 | 2 | the documentation defines the permitted file types, expected file extensions, and maximum size (including unpacked size) for each upload feature. A… | **Partial** | allowed extensions are documented in code and briefly in `docs/features.md`, not as a policy |
 | V5.2.1 | 1 | the application will only accept files of a size which it can process without causing a loss of performance or a denial of service attack. | **Implemented** | extension allowlist `.pdf .jpg .jpeg .png .webp .gif .heic .heif .tif .tiff` (`internal/web/docs.go`) |
-| V5.2.2 | 1 | when the application accepts a file, either on its own or within an archive such as a zip file, it checks if the file extension matches an expected… | **Implemented** | `http.MaxBytesReader` plus `ParseMultipartForm` limits on every upload path |
+| V5.2.2 | 1 | when the application accepts a file, either on its own or within an archive such as a zip file, it checks if the file extension matches an expected… | **Verified** | `saveUpload` and `uploadLogo` verify magic-byte file signatures against the allowed extension (`checkMagicBytes`, `internal/web/media.go`); verified by `TestUploadMagicBytesValidation` |
 | V5.2.3 | 2 | the application checks compressed files (e.g., zip, gz, docx, odt) against maximum allowed uncompressed size and against maximum number of files be… | **Not applicable** | no archive upload |
 | V5.3.1 | 1 | files uploaded or generated by untrusted input and stored in a public folder, are not executed as server-side program code when accessed directly w… | **Implemented** | uploaded files are stored under a generated random name and served with a fixed `Content-Type` |
 | V5.3.2 | 1 | when the application creates file paths for file operations, instead of user-submitted filenames, it uses internally generated or trusted data, or … | **Implemented** | `filepath.Base` check and rejection of dot-files before serving (`internal/web/docs.go`) |

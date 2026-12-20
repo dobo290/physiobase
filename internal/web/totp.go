@@ -99,7 +99,6 @@ func (s *Server) loginTwoFactor(w http.ResponseWriter, r *http.Request) {
 	}
 	select {
 	case s.loginSem <- struct{}{}:
-		defer func() { <-s.loginSem }()
 	case <-time.After(loginWait):
 		s.render(w, r, "login_2fa", http.StatusTooManyRequests,
 			map[string]any{"Username": u.Username, "Error": "Zu viele Anmeldeversuche, bitte gleich nochmal."})
@@ -107,6 +106,7 @@ func (s *Server) loginTwoFactor(w http.ResponseWriter, r *http.Request) {
 	}
 	secret, enabled, err := s.st.TOTPState(r.Context(), u.ID)
 	if err != nil || !enabled {
+		<-s.loginSem
 		s.clearTwoFactor(w)
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
@@ -114,6 +114,7 @@ func (s *Server) loginTwoFactor(w http.ResponseWriter, r *http.Request) {
 
 	if recovery := formText(r, "recovery"); recovery != "" {
 		ok, err := s.st.UseRecoveryCode(r.Context(), u.ID, store.RecoveryCodeHash(recovery))
+		<-s.loginSem
 		if err != nil {
 			s.fail(w, r, err)
 			return
@@ -129,7 +130,9 @@ func (s *Server) loginTwoFactor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !otp.Verify(secret, formText(r, "code"), time.Now()) {
+	valid := otp.Verify(secret, formText(r, "code"), time.Now())
+	<-s.loginSem
+	if !valid {
 		s.pause(time.Second)
 		s.render(w, r, "login_2fa", http.StatusUnauthorized,
 			map[string]any{"Username": u.Username, "Error": "Der Code stimmt nicht oder ist abgelaufen."})

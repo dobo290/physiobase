@@ -1,6 +1,6 @@
 # Bedienung & Features – Handbuch für den Praxisalltag
 
-**Stand:** 20.12.2026 · **Version:** 0.31.1 · *English: [Usage & Features](user-guide.md) / [Wiki (EN)](Usage-and-Features)*
+**Stand:** 20.12.2026 · **Version:** 0.31.2 · *English: [Usage & Features](user-guide.md) / [Wiki (EN)](Usage-and-Features)*
 
 Dieses Handbuch erklärt die tägliche Bedienung von **PhysioBase** – nach Arbeitsbereichen geordnet, zum schnellen Nachschlagen für Therapeut\*innen, Empfang/Assistenz, Redaktion und Admins.
 

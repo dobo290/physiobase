@@ -139,7 +139,11 @@ func Handler(reader Reader, opts Options) http.Handler {
 	})
 	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		_, _ = w.Write([]byte("User-agent: *\nAllow: /\nSitemap: " + baseURL(r, opts.SiteURL) + "/sitemap.xml\n")) //nolint:gosec // G705: plain text, escaped configured URL or request host
+		out := "User-agent: *\nAllow: /\n"
+		if base := baseURL(r, opts.SiteURL); base != "" {
+			out += "Sitemap: " + base + "/sitemap.xml\n"
+		}
+		_, _ = w.Write([]byte(out)) //nolint:gosec // G705: plain text, validated configured URL or sanitized host
 	})
 	mux.HandleFunc("GET /sitemap.xml", func(w http.ResponseWriter, r *http.Request) {
 		writeSitemap(w, r, reader, opts)
@@ -167,7 +171,8 @@ func Handler(reader Reader, opts Options) http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		http.NotFound(w, r)
 	})
-	return mux
+	// Cross-Origin-Schutz (Fetch-Metadata / Origin) auch für öffentliche POST-Formulare.
+	return http.NewCrossOriginProtection().Handler(mux)
 }
 
 func renderSection(w http.ResponseWriter, r *http.Request, reader Reader, opts Options, section Section) {

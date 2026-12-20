@@ -1,5 +1,5 @@
 # Basis-Images per Digest gepinnt (reproduzierbar, unveraenderlich).
-FROM mirror.gcr.io/library/golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS build
+FROM mirror.gcr.io/library/golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS build
 WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download
@@ -14,7 +14,7 @@ RUN go vet ./... \
 
 # Laufzeit: Alpine + statisches Binary. Templates/CSS und die Zeitzonendaten
 # stecken im Binary (time/tzdata), deshalb kein apk und kein Netzwerk im Build.
-FROM mirror.gcr.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM mirror.gcr.io/library/alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 COPY --from=build /physiobase /usr/local/bin/physiobase
 ENV PHYSIOBASE_DATA_DIR=/data PHYSIOBASE_PORT=8080 TZ=Europe/Berlin
 VOLUME ["/data"]

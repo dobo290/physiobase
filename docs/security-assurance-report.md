@@ -1,6 +1,6 @@
 # Security assurance report
 
-**Version:** 0.31.1 · **Date:** 20.12.2026 · **Commit:** `10898c8` (see the release tag `v0.31.1`)
+**Version:** 0.31.2 · **Date:** 20.12.2026 (see the release tag `v0.31.2`)
 
 This report summarises the security posture of PhysioBase as of the stated version.
 It is derived from the per-requirement assessment in
@@ -22,12 +22,12 @@ less than one that names the 8 requirements which are not met.
 
 | Status | Count | Share of 260 |
 |---|---:|---:|
-| Verified | 28 | 11 % |
-| Implemented | 87 | 33 % |
+| Verified | 31 | 12 % |
+| Implemented | 85 | 33 % |
 | Partial | 43 | 17 % |
 | Not met | 8 | 3 % |
 | Not tested | 20 | 8 % |
-| Not applicable | 74 | 28 % |
+| Not applicable | 73 | 28 % |
 
 Scope: all 253 ASVS level 1 and 2 requirements plus 7 selected level 3
 requirements relevant to health data.
@@ -49,9 +49,15 @@ no claim either way.
   server version banner. Confirmed by an **authenticated OWASP ZAP baseline scan**
   of the running `0.31.1` test instance (`tests/run-zap.sh auth`: 223 URLs spidered,
   61 PASS, 0 FAIL, 0 High, 0 genuine findings; session verified active after scan).
-- **Injection resistance** – `html/template` for all output, markdown rendered
-  without raw HTML, parameterised SQL throughout, no `eval`, no shell execution,
-  log-injection sanitization (`logsafe.Value`), 0 open GitHub CodeQL alerts.
+- **Injection, SSRF & upload hardening** – `html/template` for all output,
+  markdown rendered without raw HTML, parameterised SQL throughout, no `eval`,
+  no shell execution, log-injection sanitization (`logsafe.Value`), 0 open GitHub
+  CodeQL alerts; SSRF-safe dialer and redirect validation on RSS/Atom feeds and
+  form URL imports (`SafeDialContext`, `SafeHTTPClient`, `formHTTPClient`),
+  XML allowlist validation for SVG logos (`TestCheckSVGAllowlist`), magic-byte
+  validation on file uploads (`TestUploadMagicBytesValidation`), and
+  `http.CrossOriginProtection` + trusted-proxy `X-Forwarded-For` + bounded
+  contact rate limiter on the public practice website (`internal/site`).
 - **Authentication** – bcrypt cost 12, minimum password length 10, local
   context-specific weak-password blocklist (`TestPasswordBlocklist`),
   constant-time behaviour on unknown users, passkeys, TOTP with hashed single-use
