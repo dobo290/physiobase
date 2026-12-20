@@ -52,6 +52,13 @@ SQLite file, patient data stays on your own server.
 
 ## Pages
 
+- [Bedienung & Features (Handbuch DE)](Bedienung-und-Features) – vollständiges
+  Nachschlagewerk für den Praxisalltag: Oberfläche, Tastaturkürzel, Rollen &
+  Zugriffsrechte, Patientenakte, Befund & Körperschema, Verordnungen &
+  Abrechnung, Kalender, Handouts, Zusammenfassungen, Wissensdatenbank, Konto &
+  Verwaltung (generiert aus \`docs/bedienung.md\`).
+- [Features (English overview)](Features) – concise English overview of all
+  implemented features (generated from \`docs/features.md\`).
 - [Roadmap](Roadmap) – what is planned and what is done. The source of truth is
   \`ROADMAP.md\` in the repository; this page is generated from it by
   \`scripts/wiki-sync.sh\`.
@@ -84,6 +91,19 @@ EOF
 	sed -n '/^## Versioning$/,/^## Release process$/p' ROADMAP.md | sed '$d'
 	sed -n '/^## Release process$/,$p' ROADMAP.md
 } >"$work/pages/Versioning.md"
+
+# Bedienung & Features (DE) + Feature-Übersicht (EN)
+{
+	echo "<!-- Generated from docs/bedienung.md by scripts/wiki-sync.sh – do not edit here. -->"
+	echo
+	cat docs/bedienung.md
+} >"$work/pages/Bedienung-und-Features.md"
+
+{
+	echo "<!-- Generated from docs/features.md by scripts/wiki-sync.sh – do not edit here. -->"
+	echo
+	cat docs/features.md
+} >"$work/pages/Features.md"
 
 # Compliance-Roadmap und Hosting-Empfehlung: unveraendert aus dem Repository
 {

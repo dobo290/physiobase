@@ -129,14 +129,18 @@ versioned schema storage; see the [roadmap](ROADMAP.md).
   certificate matrix (MT, MLD/KPE, KG-Gerät, separate Bobath/Vojta
   adults/children and PNF) and payer-based licence checks during booking.
 - **User accounts, roles & operations** — `admin`, therapist (`user`),
-  `reception` and `editor` roles, passkeys, optional TOTP, opt-in admin strong
-  auth, optional sliding idle timeout (`PHYSIOBASE_IDLE_TIMEOUT`), password
-  blocklist, `private, no-store` cache guard, notification centre with RSS/Atom
-  feeds, optional isolated public practice website with live notice/opening-hours
-  quick-push, audit log, retention guard and daily + on-demand verified SQLite
-  snapshots (`/admin/backup`).
+  `reception` and `editor` roles, opt-in per-patient access rights and locum
+  mode (`PHYSIOBASE_PATIENT_ACCESS=assigned`), field-level separation,
+  optimistic locking (HTTP `409`), passkeys, TOTP, opt-in mandatory MFA
+  (`PHYSIOBASE_REQUIRE_MFA=1`), admin strong auth, sliding idle timeout
+  (`PHYSIOBASE_IDLE_TIMEOUT`), password blocklist, `private, no-store` cache
+  guard, notification centre with RSS/Atom feeds, optional isolated public
+  practice website with live notice/opening-hours quick-push, append-only audit
+  log, retention guard and verified SQLite snapshots with in-UI/CLI restore
+  drills (`/admin/backup`).
 
-See the [detailed feature reference](docs/features.md) for the full list.
+See the [German user manual (Bedienung & Features)](docs/bedienung.md) and the
+[detailed English feature reference](docs/features.md) for the full list.
 
 ## Long-term direction
 

@@ -23,8 +23,8 @@
   prescriptions, imaging, progress photos) with title, category and date.
   Several files per upload; phones and tablets can take the photo directly.
   Files are served to logged-in users, are not publicly cached, are protected by
-  the ten-year retention guard, and are deleted together with the patient once
-  retention allows. Per-patient access control remains open; see [compliance](compliance.md).
+  the ten-year retention guard and opt-in per-patient access control, and are
+  deleted together with the patient once retention allows. See [compliance](compliance.md).
 - **Assessment forms (Befundbögen)**: the form is data, not code. The built-in
   physiotherapy form is ICF-oriented and covers red/yellow flag screening, NRS and
   pain mechanism, a body chart with symbol stamps, ROM/strength/girth tables,
@@ -70,26 +70,34 @@
   as a conflict. **Calendar notes** hold reminders that belong to no patient
   and block nothing (“order the prescription”), optionally bound to a therapist.
 - **Users, roles and security**: four roles – `admin`, therapist (`user`),
-  `reception` and `editor` (Redaktion / Praxis-Organisation). Sign in with a
-  password (minimum 10 characters with common-password blocklist) or a passkey
-  (fingerprint, face or device PIN, no username needed). `reception` works with
-  appointments, blocked times, notes and patient master data; `editor` maintains
-  the knowledge base, accesses the full patient directory under `/admin/patienten`
-  for master data/archiving (without clinical export), and pushes live website
+  `reception` and `editor` (Redaktion / Praxis-Organisation), plus opt-in
+  **per-patient access rights and locum mode** (`PHYSIOBASE_PATIENT_ACCESS=assigned`
+  or `/admin/einstellungen`, direct/time-limited patient assignments on
+  `/patient/{id}#zugriff`, team-wide substitutions on `/admin/benutzer#vertretungen`)
+  and server-side **field-level separation** hiding and protecting clinical notes
+  and counts from `reception` and `editor`. Sign in with a password (minimum 10
+  characters with common-password blocklist) or a passkey (fingerprint, face or
+  device PIN, no username needed). `reception` works with appointments, blocked
+  times, notes and patient master data; `editor` maintains the knowledge base,
+  accesses the full patient directory under `/admin/patienten` for master
+  data/archiving (without clinical export), and pushes live website
   announcements (such as practice holidays or changed opening hours) under
   `/admin/website/aktuelles`, while clinical records, billing, calendar and the
   rest of `/admin` answer 404. New users get a one-time setup link (24 hours)
   and create their own passkey or password on their own device. Deactivating a
   user, changing a password or logging out ends that user's sessions on every
-  device. The last active admin cannot be removed. Optionally each user adds a
+  device. The last active admin cannot be removed. Each user can add a
   **second factor**: time-based one-time codes (TOTP, RFC 6238) from any
   authenticator app – set up with a QR code in the account page, with eight
   single-use recovery codes and an admin reset when a device is lost. Set
-  `PHYSIOBASE_ADMIN_STRONG_AUTH=1` to require Admin accounts to confirm with
-  TOTP/recovery code or passkey before using the application, and
-  `PHYSIOBASE_IDLE_TIMEOUT` (e.g. `30m`) for a sliding idle session timeout.
-  Authenticated HTML and JSON responses always carry `Cache-Control: private,
-  no-store`.
+  `PHYSIOBASE_REQUIRE_MFA=1` to require TOTP or a passkey for **all** user
+  accounts (enrollment gate on `/konto`), `PHYSIOBASE_ADMIN_STRONG_AUTH=1` to
+  require Admin accounts to confirm with TOTP/recovery code or passkey before
+  using the application, and `PHYSIOBASE_IDLE_TIMEOUT` (e.g. `30m`) for a
+  sliding idle session timeout. Authenticated HTML and JSON responses always
+  carry `Cache-Control: private, no-store`, and **optimistic locking** (`version`
+  counters + HTTP `409 Conflict`) prevents silent lost updates on patients,
+  assessments, prescriptions and summaries.
 - **Administration under `/admin`** (full access for admins; `editor` sees only
   the cards for the patient directory and website live notices; all other users
   get 404): all patients (including archive & admin-only ZIP export), audit log,
@@ -121,11 +129,15 @@
   text. Uploaded SVGs are rejected if they contain scripts.
 - **Import**: JSON exports of the previous standalone assessment page
   (`Befund_*.json`) and of PhysioBase itself.
-- **Backups**: consistent SQLite snapshots (`VACUUM INTO`) at start and every
-  24 hours, with a configurable number of kept copies. Under `/admin/backup`,
-  admins can list snapshots, trigger an on-demand backup verified with
-  `PRAGMA integrity_check` and download snapshots (audit-logged, `private,
-  no-store`; disabled in demo mode).
+- **Backups & restore drills**: consistent SQLite snapshots (`VACUUM INTO`) at
+  start and every 24 hours, with a configurable number of kept copies. Under
+  `/admin/backup`, admins can list snapshots, trigger an on-demand backup
+  verified with `PRAGMA integrity_check`, run an isolated per-snapshot **restore
+  drill ("Restore testen")** with `PRAGMA foreign_key_check`, schema/row counts
+  and SHA-256, and download snapshots (audit-logged, `private, no-store`;
+  disabled in demo mode). CLI subcommands `physiobase restore-check` and
+  `physiobase restore` plus `tests/run-restore-drill.sh` support operational
+  drills and offline recovery.
 - **Dashboard KPIs & Recall list (`/recall`)**: the home dashboard shows a compact
   KPI strip (appointments today, open prescriptions, open billing total, due
   recalls). `/recall` lists due follow-up assessments (configurable day threshold),
@@ -171,7 +183,10 @@
 - **Browser end-to-end tests** (`tests/e2e`, Playwright): login and navigation,
   the JavaScript test search inside an assessment, and Ctrl+S saving. Run against
   a throw-away instance, never against live: `tests/run-e2e.sh`.
-- **Security scan** (`tests/run-zap.sh`): OWASP ZAP baseline against the local test
-  instance. Passive only, reports land in `/tmp/zap-reports`.
+- **Security scans & restore drills** (`tests/run-zap.sh`, `tests/run-restore-drill.sh`):
+  OWASP ZAP unauthenticated (`baseline`) and authenticated (`auth`) scans plus
+  operational backup/restore drills against the local test instance. Permanent
+  HTML/JSON and SHA-256-checksummed `*.meta.json` evidence reports land in
+  `$REPORT_DIR` (`~/physiobase-security-reports/{zap,restore}`).
 
 ![Assessment with body chart](preview-befund.png)
