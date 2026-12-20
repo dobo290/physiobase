@@ -1,6 +1,6 @@
 # Hosting PhysioBase – recommendations
 
-**As of:** 18.12.2026 · Version 0.30.1
+**As of:** 20.12.2026 · Version 0.31.1
 
 PhysioBase is a single Go binary with one SQLite database. It runs on one machine
 and is reached over the network. This document describes what that machine needs,

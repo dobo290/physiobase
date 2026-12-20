@@ -11,17 +11,28 @@
 - Four roles (`admin`, therapist `user`, `reception`, `editor`) are enforced
   server-side via route guards returning `404` on forbidden paths; verified by
   `roles_test.go` and `routes_matrix_test.go`.
+- Per-patient access rights and locum mode (ASVS V8.2.2, § 203 StGB): switchable
+  in `/admin/einstellungen` or pinned via `PHYSIOBASE_PATIENT_ACCESS=assigned`.
+  When enabled, therapists only access assigned patients or patients covered by
+  an active time-limited locum assignment (`/patient/{id}#zugriff`) or team
+  substitution (`/admin/benutzer#vertretungen`). Denied access returns `404` and
+  writes a `denied` entry to the append-only `audit_log`.
+- Field-level separation (ASVS V8.2.3): `reception` and `editor` roles never
+  receive clinical notes, clinical sections or clinical counts on `/patient/{id}`
+  or `/api/patienten` and cannot overwrite clinical notes via POST.
+- Optimistic locking (ASVS V2.3.4): `version` counters on `patients`, `befunde`,
+  `prescriptions` and `summaries` prevent silent lost updates; stale saves
+  return HTTP `409 Conflict`.
 - Passkeys use WebAuthn via go-webauthn with discoverable credentials. Setup
   links are random, stored only as a hash, valid 24 hours and usable once.
-- The optional second factor is TOTP (HMAC-SHA1, 6 digits, 30 s, ±30 s tolerance)
-  with the secret stored per user and recovery codes stored only as SHA-256
-  hashes, each usable once. Turning it off asks for the password again; admins
-  can reset it for a user who lost their device. A passkey counts as the second
-  factor on its own, so passkey sign-in skips the code. Set
-  `PHYSIOBASE_ADMIN_STRONG_AUTH=1` to require recent TOTP or passkey
-  confirmation for an Admin account before application access; `/konto` remains
-  available to set up a factor. The signed, HttpOnly step-up cookie expires after
-  15 minutes.
+- The second factor is TOTP (HMAC-SHA1, 6 digits, 30 s, ±30 s tolerance) with
+  recovery codes stored only as SHA-256 hashes, each usable once. A passkey
+  counts as the second factor on its own. Set `PHYSIOBASE_REQUIRE_MFA=1`
+  (recommended for production, ASVS V6.3.3) to require TOTP or a passkey for
+  **all** user accounts; accounts without a factor are restricted to `/konto`
+  until enrollment and cannot disable their last active factor. Set
+  `PHYSIOBASE_ADMIN_STRONG_AUTH=1` to additionally require a fresh 15-minute
+  TOTP/passkey step-up confirmation for Admin accounts.
 - Logins are rate limited: at most two bcrypt checks run at once, and each
   failed attempt waits a second.
 - Strict Content Security Policy: no inline scripts or styles, and
@@ -74,13 +85,29 @@ similar tools) only recognise the synchroniser-token pattern. The finding is a
 false positive here; adding tokens on top would duplicate an existing protection
 without adding security.
 
-## Running the security scan
+## Running the security scan and restore drill
 
 ```sh
 # Throw-away instance, see tests/instance/
 cd tests/instance && cp .env.example .env && podman-compose up -d
-cd ../.. && tests/run-zap.sh                   # passive baseline
+cd ../..
+tests/run-zap.sh               # passive unauthenticated baseline
+tests/run-zap.sh auth          # passive authenticated baseline (P1)
+tests/run-restore-drill.sh     # operational backup & restore drill (P1)
 ```
 
 The test instance listens on loopback only. Never point an active scan at
-a production instance or at a public demo.
+a production instance or at a public demo. Both scripts refuse to target live
+(`:9914`) or demo (`:9916`) ports and store permanent SHA-256-checksummed
+`*.meta.json` evidence reports linked to the running instance's version, commit
+and schema version (`/api/version`, `physiobase version --json`).
+
+## Logging and evidence inventory (ASVS V16.1.1)
+
+| Layer | Sink / Location | Format | Events recorded | Sensitivity / retention |
+|---|---|---|---|---|
+| Reverse proxy (Caddy) | Host log (`/var/log/caddy/http-access.log`) | JSON (rotated) | HTTP method, host, path, status, latency, client IP | Operational; rotated by size/age |
+| Application operational log | `stderr` / systemd journal (`log/slog`) | `text` or `json` (`PHYSIOBASE_LOG_FORMAT`) | Startup/shutdown, auth success/failure, denied patient access, backup/restore, unexpected errors | Sanitized via `logsafe.Value` (no CR/LF/control chars); no passwords, secrets or clinical text |
+| Application audit log | SQLite `audit_log` table (`/admin/protokoll`) | Append-only rows (`UPDATE`/`DELETE` blocked by DB triggers) | Patient reads, assessment saves/revisions, prescription create/update/close, invoices, deletions & retention overrides, patient exports, access grants/revokes, denied patient access, backup create/download/restore-drill | Shares clinical record retention (§ 630f Abs. 3 BGB) |
+| Mail delivery log | SQLite `mail_log` table | Structured rows | Recipient address, subject, timestamp, delivery OK/error | Clinical correspondence trace; no message body stored |
+| Security & DR evidence | `$REPORT_DIR` (`~/physiobase-security-reports/{zap,restore}`) | HTML/JSON + `*.meta.json` with SHA-256 | Authenticated/unauthenticated ZAP scans, operational restore drills, version/commit/schema mapping | Permanent operator evidence (`0700` dir, `0600` metadata) |

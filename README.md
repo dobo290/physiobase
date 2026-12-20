@@ -32,11 +32,13 @@ own requirements. The current user interface is in German.
 
 > ⚠️ PhysioBase has not undergone extensive clinical field testing. Retention and
 > deletion protection are implemented **for the covered clinical records**;
-> revision-safe assessments, an audit log and a **patient data export with
-> documented limitations** exist as well. **Per-case access rights, optimistic
-> locking, a rehearsed restore procedure and GKV DTA billing are still open.**
-> **Evaluate with fictional patient data**; the current version is **not
-> recommended** as the sole authoritative clinical record for real patients.
+> revision-safe assessments, optimistic locking, opt-in per-patient access
+> rights with locum mode, mandatory MFA (`PHYSIOBASE_REQUIRE_MFA`), an
+> append-only audit log, a rehearsed backup/restore drill and a **patient data
+> export with documented limitations** exist as well. **Encryption at rest,
+> upload malware scanning, consent management and GKV DTA electronic billing are
+> still open.** **Evaluate with fictional patient data**; the current version is
+> **not recommended** as the sole authoritative clinical record for real patients.
 
 Consult [compliance](docs/compliance.md), [hosting](docs/hosting.md) and
 [clinical content and review status](#clinical-content-and-review-status) for the current limitations.

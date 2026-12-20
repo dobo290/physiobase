@@ -17,11 +17,37 @@ Do not copy `physiobase.db` while the server runs. In WAL mode, recent writes ca
 still be in `physiobase.db-wal`. Use the files in `backup/`; each one is a
 complete, consistent database created via `VACUUM INTO`.
 
-Admins can also manage snapshots in the UI under `/admin/backup`: list existing
-snapshots, trigger an on-demand `VACUUM INTO` snapshot verified with
-`PRAGMA integrity_check`, and download snapshots (`Cache-Control: private,
-no-store`, audit-logged; disabled in demo mode).
+Admins can manage snapshots in the UI under `/admin/backup`:
 
-Restore (currently via shell): stop the server, copy a backup to
-`physiobase.db`, delete `physiobase.db-wal` and `physiobase.db-shm`, start
-again.
+- list existing SQLite snapshots,
+- trigger an on-demand `VACUUM INTO` snapshot verified with `PRAGMA integrity_check`,
+- run an isolated **Restore-Drill ("Restore testen")** on any listed snapshot
+  (`POST /admin/backup/{file}/pruefen`), which copies the snapshot into a
+  temporary directory without touching the live database, runs
+  `PRAGMA integrity_check`, `PRAGMA foreign_key_check`, checks the schema
+  version, counts core tables, computes SHA-256 and logs the result in the
+  append-only `audit_log`,
+- download snapshots admin-only (`Cache-Control: private, no-store`,
+  audit-logged; disabled in demo mode).
+
+## CLI verification and offline restore
+
+To verify any backup file from the shell or automate regular restore drills:
+
+```sh
+physiobase restore-check /data/backup/physiobase-YYYY-MM-DD_HHMMSS.db [--json]
+tests/run-restore-drill.sh [/path/to/backup.db]
+```
+
+To perform an actual offline restore, stop the server first, verify the backup,
+and run `physiobase restore` (which re-verifies the snapshot, saves a
+`pre-restore-…db` safety copy of the existing database, removes stale `-wal`/`-shm`
+files and verifies the restored file):
+
+```sh
+# 1. Stop the PhysioBase container / service
+# 2. Verify and restore
+physiobase restore-check /data/backup/physiobase-YYYY-MM-DD_HHMMSS.db
+physiobase restore /data/backup/physiobase-YYYY-MM-DD_HHMMSS.db
+# 3. Start PhysioBase again and verify /healthz
+```

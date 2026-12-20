@@ -50,12 +50,17 @@ if [ -z "$BACKUP_SRC" ]; then
   COOKIE_JAR="$TMPDIR_WORK/cookies.txt"
   touch "$COOKIE_JAR"
   chmod 600 "$COOKIE_JAR"
-  curl -sf -m 10 -c "$COOKIE_JAR" -b "$COOKIE_JAR" \
-    -H "Origin: $BASE" \
+  curl -sf -m 10 -c "$COOKIE_JAR" \
+    -H "Origin: $BASE" -H "Sec-Fetch-Site: same-origin" \
     -d "username=$DRILL_USER" --data-urlencode "password=$DRILL_PASS" \
     -o /dev/null "$BASE/login"
+  SESSION_COOKIE=$(awk '$6 == "physiobase_session" {print $7}' "$COOKIE_JAR" | tail -1)
+  if [ -z "$SESSION_COOKIE" ]; then
+    echo "Anmeldung auf $BASE fehlgeschlagen." >&2
+    exit 1
+  fi
 
-  VER_JSON=$(curl -sf -m 5 -b "$COOKIE_JAR" "$BASE/api/version" 2>/dev/null || true)
+  VER_JSON=$(curl -sf -m 5 -H "Cookie: physiobase_session=$SESSION_COOKIE" "$BASE/api/version" 2>/dev/null || true)
   if [ -n "$VER_JSON" ]; then
     APP_VERSION=$(printf '%s' "$VER_JSON" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')
     APP_COMMIT=$(printf '%s' "$VER_JSON" | sed -n 's/.*"commit":"\([^"]*\)".*/\1/p')
@@ -63,7 +68,7 @@ if [ -z "$BACKUP_SRC" ]; then
   fi
 
   # Neues Backup über die Admin-UI auslösen und den erzeugten Dateinamen lesen.
-  LOC=$(curl -s -m 15 -b "$COOKIE_JAR" -H "Origin: $BASE" -X POST \
+  LOC=$(curl -s -m 15 -H "Cookie: physiobase_session=$SESSION_COOKIE" -H "Origin: $BASE" -H "Sec-Fetch-Site: same-origin" -X POST \
     -D - -o /dev/null "$BASE/admin/backup" | tr -d '\r' | sed -n 's/^[Ll]ocation: *//p' | head -1)
   BFILE=$(printf '%s' "$LOC" | sed -n 's/.*erstellt=\([^&]*\).*/\1/p')
   if [ -z "$BFILE" ]; then
@@ -71,7 +76,7 @@ if [ -z "$BACKUP_SRC" ]; then
     exit 1
   fi
   BACKUP_SRC="$TMPDIR_WORK/$BFILE"
-  curl -sf -m 15 -b "$COOKIE_JAR" -o "$BACKUP_SRC" "$BASE/admin/backup/$BFILE"
+  curl -sf -m 15 -H "Cookie: physiobase_session=$SESSION_COOKIE" -o "$BACKUP_SRC" "$BASE/admin/backup/$BFILE"
   chmod 600 "$BACKUP_SRC"
 fi
 

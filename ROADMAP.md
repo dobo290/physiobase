@@ -1,6 +1,6 @@
 # Roadmap
 
-**Last updated:** 18.12.2026
+**Last updated:** 20.12.2026
 
 **Legend:** `[x]` done · `[ ]` planned · 🚧 currently in progress ·
 *(next)* = coming in the next releases · *(mid term)* · *(long term)*
@@ -19,19 +19,12 @@ Guiding principles for every decision:
 
 ## 🚧 In progress — Clinical Data Integrity & Compliance
 
-- [ ] **Differenzierte Benutzerrechte** *(P1)* – four roles exist since 0.30.0:
-      `admin`, therapist (`user`), `reception` and `editor` (Redaktion /
-      Praxis-Organisation), enforced server-side with a route guard. Still open:
-      a pure read-only role and access **per patient** (for example locum or
-      shared front desk). Least privilege by default, as today.
-- [ ] **Optimistic Locking** *(P1)* – prevent lost updates when two users edit
-      the same record concurrently (version counters on patients, assessments,
-      prescriptions and summaries; save on an outdated version is refused with a
-      clear reload/merge prompt instead of silently overwriting).
 - [ ] **Tarifaktualisierung und GKV-Abrechnung** *(P2)* – manual admin tariff
       updates, supplementary/private price lists, versioned copayment rules and
       the `/abrechnung` invoice overview are implemented; still open: optional
       scheduled update detection and full GKV electronic billing (DTA).
+- [ ] **SBOM & cryptographic inventory** *(P2)* – automated SBOM generation
+      (ASVS V15.1.2) and formal cryptographic inventory (V11.1.1, V11.1.2).
 - [ ] **Telematikinfrastruktur** *(parallel)* – early exploration of TI, KIM and
       electronic prescription requirements.
 
@@ -391,6 +384,37 @@ product and code-quality items.
 
 ## Done
 
+- [x] ~~**P1 Security & Operational Resilience Block** *(0.31.0–0.31.1, migration 32)* –
+      closes all remaining P1 items from `docs/security-assurance-report.md`:
+      - **Per-patient access rights & locum mode (ASVS V8.2.2, § 203 StGB):**
+        configurable in `/admin/einstellungen` or pinned via
+        `PHYSIOBASE_PATIENT_ACCESS=assigned`. Restricts therapist accounts (`user`)
+        to explicitly assigned patients (`/patient/{id}#zugriff`, direct or
+        time-limited) and active team-wide substitutions
+        (`/admin/benutzer#vertretungen`), with automatic assignment on patient
+        creation, child-resource IDOR guards (`404`) and append-only `denied`
+        audit-log entries (ASVS V16.3.2).
+      - **Field-level separation (ASVS V8.2.3):** `reception` and `editor` no
+        longer receive clinical notes, clinical sections or clinical counts on
+        `/patient/{id}` or `/api/patienten` and cannot overwrite `patient.notes`.
+      - **Optimistic locking (ASVS V2.3.4):** `version` counters on `patients`,
+        `befunde`, `prescriptions` and `summaries` refuse stale concurrent saves
+        with HTTP `409 Conflict` and a clear conflict banner.
+      - **Mandatory MFA (ASVS V6.3.3):** `PHYSIOBASE_REQUIRE_MFA=1` enforces
+        TOTP or passkey for all user accounts via a cryptographically bound
+        `mfa=1` session claim, an enrollment gate on `/konto`, and protection
+        against disabling the last active factor.
+      - **Practical backup & restore drill:** per-snapshot `"Restore testen"`
+        action in `/admin/backup` (isolated temp restore, `PRAGMA integrity_check`,
+        `PRAGMA foreign_key_check`, schema/row counts, SHA-256, audit-logged),
+        CLI `physiobase restore-check` / `physiobase restore` (automatic
+        pre-restore safety copy), and `tests/run-restore-drill.sh` (rehearsed on
+        a live DB backup copy and the test instance).
+      - **Authenticated ZAP scans & release evidence mapping (ASVS V15.1.1, V16.1.1):**
+        `tests/run-zap.sh auth` (223 authenticated URLs scanned on `0.31.1`, 61
+        PASS, 0 FAIL, 0 genuine findings), `GET /api/version`, `physiobase version
+        --json`, SHA-256 checksummed `*.meta.json` evidence reports, and a formal
+        logging & evidence inventory in `docs/security.md`.~~
 - [x] ~~**Therapists, treatment types and licences** *(0.30.0–0.30.1)* –
       `/admin/team` lists all team members with individual profile pages
       (structured base profession across physiotherapy, masseur & med.

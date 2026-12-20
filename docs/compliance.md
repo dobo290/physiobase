@@ -1,6 +1,6 @@
 # Data protection and medical requirements – current state and open points
 
-**As of:** 18.12.2026 · Version 0.30.1
+**As of:** 20.12.2026 · Version 0.31.1
 
 This document collects which data protection and medical requirements apply to a
 physiotherapy practice, **what PhysioBase covers technically**, and **what is still
@@ -43,14 +43,14 @@ and must be assessed separately (including an Art. 28 agreement where applicable
 
 | Area | Implementation in PhysioBase |
 |---|---|
-| **Access control** | sign-in with password (minimum 10 characters with common-password blocklist) or passkey, optional per-user TOTP, signed session cookies verified against the database, optional sliding idle session timeout (`PHYSIOBASE_IDLE_TIMEOUT`); `PHYSIOBASE_ADMIN_STRONG_AUTH=1` additionally requires recent TOTP/recovery-code or passkey confirmation for Admin accounts before application access (off by default; `/konto` remains available for setup) |
-| **Roles** | `admin`, `user` (therapist), `reception` (scheduling & patient master data) and `editor` (knowledge base, full patient directory for master data/archiving without clinical export, and website live notices/opening hours); admin routes and clinical content return 404 to roles that may not use them, rather than merely being hidden |
+| **Access control** | sign-in with password (minimum 10 characters with common-password blocklist) or passkey, TOTP with single-use recovery codes, signed session cookies verified against the database, optional sliding idle session timeout (`PHYSIOBASE_IDLE_TIMEOUT`); `PHYSIOBASE_REQUIRE_MFA=1` enforces TOTP or passkey for **all** user accounts (off by default, `/konto` remains reachable for enrollment); `PHYSIOBASE_ADMIN_STRONG_AUTH=1` additionally requires a 15-minute step-up confirmation for Admin accounts |
+| **Roles & per-patient access** | `admin`, `user` (therapist), `reception` (scheduling & patient master data) and `editor` (knowledge base, patient master-data directory and website live notices); field-level separation hides and protects clinical notes/counts from `reception`/`editor`; opt-in **per-patient access rights and locum mode** (`PHYSIOBASE_PATIENT_ACCESS=assigned` or `/admin/einstellungen`) restricts therapists to assigned patients and active time-limited substitutions, returning 404 and logging denied access to `audit_log` |
 | **Brute-force protection** | limited concurrent bcrypt checks, delay after a failed attempt |
 | **Transport & caching** | runs behind an HTTPS proxy (Caddy), `Secure` cookies and HSTS when the base URL is `https://`, strict content security policy without inline scripts, `Cache-Control: private, no-store` and `Pragma: no-cache` on authenticated HTML/JSON responses |
 | **Data location** | one SQLite file plus media/documents in the configured data directory; no vendor backend, telemetry or cloud API. With provider hosting, the host operator's access and contract are a separate practice responsibility |
 | **File access** | media and documents are only served to signed-in users and never cached publicly |
-| **Integrity** | foreign keys with cascades, versioned migrations, tests including migration and backup tests |
-| **Availability** | consistent SQLite snapshots (`VACUUM INTO`) at startup, every 24 hours and on demand via `/admin/backup` (verified with `PRAGMA integrity_check`, admin-only download, audit-logged), with configurable rotation; database in WAL mode. Off-site copies and rehearsed recovery remain operational gaps |
+| **Integrity** | foreign keys with cascades, versioned migrations (32), optimistic locking (`version` counters + HTTP 409 on `patients`, `befunde`, `prescriptions`, `summaries`), tests including migration and backup/restore tests |
+| **Availability** | consistent SQLite snapshots (`VACUUM INTO`) at startup, every 24 hours and on demand via `/admin/backup` (verified with `PRAGMA integrity_check`, in-UI isolated restore drill `"Restore testen"` with `PRAGMA foreign_key_check` & SHA-256, CLI `physiobase restore-check`/`restore`, admin-only download, audit-logged), with configurable rotation; database in WAL mode. Rehearsed on real backup copy via `tests/run-restore-drill.sh` |
 | **Demo** | separate instance without real data, reset on logout; visitor statistics only with consent |
 | **Build and supply chain** | Forge CI runs format, vet, lint, `govulncheck`, race/shuffle tests, fuzzing, reproducible build and Trivy image scan; GitHub runs CodeQL, Dependabot and secret scanning |
 | **Deletion** | explicit delete action with confirmation; the cascade also removes assessments, sessions and documents; otherwise archiving (`archived`) keeps the data |
@@ -69,16 +69,7 @@ the law sets a minimum retention, not an expiry date.
 - [ ] **Consent management** *(mid term)* – consents with purpose, date, scope and
       withdrawal (e-mail, photos, messengers, recordings). **Today:** only the
       e-mail consent flag in the patient record. Art. 6, 7, 9.
-- [ ] **Backup and restore in the UI** *(mid term; on-demand backup, integrity check and download delivered in 0.30.0, UI restore still open)* – `/admin/backup` lists existing SQLite snapshots, triggers an on-demand `VACUUM INTO` snapshot verified with `PRAGMA integrity_check`, and downloads snapshots admin-only (`private, no-store`, audit-logged). **Still open:** guided restore from the UI (currently via shell), off-site copies and rehearsed restore drills. Art. 32(1)(b), (c).
-      Availability has two parts: **on-site** (UPS, redundant PSU, RAID and consistent
-      application snapshots; currently daily plus on-demand via UI) and **off-site** (an encrypted copy that leaves the
-      building, with a documented restore). Both, plus the rehearsed restore, are tracked in
-      `docs/hosting.md` (section 10, "Scale, operations and recovery").
-- [ ] **Per-patient access rights** *(mid term)* – rights per patient or case and a
-      locum mode instead of global roles. **Today:** `admin`, therapist (`user`),
-      `reception` (scheduling & master data only) and `editor` (knowledge base,
-      patient master-data directory and website live notices), without per-patient scoping.
-      Art. 32, § 203 StGB.
+- [ ] **Backup and restore in the UI** *(mid term; on-demand backup, integrity check, download and in-UI restore drill delivered in 0.30.0–0.31.1; live in-UI overwrite restore & off-site sync remain open)* – `/admin/backup` lists existing SQLite snapshots, triggers an on-demand `VACUUM INTO` snapshot, runs an isolated restore drill (`PRAGMA integrity_check` + `PRAGMA foreign_key_check` + counts + SHA-256, audit-logged), and downloads snapshots admin-only (`private, no-store`). Offline restore is guided via `physiobase restore-check` / `physiobase restore` (automatic pre-restore safety copy) and rehearsed via `tests/run-restore-drill.sh`. **Still open:** off-site copies remain a host responsibility (tracked in `docs/hosting.md`). Art. 32(1)(b), (c).
 - [ ] **Opt-in encryption** *(long term)* – encrypted database and media
       (passphrase at start), encrypted backups, optional field-level encryption.
       **Today:** no encryption at rest, backups unencrypted. Art. 32(1)(a).
@@ -99,6 +90,8 @@ the law sets a minimum retention, not an expiry date.
 
 ### Already done
 
+- [x] ~~**Per-patient access rights, locum mode & field-level separation** *(delivered in 0.31.0)* – opt-in per-patient scoping (`PHYSIOBASE_PATIENT_ACCESS=assigned` or `/admin/einstellungen`), direct/time-limited patient assignments (`/patient/{id}#zugriff`), team-wide time-limited substitutions (`/admin/benutzer#vertretungen`), automatic assignment for newly created patients, IDOR protection across all patient-owned child resources with `404` + append-only `denied` audit log entry, and server-side field-level separation protecting clinical notes and counts from `reception` and `editor`. Art. 32, § 203 StGB.~~
+- [x] ~~**Optimistic locking & mandatory MFA** *(delivered in 0.31.0–0.31.1)* – version counters on `patients`, `befunde`, `prescriptions` and `summaries` prevent silent lost updates (HTTP `409 Conflict`); `PHYSIOBASE_REQUIRE_MFA=1` enforces TOTP or passkey for all accounts with an enrollment gate on `/konto`. Art. 32 GDPR, ASVS V2.3.4 & V6.3.3.~~
 - [x] ~~**Privacy notice and incident process** *(delivered in 0.30.0)* – German templates in the repository ready to be customised by the practice: patient privacy notice under Art. 13 GDPR ([docs/datenschutz-patienten.md](datenschutz-patienten.md)) and 72-hour data-breach response process and incident log template under Art. 33/34 GDPR ([docs/vorfall-prozess.md](vorfall-prozess.md)). The website privacy page is also generated directly from the website settings.~~
 - [x] ~~**Public website duties** *(implemented in 0.29.0–0.29.1)* – Impressum
       (§ 5 DDG, § 18(2) MStV), a privacy page for the website itself, no external

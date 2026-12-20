@@ -1,6 +1,6 @@
 # OWASP ASVS assessment matrix
 
-**Assessment date:** 18.12.2026 · **Application version:** 0.30.1
+**Assessment date:** 20.12.2026 · **Application version:** 0.31.1
 
 **Catalogue:** OWASP ASVS 5.0.0, vendored in [`asvs/ASVS-5.0.0-en.csv`](asvs/ASVS-5.0.0-en.csv) (`sha256:98c8fe911b9edb40…`)
 
@@ -27,10 +27,10 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 
 | Status | Count | Share |
 |---|---:|---:|
-| Verified | 23 | 9 % |
-| Implemented | 84 | 32 % |
-| Partial | 49 | 19 % |
-| Not met | 10 | 4 % |
+| Verified | 28 | 11 % |
+| Implemented | 87 | 33 % |
+| Partial | 43 | 17 % |
+| Not met | 8 | 3 % |
 | Not tested | 20 | 8 % |
 | Not applicable | 74 | 28 % |
 | **Total** | **260** | |
@@ -38,13 +38,13 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | Chapter | Verified | Implemented | Partial | Not met | Not tested | N/A |
 |---|---:|---:|---:|---:|---:|---:|
 | V1 Encoding and Sanitization | 2 | 14 | 1 | 0 | 2 | 8 |
-| V2 Validation and Business Logic | 0 | 6 | 4 | 2 | 1 | 0 |
+| V2 Validation and Business Logic | 1 | 6 | 4 | 1 | 1 | 0 |
 | V3 Web Frontend Security | 11 | 4 | 0 | 1 | 1 | 3 |
 | V4 API and Web Service | 1 | 1 | 0 | 0 | 2 | 6 |
 | V5 File Handling | 0 | 6 | 1 | 1 | 0 | 1 |
-| V6 Authentication | 1 | 12 | 13 | 1 | 1 | 7 |
+| V6 Authentication | 2 | 12 | 12 | 1 | 1 | 7 |
 | V7 Session Management | 1 | 8 | 6 | 0 | 0 | 3 |
-| V8 Authorization | 2 | 1 | 3 | 1 | 0 | 1 |
+| V8 Authorization | 4 | 3 | 0 | 0 | 0 | 1 |
 | V9 Self-contained Tokens | 0 | 5 | 0 | 0 | 0 | 2 |
 | V10 OAuth and OIDC | 0 | 0 | 0 | 0 | 0 | 29 |
 | V11 Cryptography | 0 | 5 | 3 | 2 | 0 | 4 |
@@ -52,7 +52,7 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | V13 Configuration | 1 | 3 | 3 | 0 | 7 | 0 |
 | V14 Data Protection | 2 | 4 | 3 | 0 | 1 | 0 |
 | V15 Secure Coding and Architecture | 0 | 6 | 3 | 1 | 2 | 1 |
-| V16 Security Logging and Error Handling | 0 | 9 | 5 | 0 | 2 | 1 |
+| V16 Security Logging and Error Handling | 1 | 10 | 3 | 0 | 2 | 1 |
 | V17 WebRTC | 0 | 0 | 0 | 0 | 0 | 7 |
 
 ## Requirements
@@ -102,7 +102,7 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | V2.3.1 | 1 | the application will only process business logic flows for the same user in the expected sequential step order and without skipping steps. | **Partial** | sequence rules exist for prescriptions (completion, closure) but are not documented as a flow |
 | V2.3.2 | 2 | business logic limits are implemented per the application's documentation to avoid business logic flaws being exploited. | **Implemented** | server-side validation in `internal/web` and `internal/store`; cross-field rules (blanko vs. units, prescription capacity) are enforced in `validatePrescription` |
 | V2.3.3 | 2 | transactions are being used at the business logic level such that either a business logic operation succeeds in its entirety or it is rolled back t… | **Implemented** | deletions and their audit rows share one transaction (`internal/store/delete_audited.go`); migrations run in transactions |
-| V2.3.4 | 2 | business logic level locking mechanisms are used to ensure that limited quantity resources (such as theater seats or delivery slots) cannot be doub… | **Not met** | no optimistic locking – concurrent edits overwrite silently (tracked in the roadmap) |
+| V2.3.4 | 2 | business logic level locking mechanisms are used to ensure that limited quantity resources (such as theater seats or delivery slots) cannot be doub… | **Verified** | optimistic locking `version` counters on `patients`, `befunde`, `prescriptions` and `summaries` (migration 32); stale saves return HTTP 409 Conflict, verified by `TestOptimisticLockingPatientsBefundePrescriptionsSummaries` |
 | V2.4.1 | 2 | anti-automation controls are in place to protect against excessive calls to application functions that could lead to data exfiltration, garbage-dat… | **Partial** | login limiter (`maxConcurrentLogins`, `loginWait`) and a 500 ms pause on invalid calendar tokens; no account lockout or CAPTCHA |
 | V2.3.5 | 3 | high-value business logic flows require multi-user approval to prevent unauthorized or accidental actions. This could include but is not limited to… | **Not met** | a high-value flow – early deletion under the retention override – needs a single admin, not a second approver |
 | V2.4.2 | 3 | business logic flows require realistic human timing, preventing excessively rapid transaction submissions. | **Not tested** | no timing analysis of business flows |
@@ -111,7 +111,7 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 
 | ID | L | Requirement | Status | Evidence / gap |
 |---|---|---|---|---|
-| V3.2.1 | 1 | security controls are in place to prevent browsers from rendering content or functionality in HTTP responses in an incorrect context (e.g., when an… | **Verified** | CSP with `default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`; no inline scripts; confirmed by ZAP baseline 0.26.4 (report stored by `tests/run-zap.sh`) |
+| V3.2.1 | 1 | security controls are in place to prevent browsers from rendering content or functionality in HTTP responses in an incorrect context (e.g., when an… | **Verified** | CSP with `default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`; no inline scripts; confirmed by authenticated ZAP baseline 0.31.1 (223 URLs, `tests/run-zap.sh auth`) |
 | V3.2.2 | 1 | content intended to be displayed as text, rather than rendered as HTML, is handled using safe rendering functions (such as createTextNode or textCo… | **Implemented** | html/template escapes; markdown rendered without raw HTML |
 | V3.3.1 | 1 | cookies have the 'Secure' attribute set, and if the '\__Host-' prefix is not used for the cookie name, the '__Secure-' prefix must be used for the … | **Verified** | `Secure` set on all cookies when `PHYSIOBASE_BASE_URL` is https (checked on physiobase-test.gpl-nas.de); ZAP reports no missing Secure |
 | V3.3.2 | 2 | each cookie's 'SameSite' attribute value is set according to the purpose of the cookie, to limit exposure to user interface redress attacks and bro… | **Verified** | session cookie `SameSite=Strict`, UI cookies `SameSite=Lax` (`internal/web/auth.go`) |
@@ -119,7 +119,7 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | V3.3.4 | 2 | if the value of a cookie is not meant to be accessible to client-side scripts (such as a session token), the cookie must have the 'HttpOnly' attrib… | **Verified** | `HttpOnly` on session, admin step-up and preference cookies |
 | V3.4.1 | 1 | a Strict-Transport-Security header field is included on all responses to enforce an HTTP Strict Transport Security (HSTS) policy. A maximum age of … | **Verified** | `Strict-Transport-Security: max-age=31536000` when the base URL is https; confirmed externally |
 | V3.4.2 | 1 | the Cross-Origin Resource Sharing (CORS) Access-Control-Allow-Origin header field is a fixed value by the application, or if the Origin HTTP reques… | **Verified** | no CORS headers are emitted at all; ZAP reports no CORS finding |
-| V3.4.3 | 2 | HTTP responses include a Content-Security-Policy response header field which defines directives to ensure the browser only loads and executes trust… | **Verified** | CSP with `default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`; no inline scripts; confirmed by ZAP baseline 0.26.4 (report stored by `tests/run-zap.sh`) |
+| V3.4.3 | 2 | HTTP responses include a Content-Security-Policy response header field which defines directives to ensure the browser only loads and executes trust… | **Verified** | CSP with `default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`; no inline scripts; confirmed by authenticated ZAP baseline 0.31.1 (223 URLs, `tests/run-zap.sh auth`) |
 | V3.4.4 | 2 | all HTTP responses contain an 'X-Content-Type-Options: nosniff' header field. This instructs browsers not to use content sniffing and MIME type gue… | **Verified** | `X-Content-Type-Options: nosniff` on every response |
 | V3.4.5 | 2 | the application sets a referrer policy to prevent leakage of technically sensitive data to third-party services via the 'Referer' HTTP request head… | **Verified** | `Referrer-Policy: same-origin` on every response |
 | V3.4.6 | 2 | the web application uses the frame-ancestors directive of the Content-Security-Policy header field for every HTTP response to ensure that it cannot… | **Verified** | `frame-ancestors 'none'` in the CSP |
@@ -182,7 +182,7 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | V6.2.12 | 2 | passwords submitted during account registration or password changes are checked against a set of breached passwords. | **Not met** | no full external breach-corpus check (only local context-specific blocklist) |
 | V6.3.1 | 1 | controls to prevent attacks such as credential stuffing and password brute force are implemented according to the application's security documentat… | **Partial** | concurrent-login limiter and a fixed delay; no lockout, no IP-based throttling |
 | V6.3.2 | 1 | default user accounts (e.g., "root", "admin", or "sa") are not present in the application or are disabled. | **Partial** | no shipped default account: the first admin comes from `PHYSIOBASE_USERNAME`/`PASSWORD_HASH`, otherwise the server refuses to start. The **public demo** deliberately uses `admin`/`demo1234` with fictional data – documented, not a production default |
-| V6.3.3 | 2 | either a multi-factor authentication mechanism or a combination of single-factor authentication mechanisms, must be used in order to access the app… | **Partial** | TOTP and passkeys exist per user; strong authentication for Admin accounts is opt-in (`PHYSIOBASE_ADMIN_STRONG_AUTH`), not mandatory for every account |
+| V6.3.3 | 2 | either a multi-factor authentication mechanism or a combination of single-factor authentication mechanisms, must be used in order to access the app… | **Verified** | `PHYSIOBASE_REQUIRE_MFA=1` enforces TOTP or passkey for all user accounts (cryptographically bound `mfa=1` session claim, enrollment gate on `/konto`, self-disable of last factor blocked; opt-in by default for backward compatibility), verified by `TestMandatoryMFAEnforcement` |
 | V6.3.4 | 2 | Verify that, if the application includes multiple authentication pathways, there are no undocumented pathways and that security controls and authen… | **Partial** | TOTP and passkeys exist per user; strong authentication for Admin accounts is opt-in (`PHYSIOBASE_ADMIN_STRONG_AUTH`), not mandatory for every account |
 | V6.4.1 | 1 | system generated initial passwords or activation codes are securely randomly generated, follow the existing password policy, and expire after a sho… | **Implemented** | setup links are random, stored only as a hash, valid 24 hours (`internal/store`, `setup_tokens`) |
 | V6.4.2 | 1 | password hints or knowledge-based authentication (so-called "secret questions") are not present. | **Implemented** | no password hints or knowledge-based questions |
@@ -228,11 +228,11 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 
 | ID | L | Requirement | Status | Evidence / gap |
 |---|---|---|---|---|
-| V8.1.1 | 1 | authorization documentation defines rules for restricting function-level and data-specific access based on consumer permissions and resource attrib… | **Partial** | four roles (`admin`, `user`, `reception`, `editor`) are documented in `docs/security.md` and `docs/features.md`; there is no per-case authorization model |
-| V8.1.2 | 2 | authorization documentation defines rules for field-level access restrictions (both read and write) based on consumer permissions and resource attr… | **Partial** | four roles (`admin`, `user`, `reception`, `editor`) are documented in `docs/security.md`; there is no per-case authorization model |
+| V8.1.1 | 1 | authorization documentation defines rules for restricting function-level and data-specific access based on consumer permissions and resource attrib… | **Implemented** | four roles (`admin`, `user`, `reception`, `editor`), opt-in per-patient scoping (`PHYSIOBASE_PATIENT_ACCESS=assigned` / `/admin/einstellungen`), locum mode and field-level rules are documented in `docs/security.md` and `docs/compliance.md` |
+| V8.1.2 | 2 | authorization documentation defines rules for field-level access restrictions (both read and write) based on consumer permissions and resource attr… | **Implemented** | field-level separation between master data and clinical fields (e.g. `patient.notes`, clinical counts and sections) is documented in `docs/security.md` |
 | V8.2.1 | 1 | the application ensures that function-level access is restricted to consumers with explicit permissions. | **Verified** | `adminOnly`, `adminOrEditor` and `restrictReception` enforce role boundaries server-side (404 on forbidden routes); verified across all four roles in `roles_test.go` and `routes_matrix_test.go` |
-| V8.2.2 | 1 | the application ensures that data-specific access is restricted to consumers with explicit permissions to specific data items to mitigate insecure … | **Partial** | **every signed-in therapist/admin can open every patient record** – no per-patient or per-case rights (reception and editor are restricted to master data) |
-| V8.2.3 | 2 | the application ensures that field-level access is restricted to consumers with explicit permissions to specific fields to mitigate broken object p… | **Not met** | no field-level authorization |
+| V8.2.2 | 1 | the application ensures that data-specific access is restricted to consumers with explicit permissions to specific data items to mitigate insecure … | **Verified** | opt-in per-patient scoping (`patient_access`, `user_substitutions`, migration 32) restricts therapist accounts to assigned patients and active locum delegations across all patient and child routes (404 on unauthorized access); verified by `TestPerPatientAccessRightsAndLocumMode` |
+| V8.2.3 | 2 | the application ensures that field-level access is restricted to consumers with explicit permissions to specific fields to mitigate broken object p… | **Verified** | `reception` and `editor` receive no clinical notes, clinical sections or clinical counts on `/patient/{id}` or `/api/patienten` and cannot overwrite `patient.notes` via POST; verified by `TestFieldLevelAuthorizationReceptionAndEditor` |
 | V8.3.1 | 1 | the application enforces authorization rules at a trusted service layer and doesn't rely on controls that an untrusted consumer could manipulate, s… | **Verified** | `adminOnly`, `adminOrEditor` and `restrictReception` enforce role boundaries server-side; verified in `roles_test.go` and `routes_matrix_test.go` |
 | V8.4.1 | 2 | multi-tenant applications use cross-tenant controls to ensure consumer operations will never affect tenants with which they do not have permissions… | **Not applicable** | single-tenant, one practice per instance |
 | V8.3.2 | 3 | changes to values on which authorization decisions are made are applied immediately. Where changes cannot be applied immediately, (such as when rel… | **Implemented** | a role or status change bumps `session_version` or is read per request, so it takes effect immediately |
@@ -372,14 +372,14 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 
 | ID | L | Requirement | Status | Evidence / gap |
 |---|---|---|---|---|
-| V16.1.1 | 2 | an inventory exists documenting the logging performed at each layer of the application's technology stack, what events are being logged, log format… | **Partial** | logging is described in `docs/security.md`; no formal inventory of logging purposes |
+| V16.1.1 | 2 | an inventory exists documenting the logging performed at each layer of the application's technology stack, what events are being logged, log format… | **Implemented** | logging and security-evidence inventory documented in `docs/security.md` (Caddy access logs, `slog`, append-only `audit_log`, `mail_log`, SHA-256 evidence reports mapped to `/api/version` and `physiobase version --json`) |
 | V16.2.1 | 2 | each log entry includes necessary metadata (such as when, where, who, what) that would allow for a detailed investigation of the timeline when an e… | **Implemented** | structured `slog` records with timestamp, level and fields; text or JSON output |
 | V16.2.2 | 2 | time sources for all logging components are synchronized, and that timestamps in security event metadata use UTC or include an explicit time zone o… | **Implemented** | all timestamps are Unix epoch from one source; container runs with `TZ=Europe/Berlin` |
 | V16.2.3 | 2 | the application only stores or broadcasts logs to the files and services that are documented in the log inventory. | **Implemented** | `logValue` strips control characters and truncates before logging (`internal/web/logsafe.go`, tests in `logsafe_test.go`) |
 | V16.2.4 | 2 | logs can be read and correlated by the log processor that is in use, preferably by using a common logging format. | **Implemented** | structured `slog` records with timestamp, level and fields; text or JSON output |
 | V16.2.5 | 2 | when logging sensitive data, the application enforces logging based on the data's protection level. For example, it may not be allowed to log certa… | **Partial** | user-controlled values are sanitised, but log content is not classified as sensitive or not |
 | V16.3.1 | 2 | all authentication operations are logged, including successful and unsuccessful attempts. Additional metadata, such as the type of authentication o… | **Implemented** | logins, user changes and all deletions/changes go to the append-only `audit_log` (`/admin/protokoll`) |
-| V16.3.2 | 2 | failed authorization attempts are logged. For L3, this must include logging all authorization decisions, including logging when sensitive data is a… | **Partial** | failed authorization returns 404 but is not written to the audit log |
+| V16.3.2 | 2 | failed authorization attempts are logged. For L3, this must include logging all authorization decisions, including logging when sensitive data is a… | **Verified** | denied per-patient authorization returns `404` and records a `denied` entry in the append-only `audit_log` (plus sanitized `slog.Warn`); verified by `TestPerPatientAccessRightsAndLocumMode` |
 | V16.3.3 | 2 | the application logs the security events that are defined in the documentation and also logs attempts to bypass the security controls, such as inpu… | **Implemented** | logins, user changes and all deletions/changes go to the append-only `audit_log` (`/admin/protokoll`) |
 | V16.3.4 | 2 | the application logs unexpected errors and security control failures such as backend TLS failures. | **Implemented** | unexpected errors are logged with method, path and error, then a generic message is returned |
 | V16.4.1 | 2 | all logging components appropriately encode data to prevent log injection. | **Implemented** | `slog` text/JSON handlers encode values; `logValue` strips control characters |
@@ -406,16 +406,14 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 
 Ordered by how much it would move: the gaps that turn many *Implemented* into *Verified*, or that stand between the current state and a defensible level 2 claim.
 
-1. **Per-case authorization (V8.2.2)** – Every signed-in therapist/admin can open every patient record. Level 2 assumes data-specific access control.
-2. **Malware scanning of uploads (V5.4.3)** – Extension allowlist only.
-3. **Full breach-corpus password check (V6.2.12)** – Local context-specific blocklist exists (V6.2.11 verified in 0.30.0); external/offline HIBP breach-corpus check remains open.
-4. **MFA for every account (V6.3.3)** – Available (and opt-in mandatory for Admin via `PHYSIOBASE_ADMIN_STRONG_AUTH`), not mandatory for all therapist accounts.
-5. **Documented cryptographic policy and inventory (V11.1.1, V11.1.2)** – Missing.
-6. **SBOM (V15.1.2)** – Missing.
-7. **Optimistic locking (V2.3.4)** – Concurrent edits overwrite silently.
-8. **Two-person approval for high-value flows (V2.3.5)** – Early deletion under the retention override needs one admin.
+1. **Malware scanning of uploads (V5.4.3)** – Extension allowlist only.
+2. **Full breach-corpus password check (V6.2.12)** – Local context-specific blocklist exists (V6.2.11 verified in 0.30.0); external/offline HIBP breach-corpus check remains open.
+3. **Documented cryptographic policy and inventory (V11.1.1, V11.1.2)** – Missing (P2).
+4. **SBOM (V15.1.2)** – Missing (P2).
+5. **Two-person approval for high-value flows (V2.3.5)** – Early deletion under the retention override needs one admin.
+6. **`__Host-` cookie prefix (V3.3.3)** – Cookies currently omit the `__Host-` prefix so LAN HTTP installations continue to work.
 
-*(Closed in 0.30.0: anti-caching headers on all authenticated HTML/JSON pages [V14.2.2, V14.3.2], configurable sliding inactivity timeout `PHYSIOBASE_IDLE_TIMEOUT` [V7.3.1], context-specific password blocklist [V6.2.11], and dynamic four-role authorization matrix tests [V8.2.1, V8.3.1].)*
+*(Closed in 0.31.0–0.31.1: per-patient access rights and locum mode [V8.2.2], field-level separation for reception/editor [V8.2.3], optimistic locking [V2.3.4], opt-in mandatory MFA `PHYSIOBASE_REQUIRE_MFA=1` [V6.3.3], denied-access audit logging [V16.3.2], logging/evidence inventory [V16.1.1], authenticated ZAP baseline scanning [`tests/run-zap.sh auth`], and operational backup/restore drills in UI & CLI. Closed in 0.30.0: anti-caching headers [V14.2.2, V14.3.2], sliding idle timeout [V7.3.1], context-specific password blocklist [V6.2.11], and dynamic four-role matrix tests [V8.2.1, V8.3.1].)*
 
 ## How to reproduce
 
@@ -424,9 +422,10 @@ Ordered by how much it would move: the gaps that turn many *Implemented* into *V
 cd tests/instance && cp .env.example .env && podman-compose up -d
 
 # From the repository root
-make check            # format, vet, lint, govulncheck, race tests
-tests/run-e2e.sh      # browser tests
-tests/run-zap.sh      # ZAP baseline; report + meta.json in $REPORT_DIR
+make check                 # format, vet, lint, govulncheck, race tests
+tests/run-e2e.sh           # browser tests
+tests/run-zap.sh auth      # authenticated ZAP baseline; report + meta.json in $REPORT_DIR
+tests/run-restore-drill.sh # operational backup & restore drill; meta.json in $REPORT_DIR
 ```
 
 A status may only be raised when the corresponding check passes **for the version named at the top of this file**. Re-running the checks after a release means updating the version line and the statuses that depend on them.

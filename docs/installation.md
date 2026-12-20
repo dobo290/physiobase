@@ -37,7 +37,7 @@ echo 'your-password' | podman run --rm -i forge.gpl-nas.de/physiobase hash-passw
 ```yaml
 services:
   physiobase:
-    image: forge.gpl-nas.de/physiobase:v0.30.1   # pin a release tag, not :latest
+    image: forge.gpl-nas.de/physiobase:v0.31.1   # pin a release tag, not :latest
     container_name: physiobase
     env_file:
       - .env

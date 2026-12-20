@@ -94,7 +94,7 @@ touch "$COOKIE_JAR"
 chmod 600 "$COOKIE_JAR"
 
 if curl -sf -m 10 -c "$COOKIE_JAR" -b "$COOKIE_JAR" \
-  -H "Origin: $BASE" \
+  -H "Origin: $BASE" -H "Sec-Fetch-Site: same-origin" \
   -d "username=$ZAP_USER" --data-urlencode "password=$ZAP_PASS" \
   -o /dev/null "$BASE/login"; then
   SESSION_COOKIE=$(awk '$6 == "physiobase_session" {print $7}' "$COOKIE_JAR" | tail -1)
@@ -154,6 +154,12 @@ if [ "$AUTH" = "true" ]; then
   ZAP_CONF="$ZAP_CONF -config replacer.full_list(1).matchstr=Origin"
   ZAP_CONF="$ZAP_CONF -config replacer.full_list(1).regex=false"
   ZAP_CONF="$ZAP_CONF -config replacer.full_list(1).replacement=$BASE"
+  ZAP_CONF="$ZAP_CONF -config replacer.full_list(2).description=physio-fetch-site"
+  ZAP_CONF="$ZAP_CONF -config replacer.full_list(2).enabled=true"
+  ZAP_CONF="$ZAP_CONF -config replacer.full_list(2).matchtype=REQ_HEADER"
+  ZAP_CONF="$ZAP_CONF -config replacer.full_list(2).matchstr=Sec-Fetch-Site"
+  ZAP_CONF="$ZAP_CONF -config replacer.full_list(2).regex=false"
+  ZAP_CONF="$ZAP_CONF -config replacer.full_list(2).replacement=same-origin"
   ZAP_CONF="$ZAP_CONF -config spider.exclude=.*(/logout|/demo/reset|/admin/benutzer/[0-9]+/abmelden).*"
   set -- "$@" -z "$ZAP_CONF"
 fi
