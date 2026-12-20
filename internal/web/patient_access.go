@@ -57,7 +57,7 @@ func (s *Server) requirePatientAccess(w http.ResponseWriter, r *http.Request, pa
 	if !ok {
 		s.audit(r, "denied", "patient", patientID, patientID,
 			auditDetail("Zugriff verweigert (%s %s): keine Fallzuordnung für %s", r.Method, logValue(r.URL.Path), u.Username))
-		s.log.Warn("patientenzugriff verweigert", "benutzer", u.Username, "patient_id", patientID, "path", logValue(r.URL.Path))
+		s.log.Warn("patientenzugriff verweigert", "benutzer", u.Username, "patient_id", patientID)
 		http.NotFound(w, r)
 		return false
 	}

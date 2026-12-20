@@ -10,6 +10,7 @@ const MaxValue = 200
 // die Länge. Damit lassen sich keine Log-Zeilen fälschen ("log injection"), etwa
 // ein vorgetäuschter Anmeldeerfolg in der nächsten Zeile.
 func Value(s string) string {
+	s = strings.ReplaceAll(strings.ReplaceAll(s, "\r", ""), "\n", "")
 	s = strings.Map(func(r rune) rune {
 		if r < 0x20 || r == 0x7f {
 			return -1

@@ -1,7 +1,7 @@
 package version
 
 // Version ist die Versionskennung der Anwendung.
-const Version = "0.31.0"
+const Version = "0.31.1"
 
 // Commit wird beim Release-Build per -ldflags gesetzt, damit laufende Instanzen
 // und Prüfberichte eindeutig einem Git-Commit zugeordnet werden können.
