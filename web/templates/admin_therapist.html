@@ -7,11 +7,6 @@
     <h1>{{$t.Name}}{{with $t.AcademicTitle}} <small class="muted">({{.}})</small>{{end}}{{if not $t.Active}} <small class="muted">(inaktiv)</small>{{end}}</h1>
     {{with $t.DisplayProfession}}<p class="muted">{{.}}</p>{{end}}
   </div>
-  <div class="seg" role="group" aria-label="Urlaubsjahr">
-    <a href="/admin/team/{{$t.ID}}?jahr={{.PrevYear}}">← {{.PrevYear}}</a>
-    <a href="/admin/team/{{$t.ID}}?jahr={{.Year}}" aria-current="page">{{.Year}}</a>
-    <a href="/admin/team/{{$t.ID}}?jahr={{.NextYear}}">{{.NextYear}} →</a>
-  </div>
 </header>
 
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
@@ -59,11 +54,13 @@
     <h2>Arbeitszeiten</h2>
     <span class="work-sum muted" data-work-sum>{{if .WorkGrid.HasAny}}{{fmtNum .WorkGrid.TotalHours}} Std./Woche{{else}}noch nicht eingeschränkt{{end}}</span>
   </div>
-  <p class="muted small">Felder anklicken oder mit gedrückter Maustaste ziehen, um die regulären Arbeitszeiten zu markieren. Im Kalender bleibt dieser Bereich hell, alle übrigen Zeiten werden abgedunkelt. Ohne Markierung gilt keine Einschränkung.</p>
+  <p class="muted small">Felder anklicken oder mit gedrückter Maustaste ein Rechteck ziehen (z.&nbsp;B. Mo&nbsp;08:00 bis Fr&nbsp;16:30), um die regulären Arbeitszeiten zu markieren. Ein Klick auf einen Wochentag schaltet den ganzen Tag um. Im Kalender bleibt dieser Bereich hell, alle übrigen Zeiten werden abgedunkelt. Ohne Markierung gilt keine Einschränkung.</p>
   <form method="post" action="/admin/team/{{$t.ID}}/arbeitszeiten" data-work-grid>
     <div class="work-presets">
       <button type="button" class="secondary outline small" data-work-preset="full">Mo–Fr 08:00–17:00</button>
+      <button type="button" class="secondary outline small" data-work-preset="eight">Mo–Fr 08:00–16:00</button>
       <button type="button" class="secondary outline small" data-work-preset="morning">Mo–Fr 08:00–12:00</button>
+      <button type="button" class="secondary outline small" data-work-preset="copy-mon" title="Montag auf Dienstag bis Freitag übertragen">Mo → Mo–Fr</button>
       <button type="button" class="secondary outline small" data-work-preset="clear">Alle leeren</button>
     </div>
     <div class="work-grid-wrap">
@@ -71,7 +68,7 @@
         <thead>
           <tr>
             <th>Zeit</th>
-            {{range .WorkGrid.Days}}<th>{{.}}</th>{{end}}
+            {{range .WorkGrid.Days}}<th><button type="button" class="work-day-btn" data-work-day title="Ganzen Tag umschalten (08:00–17:00 / leer)">{{.}}</button></th>{{end}}
           </tr>
         </thead>
         <tbody>
@@ -95,7 +92,17 @@
 </article>
 
 <article id="urlaub">
-  <h2>Urlaubstage-Übersicht {{.Year}}</h2>
+  <div class="dash-cal-head">
+    <h2>Urlaubstage-Übersicht {{.Year}}</h2>
+    <div class="year-picker">
+      <span class="muted small">Urlaubsjahr:</span>
+      <div class="seg" role="group" aria-label="Urlaubsjahr">
+        <a href="/admin/team/{{$t.ID}}?jahr={{.PrevYear}}#urlaub">← {{.PrevYear}}</a>
+        <a href="/admin/team/{{$t.ID}}?jahr={{.Year}}#urlaub" aria-current="page">{{.Year}}</a>
+        <a href="/admin/team/{{$t.ID}}?jahr={{.NextYear}}#urlaub">{{.NextYear}} →</a>
+      </div>
+    </div>
+  </div>
   <div class="grid billing-kpis">
     <article><strong>Urlaubsanspruch</strong><p>{{.Vacation.Entitlement}} Tage</p></article>
     <article><strong>Urlaub genommen / geplant</strong><p>{{fmtNum .Vacation.VacationUsed}} Tage</p></article>

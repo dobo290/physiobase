@@ -92,6 +92,6 @@
 <p>Status: {{if .StatsEnabled}}eingeschaltet – nur nach Einwilligung, 30 Tage Aufbewahrung.{{else}}ausgeschaltet (Standard, keine Cookies).{{end}} Ein-/Ausschalten über <code>PHYSIOBASE_SITE_STATS</code>.</p>
 <p><a href="/admin/website/statistics">Statistik öffnen</a></p>
 </details>
-<script src="/static/website-editor.js?v={{.Version}}" defer></script>
+<script src="/static/website-editor.js?v={{.AssetVersion}}" defer></script>
 {{if .Live}}<form method="post" action="/admin/website?seite={{.Section.Slug}}"><button name="aktion" value="zurueckziehen">{{$.Lang.T "Veröffentlichung zurückziehen"}}</button></form>{{end}}
 {{end}}

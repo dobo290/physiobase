@@ -3,10 +3,13 @@
 <nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li>Team</li></ul></nav>
 <header class="cal-head">
   <h1>Team, Urlaub &amp; Qualifikationen</h1>
-  <div class="seg" role="group" aria-label="Urlaubsjahr">
-    <a href="/admin/team?jahr={{.PrevYear}}">← {{.PrevYear}}</a>
-    <a href="/admin/team?jahr={{.Year}}" aria-current="page">{{.Year}}</a>
-    <a href="/admin/team?jahr={{.NextYear}}">{{.NextYear}} →</a>
+  <div class="year-picker">
+    <span class="muted small">Urlaubsjahr:</span>
+    <div class="seg" role="group" aria-label="Urlaubsjahr">
+      <a href="/admin/team?jahr={{.PrevYear}}">← {{.PrevYear}}</a>
+      <a href="/admin/team?jahr={{.Year}}" aria-current="page">{{.Year}}</a>
+      <a href="/admin/team?jahr={{.NextYear}}">{{.NextYear}} →</a>
+    </div>
   </div>
 </header>
 
@@ -33,7 +36,7 @@
     {{range .Members}}
       <tr>
         <td>
-          <a href="/admin/team/{{.Profile.ID}}"><strong>{{.Profile.Name}}</strong></a>{{with .Profile.AcademicTitle}} <small class="muted">({{.}})</small>{{end}}
+          <a href="/admin/team/{{.Profile.ID}}?jahr={{$.Year}}"><strong>{{.Profile.Name}}</strong></a>{{with .Profile.AcademicTitle}} <small class="muted">({{.}})</small>{{end}}
           {{if not .Profile.Active}}<br><small class="muted">inaktiv</small>{{end}}
         </td>
         <td>{{if .Profile.DisplayProfession}}{{.Profile.DisplayProfession}}{{else}}<span class="muted">—</span>{{end}}</td>

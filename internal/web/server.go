@@ -539,6 +539,11 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, sta
 		}
 	}
 	data["Version"] = version.Version
+	assetVer := version.Version
+	if version.Commit != "" && version.Commit != "unknown" {
+		assetVer = version.Version + "-" + version.Commit
+	}
+	data["AssetVersion"] = assetVer
 	data["PasskeyLogin"] = s.wa != nil
 	if s.cfg.Demo {
 		today, week, total := s.demoInfo()
