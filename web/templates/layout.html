@@ -183,9 +183,14 @@
       <input type="hidden" name="t.appt.n" value="1">
       <input type="hidden" name="back" value="kalender">
       <div class="quick-fields">
-        <label>Patient
-          <select name="patient" data-quick="patients" required><option value="">wird geladen …</option></select>
-        </label>
+        <div class="patient-picker" data-patient-picker>
+          <div class="patient-picker-bar">
+            <label for="quick-patient-search">Patient</label>
+            <span class="patient-picker-count muted" data-patient-count></span>
+          </div>
+          <input id="quick-patient-search" type="search" data-patient-search placeholder="Patient suchen …" aria-label="Patient suchen" autocomplete="off">
+          <select name="patient" data-quick="patients" aria-label="Patient" required><option value="">wird geladen …</option></select>
+        </div>
         <label class="quick-check">
           <input type="checkbox" name="t.appt.0.allday" value="1" data-allday-toggle>
           <span>Ganztägiger Termin (z. B. Reha, Hausbesuchstag)</span>

@@ -32,19 +32,20 @@
   </a>
 </section>
 
-<article class="dash-cal{{if not $c.Appts}} dash-cal-empty{{end}}">
+<article class="dash-cal">
   <div class="dash-cal-head">
-    <h2>{{$.Lang.T "Tagesplan"}}</h2>
-    <a href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}">{{$.Lang.T "Im Kalender öffnen →"}}</a>
+    <div class="dash-cal-title">
+      <h2>{{$.Lang.T "Tagesplan"}}</h2>
+      <span class="dash-now-pill" data-now-clock></span>
+      {{if $c.AbsentReminders}}<a class="dash-warn-pill" href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}">{{len $c.AbsentReminders}} bei Abwesenheit</a>{{end}}
+      {{if not $c.Appts}}<span class="muted small">· {{$.Lang.T "Heute keine Termine."}}</span>{{end}}
+    </div>
+    <div class="dash-cal-links">
+      {{if not $c.Appts}}<a role="button" class="secondary outline small" href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}#neu" data-quick="termin" data-quick-date="{{$c.Filter.Day.Format "2006-01-02"}}">{{$.Lang.T "Termin anlegen"}}</a>{{end}}
+      <a href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}">{{$.Lang.T "Im Kalender öffnen →"}}</a>
+    </div>
   </div>
-  {{if $c.Appts}}
-  <div class="calwrap">{{calendarSVG $c}}</div>
-  {{else}}
-  <div class="dash-empty-row">
-    <p class="muted">{{$.Lang.T "Heute keine Termine."}}</p>
-    <a role="button" class="secondary outline small" href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}#neu" data-quick="termin" data-quick-date="{{$c.Filter.Day.Format "2006-01-02"}}">{{$.Lang.T "Termin anlegen"}}</a>
-  </div>
-  {{end}}
+  <div class="calwrap dash-calwrap" data-scroll-now>{{calendarSVG $c}}</div>
 </article>
 
 <div class="dash-grid">

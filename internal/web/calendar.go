@@ -43,11 +43,13 @@ type calParams struct {
 
 // calBlock ist ein Termin mit seiner Geometrie im Tagesplan.
 type calBlock struct {
-	A          store.Appointment
-	X, Y, W, H float64
-	Lane       int
-	Lanes      int
-	Conflict   bool
+	A           store.Appointment
+	X, Y, W, H  float64
+	Lane        int
+	Lanes       int
+	Conflict    bool
+	Absent      bool
+	AbsentLabel string
 }
 
 // calColumn ist eine Spalte im Tagesplan (ein Behandler).
@@ -57,6 +59,18 @@ type calColumn struct {
 	X, W        float64
 	Blocks      []calBlock
 	Count       int
+	Absent      bool
+	AbsentLabel string
+}
+
+// calAbsentReminder erinnert an einen Patiententermin während einer Abwesenheit/Sperrzeit.
+type calAbsentReminder struct {
+	ID            int64
+	DayYMD        string
+	Time          string
+	PatientName   string
+	TherapistName string
+	Reason        string
 }
 
 // calBand ist ein ganztägiger Eintrag als Band über dem Zeitraster.
@@ -90,6 +104,9 @@ type calView struct {
 	Days                  []calDay
 	ShowWeekend           bool
 	AllDay                []calBand
+	AbsentByDay           map[string]map[int64]string
+	AbsentApptIDs         map[int64]string
+	AbsentReminders       []calAbsentReminder
 	HeaderH               float64
 	Appts                 []store.Appointment
 	Therapists            []store.Therapist
@@ -267,12 +284,60 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	}
 	v.Therapists = therapists
 
+	// Abwesenheiten (Urlaub, Krankheit, Fortbildung, Sonstiges) + ganztägige Sperrzeiten sammeln.
+	v.AbsentByDay = map[string]map[int64]string{}
+	addAbsent := func(dayYMD string, therapistID int64, reason string) {
+		if therapistID <= 0 || reason == "" {
+			return
+		}
+		if v.AbsentByDay[dayYMD] == nil {
+			v.AbsentByDay[dayYMD] = map[int64]string{}
+		}
+		if v.AbsentByDay[dayYMD][therapistID] == "" {
+			v.AbsentByDay[dayYMD][therapistID] = reason
+		}
+	}
+	seenYears := map[int]bool{}
+	for d := v.From; d.Before(v.To); d = d.AddDate(0, 0, 1) {
+		seenYears[d.Year()] = true
+	}
+	for yr := range seenYears {
+		absences, err := s.st.TherapistAbsences(ctx, 0, yr)
+		if err != nil {
+			return nil, err
+		}
+		for _, ab := range absences {
+			label := absenceLabel(ab.Kind)
+			for d := v.From; d.Before(v.To); d = d.AddDate(0, 0, 1) {
+				ymd := d.Format("2006-01-02")
+				if ab.DateFrom <= ymd && ymd <= ab.DateTo {
+					addAbsent(ymd, ab.TherapistID, label)
+				}
+			}
+		}
+	}
+	for _, b := range blocks {
+		if b.AllDay && b.TherapistID > 0 {
+			reason := strings.TrimSpace(b.Title)
+			if reason == "" {
+				reason = "Sperrzeit"
+			}
+			for d := v.From; d.Before(v.To); d = d.AddDate(0, 0, 1) {
+				dayStart := startOfDay(d)
+				if !b.Start.After(dayStart.AddDate(0, 0, 1)) && b.End().After(dayStart) {
+					addAbsent(d.Format("2006-01-02"), b.TherapistID, reason)
+				}
+			}
+		}
+	}
+
 	if v.View == "woche" {
 		v.buildWeek()
 	} else {
 		v.buildDay(all, timed, p)
 		v.buildBands(allDay)
 	}
+	v.markAbsences(all)
 	// Editor: ausgewählter Termin samt Konflikten
 	if p.Selected > 0 {
 		if a, err := s.st.Appointment(ctx, p.Selected); err == nil {
@@ -377,21 +442,27 @@ func (v *calView) buildDay(all, filtered []store.Appointment, p calParams) {
 	v.Height = v.HeaderH + float64(v.EndMin-v.StartMin)*calPxPerMin + calBottom
 
 	// Spalten: alle aktiven Behandler plus Behandler, die an diesem Tag Termine haben.
+	// Anwesende/aktive Behandler stehen zuerst, abwesende danach (ausgegraut).
 	type col struct {
-		id   int64
-		name string
+		id          int64
+		name        string
+		absent      bool
+		absentLabel string
 	}
-	cols := []col{{0, "Ohne Behandler"}}
+	dayAbsent := v.AbsentByDay[v.Day.Format("2006-01-02")]
+	cols := []col{{id: 0, name: "Ohne Behandler"}}
 	seen := map[int64]bool{}
 	for _, t := range v.Therapists {
 		if t.Active {
-			cols = append(cols, col{t.ID, t.Name})
+			lbl := dayAbsent[t.ID]
+			cols = append(cols, col{id: t.ID, name: t.Name, absent: lbl != "", absentLabel: lbl})
 			seen[t.ID] = true
 		}
 	}
 	for _, a := range all {
 		if a.TherapistID > 0 && !seen[a.TherapistID] {
-			cols = append(cols, col{a.TherapistID, a.TherapistName})
+			lbl := dayAbsent[a.TherapistID]
+			cols = append(cols, col{id: a.TherapistID, name: a.TherapistName, absent: lbl != "", absentLabel: lbl})
 			seen[a.TherapistID] = true
 		}
 	}
@@ -417,14 +488,27 @@ func (v *calView) buildDay(all, filtered []store.Appointment, p calParams) {
 		}
 	}
 	if len(cols) == 0 {
-		cols = []col{{0, "Termine"}}
+		cols = []col{{id: 0, name: "Termine"}}
 	}
+	sort.SliceStable(cols, func(i, j int) bool {
+		if cols[i].absent != cols[j].absent {
+			return !cols[i].absent
+		}
+		return false
+	})
 
 	usable := v.Width - calGutter - 4
 	colW := usable / float64(len(cols))
 	v.Columns = make([]calColumn, len(cols))
 	for i, c := range cols {
-		v.Columns[i] = calColumn{TherapistID: c.id, Name: c.name, X: calGutter + float64(i)*colW, W: colW}
+		v.Columns[i] = calColumn{
+			TherapistID: c.id,
+			Name:        c.name,
+			X:           calGutter + float64(i)*colW,
+			W:           colW,
+			Absent:      c.absent,
+			AbsentLabel: c.absentLabel,
+		}
 	}
 	idx := map[int64]int{}
 	for i, c := range v.Columns {
@@ -580,6 +664,94 @@ func noteAsAppointment(n store.CalendarNote) store.Appointment {
 
 // markConflicts kennzeichnet Blöcke, die sich im selben Behandler überschneiden,
 // sowie die Konflikte des gerade geöffneten Termins.
+// markAbsences markiert Patiententermine, die auf eine Abwesenheit oder Sperrzeit fallen
+// (Notizen und Sperrzeiten selbst bleiben normal).
+func (v *calView) markAbsences(all []store.Appointment) {
+	v.AbsentApptIDs = map[int64]string{}
+	timedBlocks := map[int64][]store.Appointment{}
+	for _, b := range all {
+		if b.Kind == "block" && !b.AllDay && b.TherapistID > 0 {
+			timedBlocks[b.TherapistID] = append(timedBlocks[b.TherapistID], b)
+		}
+	}
+	reasonFor := func(a store.Appointment) string {
+		if a.Kind != "termin" || a.Cancelled {
+			return ""
+		}
+		ymd := a.Start.Format("2006-01-02")
+		if a.TherapistID > 0 {
+			if r := v.AbsentByDay[ymd][a.TherapistID]; r != "" {
+				return r
+			}
+			if !a.AllDay {
+				for _, tb := range timedBlocks[a.TherapistID] {
+					if a.Start.Before(tb.End()) && tb.Start.Before(a.End()) {
+						lbl := strings.TrimSpace(tb.Title)
+						if lbl == "" {
+							lbl = "Sperrzeit"
+						}
+						return lbl
+					}
+				}
+			}
+		}
+		return ""
+	}
+	added := map[int64]bool{}
+	remember := func(a store.Appointment, reason string) {
+		if reason == "" || added[a.ID] {
+			return
+		}
+		added[a.ID] = true
+		v.AbsentApptIDs[a.ID] = reason
+		tStr := "ganztägig"
+		if !a.AllDay {
+			tStr = a.Start.Format("15:04")
+		}
+		v.AbsentReminders = append(v.AbsentReminders, calAbsentReminder{
+			ID:            a.ID,
+			DayYMD:        a.Start.Format("2006-01-02"),
+			Time:          tStr,
+			PatientName:   a.PatientName,
+			TherapistName: a.TherapistName,
+			Reason:        reason,
+		})
+	}
+	for _, a := range v.Appts {
+		if r := reasonFor(a); r != "" {
+			remember(a, r)
+		}
+	}
+	for ci := range v.Columns {
+		for bi := range v.Columns[ci].Blocks {
+			blk := &v.Columns[ci].Blocks[bi]
+			if r := v.AbsentApptIDs[blk.A.ID]; r != "" {
+				blk.Absent = true
+				blk.AbsentLabel = r
+			}
+		}
+	}
+	sort.SliceStable(v.AbsentReminders, func(i, j int) bool {
+		if v.AbsentReminders[i].DayYMD != v.AbsentReminders[j].DayYMD {
+			return v.AbsentReminders[i].DayYMD < v.AbsentReminders[j].DayYMD
+		}
+		return v.AbsentReminders[i].Time < v.AbsentReminders[j].Time
+	})
+}
+
+func absenceLabel(kind string) string {
+	switch kind {
+	case "vacation":
+		return "Urlaub"
+	case "sick":
+		return "Krank"
+	case "training":
+		return "Fortbildung"
+	default:
+		return "Abwesend"
+	}
+}
+
 func (v *calView) markConflicts() {
 	for i := range v.Columns {
 		bs := v.Columns[i].Blocks
@@ -897,20 +1069,38 @@ func calendarSVG(v *calView) template.HTML {
 			fmt.Fprintf(&b, `<text class="%s" x="%.0f" y="%.1f" text-anchor="end">%02d:%02d</text>`, tcls, calGutter-6, y+4, m/60, m%60)
 		}
 	}
-	// Spaltenköpfe und Trennlinien
+	// Spaltenköpfe, Abwesenheits-Hintergrund und Trennlinien
 	for _, c := range v.Columns {
-		fmt.Fprintf(&b, `<text class="cal-colhead" x="%.1f" y="%.0f" text-anchor="middle">%s</text>`,
-			c.X+c.W/2, calHeader-14, html.EscapeString(c.Name))
+		if c.Absent {
+			fmt.Fprintf(&b, `<rect class="cal-col-absent-bg" x="%.1f" y="%.0f" width="%.1f" height="%.0f"/>`,
+				c.X, v.HeaderH, c.W, v.Height-v.HeaderH-calBottom)
+			fmt.Fprintf(&b, `<text class="cal-colhead cal-colhead-absent" x="%.1f" y="%.0f" text-anchor="middle">%s</text>`,
+				c.X+c.W/2, calHeader-20, html.EscapeString(c.Name))
+			lbl := c.AbsentLabel
+			if lbl == "" {
+				lbl = "abwesend"
+			}
+			fmt.Fprintf(&b, `<text class="cal-colhead-sub" x="%.1f" y="%.0f" text-anchor="middle">%s</text>`,
+				c.X+c.W/2, calHeader-8, html.EscapeString(lbl))
+		} else {
+			fmt.Fprintf(&b, `<text class="cal-colhead" x="%.1f" y="%.0f" text-anchor="middle">%s</text>`,
+				c.X+c.W/2, calHeader-14, html.EscapeString(c.Name))
+		}
 		fmt.Fprintf(&b, `<line class="cal-colsep" x1="%.1f" y1="%.0f" x2="%.1f" y2="%.0f"/>`, c.X, v.HeaderH, c.X, v.Height-calBottom)
 	}
 	fmt.Fprintf(&b, `<line class="cal-colsep" x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f"/>`, v.Width-2, v.HeaderH, v.Width-2, v.Height-calBottom)
 
-	// Jetzt-Linie
+	// Jetzt-Linie mit Punkt und Uhrzeit-Badge
 	if now := time.Now(); startOfDay(now).Equal(v.Day) {
 		m := now.Hour()*60 + now.Minute()
 		if m >= v.StartMin && m <= v.EndMin {
 			y := v.HeaderH + float64(m-v.StartMin)*calPxPerMin
+			fmt.Fprintf(&b, `<g class="cal-now-group" data-now-y="%.1f">`, y)
 			fmt.Fprintf(&b, `<line class="cal-now" x1="%.0f" y1="%.1f" x2="%.0f" y2="%.1f"/>`, calGutter, y, v.Width, y)
+			fmt.Fprintf(&b, `<circle class="cal-now-dot" cx="%.0f" cy="%.1f" r="4"/>`, calGutter, y)
+			fmt.Fprintf(&b, `<rect class="cal-now-pill" x="6" y="%.1f" width="%.0f" height="18" rx="9"/>`, y-9, calGutter-12)
+			fmt.Fprintf(&b, `<text class="cal-now-text" x="%.0f" y="%.1f" text-anchor="middle">%02d:%02d</text>`, 6+(calGutter-12)/2, y+3.5, now.Hour(), now.Minute())
+			b.WriteString(`</g>`)
 		}
 	}
 
@@ -970,6 +1160,9 @@ func calendarSVG(v *calView) template.HTML {
 			}
 			if blk.Conflict {
 				cls += " cal-conflict"
+			}
+			if blk.Absent {
+				cls += " cal-absent-appt"
 			}
 			if blk.Lanes > 1 {
 				cls += " cal-split"

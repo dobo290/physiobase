@@ -233,6 +233,32 @@
     }
   });
 
+  // Live-Uhrzeit in der Dashboard-Tagesplan-Leiste + Auto-Scroll zur Jetzt-Linie.
+  const updateClocks = () => {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    document.querySelectorAll("[data-now-clock]").forEach((el) => {
+      el.textContent = hh + ":" + mm;
+    });
+  };
+  updateClocks();
+  if (document.querySelector("[data-now-clock]")) {
+    setInterval(updateClocks, 30000);
+  }
+  document.querySelectorAll("[data-scroll-now]").forEach((wrap) => {
+    const g = wrap.querySelector(".cal-now-group[data-now-y]");
+    const svg = wrap.querySelector("svg");
+    if (!g || !svg) return;
+    const vb = (svg.getAttribute("viewBox") || "").split(/\s+/).map(Number);
+    const totalH = vb[3] || 0;
+    const nowY = Number(g.getAttribute("data-now-y")) || 0;
+    if (totalH > 0 && svg.scrollHeight > 0) {
+      const targetPx = (nowY / totalH) * svg.scrollHeight - wrap.clientHeight * 0.3;
+      wrap.scrollTop = Math.max(0, targetPx);
+    }
+  });
+
   // Leere Fläche: Formular vorbereiten statt neu laden.
   const prefillAppointment = (date, time, therapist) => {
     openDrawer("neu");

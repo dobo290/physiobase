@@ -620,9 +620,54 @@ body.sidebar-collapsed .sidebar-toggle-form button { justify-content: center; }
 .plain li:last-child { border-bottom: none; }
 .plain .when { color: var(--pico-muted-color); font-size: .85em; white-space: nowrap; }
 .small { font-size: .88em; }
-.dash-cal { margin: 0 0 1.25rem; }
-.dash-cal-head { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; justify-content: space-between; }
-.dash-cal-head h2 { margin: 0; }
+.dash-cal { margin: 0 0 1.1rem; padding: .9rem 1rem 1rem; }
+.dash-cal-head { display: flex; flex-wrap: wrap; gap: .5rem .85rem; align-items: center; justify-content: space-between; margin-bottom: .65rem; }
+.dash-cal-head h2 { margin: 0; font-size: 1.2rem; }
+.dash-cal-title { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.dash-cal-links { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-size: .9rem; }
+.dash-cal-links a[role="button"] { margin: 0; height: 1.9rem; padding: 0 .65rem; display: inline-flex; align-items: center; font-size: .82rem; }
+.dash-now-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .15rem .55rem;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--pico-del-color, #c93b3b) 14%, transparent);
+  color: var(--pico-del-color, #c93b3b);
+}
+.dash-now-pill::before {
+  content: "";
+  width: .45rem;
+  height: .45rem;
+  border-radius: 50%;
+  background: var(--pico-del-color, #c93b3b);
+}
+.dash-now-pill:empty { display: none; }
+.dash-warn-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: .15rem .55rem;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 600;
+  text-decoration: none;
+  background: color-mix(in srgb, #d97706 16%, transparent);
+  color: #b45309;
+}
+[data-theme="dark"] .dash-warn-pill { color: #fbbf24; }
+.dash-calwrap { max-height: 24rem; overflow-y: auto; }
+.patient-picker { display: grid; gap: .35rem; margin-bottom: .65rem; }
+.patient-picker-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.patient-picker-bar label { margin: 0; }
+.patient-picker-bar input[type="search"] { flex: 1 1 auto; }
+.patient-picker input[type="search"] { margin: 0; height: 2.2rem; padding-block: 0; font-size: .92rem; }
+.patient-picker select { margin: 0; }
+.patient-picker-count { font-size: .8rem; white-space: nowrap; }
+html:not(.js) .patient-picker [data-patient-search],
+html:not(.js) .patient-picker-count { display: none; }
 
 /* ---------- Kalender ---------- */
 .cal-toolbar {
@@ -749,7 +794,7 @@ html.js .cal-filter-submit { display: none; }
 .seg { display: inline-flex; width: auto; flex: 0 0 auto; margin: 0; border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius, .4rem); overflow: hidden; height: 2rem; }
 .seg a { display: inline-flex; align-items: center; white-space: nowrap; flex: 0 0 auto; padding: 0 .75rem; text-decoration: none; font-size: .85rem; color: var(--pb-text); }
 .seg a[aria-current="page"] { background: var(--pico-primary); color: var(--pico-primary-inverse); font-weight: 600; }
-.calwrap { overflow-x: auto; max-width: 1300px; margin-inline: auto; border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius); background: var(--pico-card-background-color); }
+.calwrap { width: 100%; max-width: none; overflow-x: auto; border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius); background: var(--pico-card-background-color); }
 .cal-svg { display: block; width: 100%; min-width: 620px; height: auto; }
 .cal-svg text { font-family: var(--pico-font-family); }
 /* Langdruck auf Touchgeräten öffnet das eigene Menü statt der Safari-Auswahl. */
@@ -779,17 +824,39 @@ html.js .cal-filter-submit { display: none; }
 .cal-svg .cal-actions .cal-befund circle { fill: #2b7a5b; stroke: var(--pico-primary-inverse); stroke-width: 1; }
 .cal-svg .cal-actions .cal-delete circle { fill: var(--pico-del-color); stroke: var(--pico-primary-inverse); stroke-width: 1; }
 .cal-svg .cal-actions text { fill: var(--pico-primary-inverse); font-size: 9px; font-weight: 700; }
-.cal-svg .cal-colhead { font-size: 12px; font-weight: 600; fill: var(--pico-color); }
+.cal-svg .cal-colhead { font-size: 12px; font-weight: 600; fill: var(--pb-text); }
+.cal-svg .cal-colhead-absent { fill: var(--pico-muted-color); font-weight: 500; }
+.cal-svg .cal-colhead-sub { font-size: 9.5px; fill: var(--pico-muted-color); font-style: italic; }
+.cal-svg .cal-col-absent-bg { fill: color-mix(in srgb, var(--pico-muted-color) 9%, transparent); }
 .cal-svg .cal-colsep { stroke: var(--pico-muted-border-color); stroke-width: .8; }
 .cal-svg .cal-block rect { fill: var(--pico-card-background-color); stroke: var(--pico-primary); stroke-width: 1.2; }
-.cal-svg .cal-block text { fill: var(--pico-color); font-size: 10px; }
+.cal-svg .cal-block text { fill: var(--pb-text); font-size: 10px; }
 .cal-svg .cal-block .cal-bname { font-weight: 600; font-size: 11px; }
+.cal-svg .cal-absent-appt rect { fill: color-mix(in srgb, var(--pico-muted-color) 12%, var(--pico-card-background-color)); stroke: var(--pico-muted-color); stroke-width: 1.4; stroke-dasharray: 5 3; }
+.cal-svg .cal-absent-appt text { opacity: .68; }
+.cal-card.absent-appt { opacity: .72; border-style: dashed; border-color: var(--pico-muted-color); background: color-mix(in srgb, var(--pico-muted-color) 10%, var(--pico-card-background-color)); }
+.cal-absent-banner {
+  margin: 0 0 .8rem;
+  padding: .65rem .9rem;
+  border: 1px solid #d97706;
+  border-left: 4px solid #d97706;
+  border-radius: var(--pico-border-radius, .45rem);
+  background: color-mix(in srgb, #d97706 10%, var(--pico-card-background-color));
+  font-size: .9rem;
+}
+.cal-absent-banner strong { display: block; margin-bottom: .25rem; color: #92400e; }
+[data-theme="dark"] .cal-absent-banner strong { color: #fbbf24; }
+.cal-absent-banner ul { margin: 0; padding-left: 1.1rem; }
+.cal-absent-banner li { margin: .15rem 0; }
 .cal-svg .cal-cancelled rect { stroke-dasharray: 4 3; fill: transparent; }
 .cal-svg .cal-cancelled text { text-decoration: line-through; opacity: .7; }
 .cal-svg .cal-conflict rect { stroke: var(--pico-del-color); stroke-width: 2; }
 .cal-svg .cal-blocked rect { fill: var(--pico-code-background-color); stroke: var(--pico-muted-color); stroke-dasharray: 5 3; }
 .cal-svg .cal-blocked text { font-style: italic; }
-.cal-svg .cal-now { stroke: var(--pico-del-color); stroke-width: 1.4; stroke-dasharray: 6 4; }
+.cal-svg .cal-now { stroke: var(--pico-del-color, #c93b3b); stroke-width: 1.8; }
+.cal-svg .cal-now-dot { fill: var(--pico-del-color, #c93b3b); }
+.cal-svg .cal-now-pill { fill: var(--pico-del-color, #c93b3b); }
+.cal-svg .cal-now-text { fill: #fff; font-size: 9.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .cal-svg a { cursor: pointer; }
 .cal-svg .cal-drag { opacity: .45; }
 .cal-legend { font-size: .82em; margin-top: .4rem; }

@@ -35,6 +35,14 @@
 
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 {{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+{{if $c.AbsentReminders}}
+<aside class="cal-absent-banner" role="alert">
+  <strong>Erinnerung: {{len $c.AbsentReminders}} {{if eq (len $c.AbsentReminders) 1}}Termin liegt{{else}}Termine liegen{{end}} in einer Abwesenheit / Sperrzeit</strong>
+  <ul>
+    {{range $c.AbsentReminders}}<li><a href="/kalender?tag={{.DayYMD}}&amp;ansicht=tag&amp;termin={{.ID}}">{{.DayYMD}} · {{.Time}} · {{.PatientName}}</a>{{with .TherapistName}} ({{.}} – {{end}}{{if .TherapistName}}{{.Reason}}){{else}}({{.Reason}}){{end}}</li>{{end}}
+  </ul>
+</aside>
+{{end}}
 
 <div class="cal-subbar">
   <form method="get" action="/kalender" class="cal-filter">
@@ -163,7 +171,7 @@
   <article class="cal-day{{if .Today}} today{{end}}">
     <h3><a href="/kalender?tag={{ymd .Day}}&amp;ansicht=tag{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}">{{.ShortLabel}}</a></h3>
     {{range .AllDay}}
-    <div class="cal-card allday{{if eq .Kind "block"}} blocked{{end}}{{if eq .Kind "notiz"}} note{{end}}{{if .Cancelled}} cancelled{{end}}">
+    <div class="cal-card allday{{if eq .Kind "block"}} blocked{{end}}{{if eq .Kind "notiz"}} note{{end}}{{if .Cancelled}} cancelled{{end}}{{if index $c.AbsentApptIDs .ID}} absent-appt{{end}}">
       {{if eq .Kind "block"}}<a class="cal-card-body" href="/block/{{.ID}}">
         <span class="cal-card-time">ganztägig</span><strong>{{.Title}}</strong>
         <span class="muted">Sperrzeit{{with .TherapistName}} · {{.}}{{end}}{{with allDayspan .}} · {{.}}{{end}}</span>
@@ -178,7 +186,7 @@
     </div>
     {{end}}
     {{if .Appts}}{{range .Appts}}
-    <div class="cal-card{{if .Cancelled}} cancelled{{end}}{{if eq .Kind "block"}} blocked{{end}}">
+    <div class="cal-card{{if .Cancelled}} cancelled{{end}}{{if eq .Kind "block"}} blocked{{end}}{{if index $c.AbsentApptIDs .ID}} absent-appt{{end}}">
       {{if eq .Kind "block"}}
       <a class="cal-card-body" href="/block/{{.ID}}">
         <span class="cal-card-time">{{hm .Start}}–{{hm .End}}</span>
@@ -217,9 +225,15 @@
   <form method="post" action="/termine">
     <input type="hidden" name="back" value="kalender">
     <input type="hidden" name="tag" value="{{$c.Filter.Day.Format "2006-01-02"}}">
-    <select name="patient" required aria-label="Patient"><option value="">Patient wählen …</option>
-      {{range $c.Patients}}<option value="{{.ID}}">{{.Name}}{{with dobLabel .}} ({{.}}){{end}}</option>{{end}}
-    </select>
+    <div class="patient-picker" data-patient-picker>
+      <div class="patient-picker-bar">
+        <input type="search" data-patient-search placeholder="Patient suchen (Name oder Geburtsdatum) …" aria-label="Patient suchen" autocomplete="off">
+        <span class="patient-picker-count muted" data-patient-count></span>
+      </div>
+      <select name="patient" required aria-label="Patient"><option value="">Patient wählen …</option>
+        {{range $c.Patients}}<option value="{{.ID}}">{{.Name}}{{with dobLabel .}} ({{.}}){{end}}</option>{{end}}
+      </select>
+    </div>
     {{template "apptrows" $c}}
     <button type="submit">Termine speichern</button>
   </form>

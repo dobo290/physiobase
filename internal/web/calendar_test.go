@@ -63,8 +63,8 @@ func TestCalendarPage(t *testing.T) {
 	if code, html := body(t, c, ts.URL+"/kalender/druck?tag=2026-03-02"); code != http.StatusOK || !strings.Contains(html, "Tagesplan") {
 		t.Errorf("Druckansicht: %d", code)
 	}
-	// Dashboard zeigt den Tagesplan (kompakt bei 0 Terminen)
-	if code, html := body(t, c, ts.URL+"/"); code != http.StatusOK || !strings.Contains(html, "dash-cal") {
+	// Dashboard zeigt den Tagesplan
+	if code, html := body(t, c, ts.URL+"/"); code != http.StatusOK || !strings.Contains(html, "cal-svg") {
 		t.Errorf("Dashboard: %d", code)
 	}
 }
@@ -196,7 +196,7 @@ func TestDashboard(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("Übersicht: %d", code)
 	}
-	for _, want := range []string{"Tagesplan", "Zuletzt gesehen", "Wissen zuletzt geändert", "dash-cal"} {
+	for _, want := range []string{"Tagesplan", "Zuletzt gesehen", "Wissen zuletzt geändert", "cal-svg"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("Übersicht ohne %q", want)
 		}

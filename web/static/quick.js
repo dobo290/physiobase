@@ -154,7 +154,12 @@
         applyTherapist(options); // Behandler-Auswahl gibt es erst nach dem Laden
         showHint(availabilityHint(lastMode));
         const pane = paneOf(lastMode);
-        const focus = pane.querySelector('[data-quick="patients"]') || pane.querySelector("input,select,button");
+        const search = pane.querySelector("[data-patient-search]");
+        if (search) {
+          search.value = "";
+          search.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        const focus = search || pane.querySelector('[data-quick="patients"]') || pane.querySelector("input,select,button");
         if (focus) focus.focus();
       })
       .catch(() => {
