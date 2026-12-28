@@ -52,14 +52,14 @@
 <article id="arbeitszeiten">
   <div class="dash-cal-head">
     <h2>Arbeitszeiten</h2>
-    <span class="work-sum muted" data-work-sum>{{if .WorkGrid.HasAny}}{{fmtNum .WorkGrid.TotalHours}} Std./Woche{{else}}noch nicht eingeschränkt{{end}}</span>
+    <span class="work-sum muted" data-work-sum>{{if .WorkGrid.HasAny}}{{.WorkGrid.TotalLabel}}{{else}}noch nicht eingeschränkt{{end}}</span>
   </div>
-  <p class="muted small">Felder anklicken oder mit gedrückter Maustaste ein Rechteck ziehen (z.&nbsp;B. Mo&nbsp;08:00 bis Fr&nbsp;16:30), um die regulären Arbeitszeiten zu markieren. Ein Klick auf einen Wochentag schaltet den ganzen Tag um. Im Kalender bleibt dieser Bereich hell, alle übrigen Zeiten werden abgedunkelt. Ohne Markierung gilt keine Einschränkung.</p>
+  <p class="muted small">Felder anklicken oder mit gedrückter Maustaste ein Rechteck ziehen (z.&nbsp;B. Mo&nbsp;08:00 bis Fr&nbsp;16:40), um die regulären Arbeitszeiten im 20-Minuten-Raster zu markieren. Ein Klick auf einen Wochentag schaltet den ganzen Tag um (08:00–17:00 inkl. 40&nbsp;Min. Mittagspause 12:00–12:40). Im Kalender bleibt dieser Bereich hell, Pausen und übrige Zeiten werden abgedunkelt. Ohne Markierung gilt keine Einschränkung.</p>
   <form method="post" action="/admin/team/{{$t.ID}}/arbeitszeiten" data-work-grid>
     <div class="work-presets">
-      <button type="button" class="secondary outline small" data-work-preset="full">Mo–Fr 08:00–17:00</button>
-      <button type="button" class="secondary outline small" data-work-preset="eight">Mo–Fr 08:00–16:00</button>
-      <button type="button" class="secondary outline small" data-work-preset="morning">Mo–Fr 08:00–12:00</button>
+      <button type="button" class="secondary outline small" data-work-preset="full" title="Mo–Fr 08:00–17:00 mit 40 Min. Mittagspause (12:00–12:40) → 41:40 Std./Woche">Mo–Fr 08–17 (40 Min. Pause)</button>
+      <button type="button" class="secondary outline small" data-work-preset="eight" title="Mo–Fr 08:00–16:00 mit 40 Min. Mittagspause (12:00–12:40) → 36:40 Std./Woche">Mo–Fr 08–16 (40 Min. Pause)</button>
+      <button type="button" class="secondary outline small" data-work-preset="morning" title="Mo–Fr 08:00–12:00 (≤ 6 Std., ohne Pause) → 20:00 Std./Woche">Mo–Fr 08–12</button>
       <button type="button" class="secondary outline small" data-work-preset="copy-mon" title="Montag auf Dienstag bis Freitag übertragen">Mo → Mo–Fr</button>
       <button type="button" class="secondary outline small" data-work-preset="clear">Alle leeren</button>
     </div>
@@ -68,7 +68,7 @@
         <thead>
           <tr>
             <th>Zeit</th>
-            {{range .WorkGrid.Days}}<th><button type="button" class="work-day-btn" data-work-day title="Ganzen Tag umschalten (08:00–17:00 / leer)">{{.}}</button></th>{{end}}
+            {{range .WorkGrid.Days}}<th><button type="button" class="work-day-btn" data-work-day title="Ganzen Tag umschalten (08:00–17:00 inkl. 40 Min. Pause / leer)">{{.}}</button></th>{{end}}
           </tr>
         </thead>
         <tbody>

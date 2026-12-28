@@ -402,24 +402,38 @@ type workGridData struct {
 	Days       []string
 	Rows       []workGridRow
 	HasAny     bool
-	TotalHours float64
+	TotalLabel string
+}
+
+const workSlotStep = 20
+
+func formatTotalMinutes(totalMin int) string {
+	h := totalMin / 60
+	m := totalMin % 60
+	return fmt.Sprintf("%d:%02d Std./Woche", h, m)
 }
 
 func buildWorkGrid(slots []store.WorkSlot) workGridData {
-	checked := map[[2]int]bool{}
 	totalMin := 0
 	for _, sl := range slots {
-		for m := sl.StartMin; m < sl.EndMin; m += 30 {
-			checked[[2]int{sl.Weekday, m}] = true
-		}
 		totalMin += sl.EndMin - sl.StartMin
+	}
+	isCovered := func(wd, start, end int) bool {
+		mid := start + (end-start)/2
+		for _, sl := range slots {
+			if sl.Weekday == wd && sl.StartMin <= mid && mid < sl.EndMin {
+				return true
+			}
+		}
+		return false
 	}
 	g := workGridData{
 		Days:       []string{"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"},
 		HasAny:     len(slots) > 0,
-		TotalHours: float64(totalMin) / 60.0,
+		TotalLabel: formatTotalMinutes(totalMin),
 	}
-	for m := 7 * 60; m < 20*60; m += 30 {
+	for m := 7 * 60; m < 20*60; m += workSlotStep {
+		end := m + workSlotStep
 		row := workGridRow{
 			Label:  fmt.Sprintf("%02d:%02d", m/60, m%60),
 			IsHour: m%60 == 0,
@@ -429,9 +443,9 @@ func buildWorkGrid(slots []store.WorkSlot) workGridData {
 			row.Cells = append(row.Cells, workGridCell{
 				Weekday:  wd,
 				StartMin: m,
-				Value:    fmt.Sprintf("%d:%d", wd, m),
+				Value:    fmt.Sprintf("%d:%d:%d", wd, m, end),
 				Label:    g.Days[wd-1] + " " + row.Label,
-				Checked:  checked[[2]int{wd, m}],
+				Checked:  isCovered(wd, m, end),
 			})
 		}
 		g.Rows = append(g.Rows, row)
@@ -450,22 +464,32 @@ func (s *Server) adminSaveWorkSlots(w http.ResponseWriter, r *http.Request) {
 	}
 	var slots []store.WorkSlot
 	for _, raw := range r.Form["slot"] {
-		parts := strings.SplitN(raw, ":", 2)
-		if len(parts) != 2 {
+		parts := strings.Split(raw, ":")
+		if len(parts) != 2 && len(parts) != 3 {
 			continue
 		}
 		wd, err1 := strconv.Atoi(parts[0])
 		start, err2 := strconv.Atoi(parts[1])
-		if err1 != nil || err2 != nil || wd < 1 || wd > 7 || start < 0 || start+30 > 1440 {
+		if err1 != nil || err2 != nil || wd < 1 || wd > 7 || start < 0 {
 			continue
 		}
-		slots = append(slots, store.WorkSlot{TherapistID: id, Weekday: wd, StartMin: start, EndMin: start + 30})
+		end := start + 30
+		if len(parts) == 3 {
+			e, err3 := strconv.Atoi(parts[2])
+			if err3 != nil || e <= start || e > 1440 {
+				continue
+			}
+			end = e
+		} else if end > 1440 {
+			continue
+		}
+		slots = append(slots, store.WorkSlot{TherapistID: id, Weekday: wd, StartMin: start, EndMin: end})
 	}
 	if err := s.st.SetTherapistWorkSlots(r.Context(), id, slots); err != nil {
 		redirect(w, r, "/admin/team/%d?fehler=%s#arbeitszeiten", id, url.QueryEscape(err.Error()))
 		return
 	}
-	s.audit(r, "update", "therapist", id, 0, auditDetail("Arbeitszeiten gespeichert: %d Halbstunden-Blöcke", len(slots)))
+	s.audit(r, "update", "therapist", id, 0, auditDetail("Arbeitszeiten gespeichert: %d Zeitblöcke", len(slots)))
 	redirect(w, r, "/admin/team/%d?gespeichert=1#arbeitszeiten", id)
 }
 

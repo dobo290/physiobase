@@ -858,7 +858,7 @@ article[id], section[id], details[id] { scroll-margin-top: calc(var(--topbar-h, 
 .work-grid tr.work-hour td, .work-grid tr.work-hour th { border-top: 1px solid var(--pico-muted-border-color); }
 .work-grid td { padding: 0; border-right: 1px solid color-mix(in srgb, var(--pico-muted-border-color) 50%, transparent); border-top: 1px solid color-mix(in srgb, var(--pico-muted-border-color) 35%, transparent); }
 .work-grid td:last-child { border-right: 0; }
-.work-grid label.work-cell { display: block; width: 100%; max-width: none; height: 1.45rem; margin: 0; padding: 0; cursor: crosshair; touch-action: none; background: color-mix(in srgb, var(--pico-muted-color) 8%, transparent); transition: background .06s ease; }
+.work-grid label.work-cell { display: block; width: 100%; max-width: none; height: 1.05rem; margin: 0; padding: 0; cursor: crosshair; touch-action: none; background: color-mix(in srgb, var(--pico-muted-color) 8%, transparent); transition: background .06s ease; }
 .work-grid label.work-cell:hover { background: color-mix(in srgb, var(--pico-primary) 24%, transparent); }
 .work-grid label.work-cell.selected { background: color-mix(in srgb, var(--pico-primary) 72%, var(--pico-card-background-color)); }
 .work-dragging label.work-cell { transition: none; }

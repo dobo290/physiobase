@@ -86,6 +86,10 @@ document.querySelectorAll('[data-work-grid]').forEach(function (form) {
     cell.classList.toggle('selected', on);
   };
 
+  const isLunchBreak = function (min) {
+    return min >= 12 * 60 && min < 12 * 60 + 40;
+  };
+
   const updateSummary = function () {
     const boxes = form.querySelectorAll('input[name="slot"]:checked');
     const sum = form.closest('article') && form.closest('article').querySelector('[data-work-sum]');
@@ -93,8 +97,15 @@ document.querySelectorAll('[data-work-grid]').forEach(function (form) {
     if (boxes.length === 0) {
       sum.textContent = 'noch nicht eingeschränkt';
     } else {
-      const hours = (boxes.length * 0.5).toFixed(1).replace('.', ',');
-      sum.textContent = hours + ' Std./Woche';
+      let totalMin = 0;
+      boxes.forEach(function (cb) {
+        const parts = cb.value.split(':');
+        if (parts.length === 3) totalMin += Number(parts[2]) - Number(parts[1]);
+        else totalMin += 30;
+      });
+      const h = Math.floor(totalMin / 60);
+      const m = String(totalMin % 60).padStart(2, '0');
+      sum.textContent = h + ':' + m + ' Std./Woche';
     }
   };
 
@@ -165,7 +176,7 @@ document.querySelectorAll('[data-work-grid]').forEach(function (form) {
       const anyOn = dayCells.some(isSelected);
       dayCells.forEach(function (c) {
         const min = Number(c.dataset.min);
-        setCell(c, anyOn ? false : (min >= 8 * 60 && min < 17 * 60));
+        setCell(c, anyOn ? false : (min >= 8 * 60 && min < 17 * 60 && !isLunchBreak(min)));
       });
       updateSummary();
     });
@@ -190,8 +201,8 @@ document.querySelectorAll('[data-work-grid]').forEach(function (form) {
         const wd = Number(cell.dataset.wd);
         const min = Number(cell.dataset.min);
         let on = false;
-        if (mode === 'full') on = wd >= 1 && wd <= 5 && min >= 8 * 60 && min < 17 * 60;
-        else if (mode === 'eight') on = wd >= 1 && wd <= 5 && min >= 8 * 60 && min < 16 * 60;
+        if (mode === 'full') on = wd >= 1 && wd <= 5 && min >= 8 * 60 && min < 17 * 60 && !isLunchBreak(min);
+        else if (mode === 'eight') on = wd >= 1 && wd <= 5 && min >= 8 * 60 && min < 16 * 60 && !isLunchBreak(min);
         else if (mode === 'morning') on = wd >= 1 && wd <= 5 && min >= 8 * 60 && min < 12 * 60;
         setCell(cell, on);
       });
