@@ -33,13 +33,17 @@ func (s *Server) setLanguage(w http.ResponseWriter, r *http.Request) {
 		HttpOnly: true, Secure: s.cfg.IsHTTPS(), SameSite: http.SameSiteLaxMode,
 	})
 	target := "/"
-	switch r.PostFormValue("page") {
-	case "login", "first_start":
-		target = "/login"
-	case "login_2fa":
-		target = "/login/2fa"
+	if back := r.PostFormValue("zurueck"); back != "" {
+		target = safeRedirectURL(back)
+	} else {
+		switch r.PostFormValue("page") {
+		case "login", "first_start":
+			target = "/login"
+		case "login_2fa":
+			target = "/login/2fa"
+		}
 	}
-	http.Redirect(w, r, target, http.StatusSeeOther)
+	http.Redirect(w, r, target, http.StatusSeeOther) //nolint:gosec // G710: Ziel ist auf internen Pfad beschränkt, s. safeRedirectURL
 }
 
 func (l uiLanguage) Day(t time.Time) string {
