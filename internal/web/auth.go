@@ -71,6 +71,9 @@ func (s *Server) bootstrapAdmin(ctx context.Context) error {
 	if err != nil || n > 0 {
 		return err
 	}
+	if s.cfg.Username == "" && s.cfg.PasswordHash == "" && !s.cfg.Demo {
+		return s.beginSetup()
+	}
 	if s.cfg.Username == "" || s.cfg.PasswordHash == "" {
 		return errors.New("keine Benutzer vorhanden: PHYSIOBASE_USERNAME und PHYSIOBASE_PASSWORD_HASH für den ersten Admin setzen")
 	}
@@ -226,7 +229,7 @@ func publicPath(p string) bool {
 	// /passkey/registrieren/ prüft selbst: angemeldet ODER gültiger Einrichtungs-Link (neue Benutzer).
 	// /login/2fa ist der zweite Schritt der Anmeldung (Einmalcode).
 	// Manifest und Icons braucht der Browser schon auf der Anmeldeseite (Installation).
-	return p == "/login" || p == "/healthz" || p == "/manifest.webmanifest" ||
+	return p == "/setup" || p == "/sprache" || p == "/login" || p == "/healthz" || p == "/manifest.webmanifest" ||
 		strings.HasPrefix(p, "/login/2fa") ||
 		strings.HasPrefix(p, "/static/") || strings.HasPrefix(p, "/kalender/") ||
 		strings.HasPrefix(p, "/branding/") || strings.HasPrefix(p, "/einrichten/") || strings.HasPrefix(p, "/passkey/login/") ||
@@ -312,6 +315,10 @@ func (s *Server) adminOnly(h http.HandlerFunc) http.HandlerFunc {
 func (s *Server) loginForm(w http.ResponseWriter, r *http.Request) {
 	if _, ok := currentUser(r); ok {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	if s.setupOpen(r) {
+		s.render(w, r, "first_start", http.StatusOK, nil)
 		return
 	}
 	s.render(w, r, "login", http.StatusOK, nil)

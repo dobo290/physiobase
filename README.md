@@ -6,7 +6,9 @@
 
 > **Status: Pre-1.0 (alpha).** Evaluate with **fictional patient data only** — not yet recommended as the sole authoritative clinical record. Retention protection, revision-safe assessments, optimistic locking, opt-in per-patient access rights/locum mode, mandatory MFA, audit logging and backup/restore drills are in place; encryption at rest, upload malware scanning, consent management and GKV DTA electronic billing remain open. See [Compliance](docs/compliance.md) and [Clinical content and review status](#clinical-content-and-review-status).
 
-> **Naming:** *PhysioBase* is the working name; the project will be renamed to **euThesa — open source | therapeutic practice** with the beta release ([details](docs/naming-and-philosophy.md)). The current user interface is in **German**.
+> **Naming:** *PhysioBase* is the working name; the project will be renamed to **euThesa — open source | therapeutic practice** with the beta release ([details](docs/naming-and-philosophy.md)). German is the default. **English and Dutch** are available for sign-in, first setup and selected screens; clinical forms and documents are not automatically translated.
+
+**New in 0.32.0:** Start with a private [sample homepage and live preview](docs/user-guide.md#language-and-website-preview), or [host a static site from a folder](docs/hosting.md#static-site-from-a-folder). For a fresh installation, complete [first admin setup](docs/installation.md#first-admin) before exposing the service.
 
 ![Assessment with body chart](docs/preview-befund.png)
 

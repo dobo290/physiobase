@@ -37,6 +37,7 @@ type Server struct {
 
 	sessionKey []byte
 	loginSem   chan struct{}
+	firstStart setupState
 	// pause ist die künstliche Verzögerung bei fehlgeschlagenen Versuchen
 	// (Brute-Force-Bremse). In Tests über PHYSIOBASE_TEST_NO_DELAY abschaltbar.
 	pause func(time.Duration)
@@ -81,7 +82,7 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 	}
 	s.wa = wa
 	for _, p := range []string{
-		"index", "entry", "edit", "handouts", "handout", "login", "login_2fa", "patients", "patient", "befund", "compare", "summary", "appointments", "appointment", "settings",
+		"index", "entry", "edit", "handouts", "handout", "first_start", "login", "login_2fa", "patients", "patient", "befund", "compare", "summary", "appointments", "appointment", "settings",
 		"admin", "admin_users", "admin_user", "admin_symbols", "admin_auth", "admin_patients", "admin_audit", "admin_forms", "admin_notifications", "notifications", "retention_block", "befund_revision", "patient_export", "account", "setup", "patient_test", "test_history", "assessment_search",
 		"admin_website", "admin_website_push", "admin_website_stats", "admin_tariffs", "admin_team", "admin_therapist", "admin_backup", "billing", "recall", "calendar", "dashboard", "block", "note", "prescription",
 	} {
@@ -107,6 +108,9 @@ func (s *Server) Handler() http.Handler {
 	static, _ := fs.Sub(physiobase.StaticFS, "web/static")
 	mux.Handle("GET /static/", http.StripPrefix("/static/", cacheForever(http.FileServerFS(static))))
 	mux.HandleFunc("GET /healthz", s.health)
+	mux.HandleFunc("GET /setup", http.NotFound)
+	mux.HandleFunc("POST /setup", s.firstAdmin)
+	mux.HandleFunc("POST /sprache", s.setLanguage)
 	mux.HandleFunc("GET /login", s.loginForm)
 	mux.HandleFunc("POST /login", s.login)
 	mux.HandleFunc("GET /login/2fa", s.loginTwoFactorForm)
@@ -509,6 +513,13 @@ var funcs = template.FuncMap{
 func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, status int, data map[string]any) {
 	if data == nil {
 		data = map[string]any{}
+	}
+	lang := requestLanguage(r)
+	data["Lang"] = lang
+	data["Languages"] = map[string]string{"de": "Deutsch", "en": "English", "nl": "Nederlands"}
+	data["PageName"] = page
+	if !strings.HasSuffix(page, "print") {
+		w.Header().Set("Content-Language", string(lang))
 	}
 	data["Practice"] = s.practice()
 	if u, ok := currentUser(r); ok {

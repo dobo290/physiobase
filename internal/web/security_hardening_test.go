@@ -30,8 +30,8 @@ func TestLoginSemaphoreReleasedBeforePause(t *testing.T) {
 		}
 	}
 
-	// Mehr Fehlversuche gleichzeitig starten als maxConcurrentLogins erlaubt:
-	// Alle müssen während ihrer pause() den Semaphor bereits freigegeben haben.
+	// Overlap the pauses, not bcrypt: more than maxConcurrentLogins concurrent
+	// password checks may legitimately return 429 before reaching pause().
 	var wg sync.WaitGroup
 	badAttempts := maxConcurrentLogins + 2
 	for range badAttempts {
@@ -49,14 +49,11 @@ func TestLoginSemaphoreReleasedBeforePause(t *testing.T) {
 				t.Errorf("bad login status = %d, want 401", res.StatusCode)
 			}
 		}()
-	}
-
-	// Warten, bis mindestens maxConcurrentLogins Fehlversuche in pause() stecken.
-	for range maxConcurrentLogins {
 		select {
 		case <-entered:
 		case <-time.After(5 * time.Second):
 			close(release)
+			wg.Wait()
 			t.Fatal("Fehlversuche haben pause() nicht erreicht")
 		}
 	}

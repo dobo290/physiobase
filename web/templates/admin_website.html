@@ -1,25 +1,38 @@
-{{define "title"}}Praxiswebsite{{end}}
+{{define "title"}}{{$.Lang.T "Praxiswebsite"}}{{end}}
 {{define "content"}}
-<h1>Praxiswebsite</h1>
-{{if not .Enabled}}<p>Der öffentliche Website-Port ist ausgeschaltet. Die Vorschau funktioniert trotzdem.</p>{{end}}
-<nav aria-label="Seite bearbeiten">{{range .Sections}}<a href="/admin/website?seite={{.Slug}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{.Label}}</a> {{end}} · <a href="/admin/website/aktuelles">Hinweise &amp; Öffnungszeiten</a> · <a href="/admin/website/statistics">Statistik</a></nav>
-<h2>{{.Section.Label}}</h2>
-<p>{{if .Live}}Eine Fassung ist veröffentlicht. Ein neuer Entwurf ändert diese Fassung nicht.{{else}}Diese Seite ist nicht veröffentlicht.{{end}}</p>
+<h1>{{$.Lang.T "Praxiswebsite"}}</h1>
+<nav class="website-tabs" aria-label="{{$.Lang.T "Seite bearbeiten"}}">{{range .Sections}}<a href="/admin/website?seite={{.Slug}}" {{if eq .Slug $.Section.Slug}}aria-current="page"{{end}}>{{$.Lang.T .Label}}</a> {{end}} · <a href="/admin/website/aktuelles">{{$.Lang.T "Hinweise & Öffnungszeiten"}}</a> · <a href="/admin/website/statistics">{{$.Lang.T "Statistik"}}</a></nav>
+<p><strong>{{$.Lang.T .Section.Label}}</strong> · {{if .Example}}{{$.Lang.T "Beispielseite – direkt anpassen und als Entwurf speichern."}}{{else if .Live}}{{$.Lang.T "Eine Fassung ist veröffentlicht. Ein neuer Entwurf ändert diese Fassung nicht."}}{{else}}{{$.Lang.T "Diese Seite ist nicht veröffentlicht."}}{{end}}
+{{if not .Enabled}}<small>{{$.Lang.T "Öffentlicher Website-Port aus."}}</small>{{end}}</p>
+<a class="website-jump" href="#website-preview">{{$.Lang.T "Zur Vorschau ↓"}}</a>
 {{if .Section.Legal}}<p>Diese Vorlage ist eine Ausfüllhilfe. Bitte an die Praxis und das tatsächliche Hosting anpassen und nicht zutreffende Felder entfernen.</p>{{end}}
-<form method="post" action="/admin/website?seite={{.Section.Slug}}">
-<label>Titel <input name="titel" required maxlength="160" value="{{.Page.Title}}"></label>
-<label>Beschreibung für Suchmaschinen und Vorschau (optional, höchstens 300 Zeichen) <input name="beschreibung" maxlength="300" value="{{.Page.Description}}"></label>
-<label>Titelbild (Hero, optional) <select name="titelbild"><option value="0">Kein Titelbild</option>{{range .Pictures}}<option value="{{.ID}}" {{if eq .ID $.Page.HeroImage}}selected{{end}}>{{.Label}} (Bild {{.ID}})</option>{{end}}</select></label>
-<label>Inhalt (Markdown) <textarea id="website-inhalt" name="inhalt" rows="16" maxlength="20000">{{.Page.Body}}</textarea></label>
+<div class="website-workspace">
+<form id="website-editor" method="post" action="/admin/website?seite={{.Section.Slug}}">
+<label>{{$.Lang.T "Titel"}} <input name="titel" required maxlength="160" value="{{.Page.Title}}"></label>
+<label>{{$.Lang.T "Beschreibung (optional, max. 300 Zeichen)"}} <input name="beschreibung" maxlength="300" value="{{.Page.Description}}"></label>
+<label>{{$.Lang.T "Titelbild (optional)"}} <select name="titelbild"><option value="0">{{$.Lang.T "Kein Titelbild"}}</option>{{range .Pictures}}<option value="{{.ID}}" {{if eq .ID $.Page.HeroImage}}selected{{end}}>{{.Label}} (Bild {{.ID}})</option>{{end}}</select></label>
+<label>{{$.Lang.T "Inhalt (Markdown)"}} <textarea id="website-inhalt" name="inhalt" rows="16" maxlength="20000">{{.Page.Body}}</textarea></label>
 {{if .Section.Legal}}<label><input type="checkbox" name="geprueft" value="ja"> Angaben für die Veröffentlichung geprüft</label>{{end}}
-<button name="aktion" value="entwurf">Entwurf speichern</button>
-<button name="aktion" value="veroeffentlichen">Diese Fassung veröffentlichen</button>
-<fieldset><legend>Inhaltsmodul hinzufügen</legend>
-<label>Modul <select name="modul">{{range .Blocks}}<option value="{{.Key}}">{{.Label}}</option>{{end}}</select></label>
-<button name="aktion" value="modul">An den Entwurf anhängen und speichern</button></fieldset>
+<button name="aktion" value="entwurf">{{$.Lang.T "Entwurf speichern"}}</button>
+<button class="secondary" name="aktion" value="vorschau" formtarget="website-preview">{{$.Lang.T "Vorschau aktualisieren"}}</button>
+<button class="outline" name="aktion" value="veroeffentlichen">{{$.Lang.T "Diese Fassung veröffentlichen"}}</button>
+<fieldset><legend>{{$.Lang.T "Inhaltsmodul hinzufügen"}}</legend>
+<label>{{$.Lang.T "Modul"}} <select name="modul">{{range .Blocks}}<option value="{{.Key}}">{{.Label}}</option>{{end}}</select></label>
+<button name="aktion" value="modul">{{$.Lang.T "An den Entwurf anhängen und speichern"}}</button></fieldset>
 </form>
-<p><a href="/admin/website/vorschau?seite={{.Section.Slug}}">Gespeicherten Entwurf ansehen</a></p>
-<details id="website-bilder"><summary>Website-Bilder und Platzierung</summary>
+<section class="website-preview" id="website-preview">
+<a class="website-jump" href="#website-editor">{{$.Lang.T "Zurück zum Editor ↑"}}</a>
+<h3>{{$.Lang.T "Vorschau"}} · {{$.Lang.T .Section.Label}}</h3>
+<p class="muted" id="website-status" data-loading="{{.Lang.T "Nicht gespeichert · Vorschau wird aktualisiert …"}}"
+ data-invalid="{{.Lang.T "Nicht gespeichert · Bitte Eingaben prüfen."}}"
+ data-unsaved="{{.Lang.T "Private Vorschau · Änderungen nicht gespeichert"}}"
+ data-private="{{.Lang.T "Private Vorschau"}}">{{$.Lang.T "Privat · nicht öffentlich"}}</p>
+<button type="button" class="js-only secondary outline small" id="website-phone" aria-pressed="false">{{$.Lang.T "Handybreite"}}</button>
+<button form="website-editor" class="secondary outline small" name="aktion" value="vorschau" formtarget="_blank">{{$.Lang.T "In neuem Tab öffnen"}}</button>
+<iframe title="Website-Vorschau: {{$.Lang.T .Section.Label}}" name="website-preview" sandbox="allow-same-origin" src="/admin/website/vorschau?seite={{.Section.Slug}}"></iframe>
+</section>
+</div>
+<details id="website-bilder"><summary>{{$.Lang.T "Website-Bilder und Platzierung"}}</summary>
 <p>Vor dem Hochladen Änderungen am Seitentext als Entwurf speichern. Nur für die öffentliche Website bestimmte Fotos verwenden. Keine Patientenunterlagen hochladen. Der Alternativtext beschreibt das Bild für Menschen, die es nicht sehen können.</p>
 {{if not .Demo}}<form method="post" enctype="multipart/form-data" action="/admin/website/bilder?seite={{.Section.Slug}}">
 <label>Bildbeschreibung <input name="label" maxlength="120" required></label>
@@ -31,7 +44,7 @@
 <button type="button" class="js-only" data-website-bild="{{.Snippet}}">An der Schreibmarke einfügen</button>
 <form method="post" action="/admin/website/bilder/{{.ID}}/loeschen?seite={{$.Section.Slug}}"><button>Unbenutztes Bild löschen</button></form></article>
 {{else}}<p>Noch keine Website-Bilder vorhanden.</p>{{end}}</details>
-<details><summary>Design für die gesamte Website</summary>
+<details><summary>{{$.Lang.T "Design für die gesamte Website"}}</summary>
 <form method="post" action="/admin/website/design?seite={{.Section.Slug}}">
 <p class="muted">Farben, Schriften, Formen und Abstände bilden ein eigenes Erscheinungsbild. Alle Werte bleiben unabhängig von der App und lassen sich als Entwurf privat prüfen.</p>
 <fieldset><legend>Farben</legend>
@@ -63,17 +76,22 @@
 <small>Freie Regeln für alle Elemente der öffentlichen Seite: beliebige Selektoren, Farben, Verläufe, Schatten, Abstände, Typografie. Keine externen Ressourcen: <code>url()</code>, <code>@import</code>, <code>@font-face</code>, HTTP-Adressen und Escapes werden abgelehnt. Beispiel: <code>main img { border-radius: 50%; max-width: 18rem; }</code></small>
 <p>Ein Designentwurf gilt für die private Seitenvorschau. Erst das Veröffentlichen ändert die öffentliche Website.</p>
 <button name="aktion" value="entwurf">Designentwurf speichern</button><button name="aktion" value="veroeffentlichen">Design veröffentlichen</button></form></details>
-<details><summary>Kontaktformular</summary>
+<details><summary>{{$.Lang.T "Kontaktformular"}}</summary>
 <p>Das Formular sendet per SMTP an die hier hinterlegte Adresse. Es speichert keine Nachrichten in der Website-Datenbank. Spam-Bremse: verstecktes Feld und Begrenzung auf drei Anfragen pro 15 Minuten. E-Mail-Versand: {{if .MailConfigured}}eingerichtet{{else}}nicht eingerichtet (PHYSIOBASE_SMTP_*){{end}}.</p>
 <form method="post" action="/admin/website/kontakt?seite={{.Section.Slug}}">
 <label>Empfängeradresse für Kontaktanfragen <input name="kontakt" type="email" maxlength="254" value="{{.ContactTo}}" placeholder="praxis@example.org"></label>
 <button>Empfänger speichern</button></form>
 <p class="muted">{{if .ContactReady}}Das Formular ist auf der öffentlichen Kontaktseite aktiv.{{else}}Das Formular ist erst aktiv, wenn SMTP eingerichtet und eine gültige Empfängeradresse gespeichert ist.{{end}}</p>
 </details>
-<details><summary>Besucherstatistik</summary>
+<details>
+<summary>{{$.Lang.T "Eigene Website aus einem Ordner"}}</summary>
+<p>Alternative zum Baukasten: Auf dem Server im Projektordner <code>public-site/</code> eine <code>index.html</code> mit Bildern, CSS und weiteren Seiten ablegen oder per SFTP hochladen. Nur öffentliche Dateien, keine Verknüpfungen, Praxisdaten oder Zugangsdaten.</p>
+<p>Den separaten Caddy-Dienst mit <code>podman-compose -f compose.website.yml up -d</code> starten. Eine eigene öffentliche Domain per Reverse Proxy auf <code>127.0.0.1:8082</code> leiten, niemals auf die App-Domain. Änderungen im Ordner sind sofort öffentlich. Impressum und Datenschutz selbst ergänzen. Vorschau, Kontaktformular und Statistik des Baukastens gelten dort nicht.</p>
+</details>
+<details><summary>{{$.Lang.T "Besucherstatistik"}}</summary>
 <p>Status: {{if .StatsEnabled}}eingeschaltet – nur nach Einwilligung, 30 Tage Aufbewahrung.{{else}}ausgeschaltet (Standard, keine Cookies).{{end}} Ein-/Ausschalten über <code>PHYSIOBASE_SITE_STATS</code>.</p>
 <p><a href="/admin/website/statistics">Statistik öffnen</a></p>
 </details>
 <script src="/static/website-editor.js?v={{.Version}}" defer></script>
-{{if .Live}}<form method="post" action="/admin/website?seite={{.Section.Slug}}"><button name="aktion" value="zurueckziehen">Veröffentlichung zurückziehen</button></form>{{end}}
+{{if .Live}}<form method="post" action="/admin/website?seite={{.Section.Slug}}"><button name="aktion" value="zurueckziehen">{{$.Lang.T "Veröffentlichung zurückziehen"}}</button></form>{{end}}
 {{end}}

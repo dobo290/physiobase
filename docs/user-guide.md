@@ -1,11 +1,24 @@
 # Usage & Features – Practice User Manual
 
-**As of:** 20.12.2026 · **Version:** 0.31.2 · *Deutsch: [Bedienung & Features](bedienung.md) / [Wiki (DE)](Bedienung-und-Features)*
+**As of:** 28.12.2026 · **Version:** 0.32.0 · *Deutsch: [Bedienung & Features](bedienung.md) / [Wiki (DE)](Bedienung-und-Features)*
 
 This manual explains the day-to-day usage of **PhysioBase** – organized by
 workflow as a quick reference for therapists, reception staff, editors and
-administrators. Note that the application's UI labels are currently in German,
-so German button and menu labels are quoted alongside their English explanations.
+administrators. German labels are quoted where translations are still incomplete.
+
+## Language and website preview
+
+Select Deutsch, English or Nederlands at sign-in or in the footer. The choice
+is stored in this browser, not in patient records. On a new installation use
+the one-time code to create the first admin before opening access.
+
+As an admin, open **Practice website** (`/admin/website`). The editable German
+sample appears only when there is no homepage draft. Edit title, description,
+cover or Markdown; after half a second the private preview updates without
+saving. Use **Phone width** or **Open in new tab**. On narrow screens jump
+between the editor and preview. Without JavaScript use **Refresh preview**.
+Save a draft before switching pages or uploading images. Publish explicitly
+after checking the text and legal pages. The public listener is optional.
 
 ---
 

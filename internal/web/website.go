@@ -43,13 +43,29 @@ func (s *Server) websiteContactTo(r *http.Request) (string, bool, error) {
 	return to, ready, nil
 }
 
-func (s *Server) websiteDraft(r *http.Request, sec site.Section) (store.WebsitePage, bool, error) {
+func (s *Server) websiteDraft(r *http.Request, sec site.Section) (store.WebsitePage, bool, bool, error) {
 	p, live, err := s.st.WebsiteDraft(r.Context(), sec.Slug)
 	if !errors.Is(err, store.ErrNotFound) {
-		return p, live, err
+		return p, live, false, err
 	}
 	p.Title = sec.Label
 	switch sec.Slug {
+	case "start":
+		p.Title = "Willkommen in unserer Praxis"
+		p.Description = "Lernen Sie unsere Praxis kennen und erfahren Sie, wie Sie Ihren ersten Termin vorbereiten können."
+		p.Body = `## Gemeinsam Ihre Ziele erreichen
+
+Was möchten Sie im Alltag wieder leichter schaffen? Bei Ihrem ersten Termin besprechen wir Ihre Beschwerden, Ihre Ziele und die nächsten Schritte.
+
+## Ihr erster Besuch
+
+- Bringen Sie bitte Ihre Verordnung mit, falls vorhanden.
+- Halten Sie relevante Vorbefunde bereit.
+- Notieren Sie sich Fragen, die Sie mit uns besprechen möchten.
+
+## Termine und Kontakt
+
+Bitte vereinbaren Sie vor Ihrem Besuch einen Termin. Teilen Sie uns gerne vorab mit, wenn Sie Unterstützung beim Zugang zur Praxis benötigen.`
 	case "impressum":
 		p.Body = site.Imprint
 		if v := s.address(); v != "" {
@@ -61,7 +77,7 @@ func (s *Server) websiteDraft(r *http.Request, sec site.Section) (store.WebsiteP
 	case "datenschutz":
 		p.Body = site.Privacy
 	}
-	return p, false, nil
+	return p, false, sec.Slug == "start", nil
 }
 
 func (s *Server) websiteEditor(w http.ResponseWriter, r *http.Request) {
@@ -69,7 +85,7 @@ func (s *Server) websiteEditor(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	p, live, err := s.websiteDraft(r, sec)
+	p, live, example, err := s.websiteDraft(r, sec)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -99,7 +115,7 @@ func (s *Server) websiteEditor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, r, "admin_website", 200, map[string]any{
-		"Design": theme, "Pictures": pictures, "Page": p, "Live": live,
+		"Design": theme, "Pictures": pictures, "Page": p, "Live": live, "Example": example,
 		"Enabled": s.cfg.SitePort != 0, "Section": sec, "Sections": site.Sections, "Blocks": site.Blocks,
 		"ContactTo": contactTo, "ContactReady": contactReady, "MailConfigured": s.cfg.SMTP.Enabled(), "StatsEnabled": s.cfg.SiteStats,
 	})
@@ -110,11 +126,15 @@ func (s *Server) previewWebsite(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	p, _, err := s.websiteDraft(r, sec)
+	p, _, _, err := s.websiteDraft(r, sec)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
+	s.renderWebsitePreview(w, r, sec, p)
+}
+
+func (s *Server) renderWebsitePreview(w http.ResponseWriter, r *http.Request, sec site.Section, p store.WebsitePage) {
 	live, err := s.st.LiveSlugs(r.Context())
 	if err != nil {
 		s.fail(w, r, err)
@@ -163,7 +183,7 @@ func (s *Server) saveWebsite(w http.ResponseWriter, r *http.Request) {
 	switch action := r.PostForm.Get("aktion"); action {
 	case "zurueckziehen":
 		err = s.st.UnpublishPage(r.Context(), sec.Slug)
-	case "entwurf", "veroeffentlichen", "modul":
+	case "entwurf", "veroeffentlichen", "modul", "vorschau":
 		hero := int64(0)
 		if raw := r.PostForm.Get("titelbild"); raw != "" {
 			parsed, convErr := strconv.ParseInt(raw, 10, 64)
@@ -206,6 +226,10 @@ func (s *Server) saveWebsite(w http.ResponseWriter, r *http.Request) {
 		}
 		if p.Title == "" || len([]rune(p.Title)) > 160 || len([]rune(p.Body)) > 20000 || len([]rune(p.Description)) > 300 {
 			http.Error(w, "Titel (1–160 Zeichen), Beschreibung (höchstens 300 Zeichen) und Inhalt (höchstens 20.000 Zeichen) prüfen.", http.StatusBadRequest)
+			return
+		}
+		if action == "vorschau" {
+			s.renderWebsitePreview(w, r, sec, p)
 			return
 		}
 		if action == "veroeffentlichen" && sec.Legal && (strings.TrimSpace(p.Body) == "" || strings.Contains(p.Body, "{{") || strings.Contains(p.Body, "}}") || r.PostForm.Get("geprueft") != "ja") {

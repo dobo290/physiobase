@@ -33,7 +33,7 @@
 <input type="hidden" name="t.appt.n" value="{{len $f.Rows}}">
 <div class="row appt-bulk-actions">
   <button type="button" class="addrow js-only secondary outline small" data-table="appt">+ Zeile (eine Woche später)</button>
-  <label class="small-label">Kostenträger <input name="payer" value="{{$f.Payer}}" placeholder="z. B. GKV, Privat, Selbstzahler"></label>
+  <label class="small-label">Kostenträger <input name="payer" value="{{$f.Payer}}" placeholder="GKV, Privat …"></label>
   <label class="small-label">Ort <input name="location" value="{{$f.Location}}" placeholder="{{if $f.Address}}{{$f.Address}}{{else}}Praxis / Hausbesuch{{end}}"></label>
 </div>
 <small class="muted">Leere Zeilen werden ignoriert. „+ Zeile“ übernimmt Uhrzeit, Dauer, Behandler und Art der letzten Zeile und setzt das Datum eine Woche später.</small>

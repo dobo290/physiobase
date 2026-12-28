@@ -12,3 +12,4 @@ tests/e2e/node_modules/
 tests/e2e/report/
 tests/e2e/test-results/
 tests/e2e/package-lock.json
+/public-site/

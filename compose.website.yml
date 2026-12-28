@@ -1,0 +1,16 @@
+# Optional standalone static site. Proxy a dedicated hostname to this loopback port.
+services:
+  public-site:
+    image: docker.io/library/caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile"]
+    networks: [static-site]
+    ports:
+      - "127.0.0.1:8082:8080"
+    volumes:
+      - ./public-site:/srv:ro
+      - ./Caddyfile.website:/etc/caddy/Caddyfile:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges"]
+    restart: unless-stopped
+networks:
+  static-site: {}

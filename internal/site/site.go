@@ -110,7 +110,11 @@ func Render(w http.ResponseWriter, p store.WebsitePage, section Section, live ma
 	}{menu, footer, section, view, p.Title, view.Description, template.HTML(body.String())}); err != nil { //nolint:gosec // G203: Goldmark omits raw HTML and unsafe destinations.
 		return err
 	}
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+	ancestors := "'none'"
+	if view.Preview {
+		ancestors = "'self'"
+	}
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors "+ancestors)
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-store")

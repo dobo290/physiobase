@@ -36,6 +36,7 @@ type Config struct {
 	RetentionYears  int // Aufbewahrungsfrist für Patientendaten (§ 630f BGB), 0 = aus
 	Username        string
 	PasswordHash    string
+	SetupToken      string
 	PracticeName    string
 	BaseURL         string
 	Seed            bool
@@ -81,6 +82,7 @@ func Load() (*Config, error) {
 		DataDir:      get("DATA_DIR", "./data"),
 		Username:     get("USERNAME", ""),
 		PasswordHash: get("PASSWORD_HASH", ""),
+		SetupToken:   get("SETUP_TOKEN", ""),
 		PracticeName: get("PRACTICE_NAME", "PhysioBase"),
 		BaseURL:      strings.TrimRight(get("BASE_URL", ""), "/"),
 	}

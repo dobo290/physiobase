@@ -1,10 +1,26 @@
 # Bedienung & Features – Handbuch für den Praxisalltag
 
-**Stand:** 20.12.2026 · **Version:** 0.31.2 · *English: [Usage & Features](user-guide.md) / [Wiki (EN)](Usage-and-Features)*
+**Stand:** 28.12.2026 · **Version:** 0.32.0 · *English: [Usage & Features](user-guide.md) / [Wiki (EN)](Usage-and-Features)*
 
 Dieses Handbuch erklärt die tägliche Bedienung von **PhysioBase** – nach Arbeitsbereichen geordnet, zum schnellen Nachschlagen für Therapeut\*innen, Empfang/Assistenz, Redaktion und Admins.
 
 ---
+
+## Sprache und Website-Vorschau
+
+Bei der Anmeldung oder unten auf der Seite **Deutsch**, **English** oder
+**Nederlands** auswählen. Die Auswahl gilt für diesen Browser. Nicht alle
+Bereiche sind übersetzt; Patientenakten und Vorlagen bleiben unverändert.
+Bei einer neuen Installation zuerst mit dem Einmalcode das erste Admin-Konto anlegen.
+
+Unter **Admin → Praxiswebsite** erscheint die Beispielseite nur, wenn noch
+kein Startseitenentwurf existiert. Titel, Beschreibung, Titelbild und Text
+ändern: Nach einer halben Sekunde aktualisiert sich die private Vorschau.
+**Handybreite** und **In neuem Tab öffnen** zeigen weitere Ansichten.
+Auf kleinen Bildschirmen führen Sprunglinks zum Editor und zurück. Ohne
+JavaScript **Vorschau aktualisieren** wählen. Vor Seitenwechsel oder Bildupload
+**Entwurf speichern**. Erst nach Prüfung von Inhalt, Impressum und Datenschutz
+**Diese Fassung veröffentlichen**. Der öffentliche Port muss dafür erreichbar sein.
 
 ## Inhaltsverzeichnis
 

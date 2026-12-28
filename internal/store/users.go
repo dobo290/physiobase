@@ -128,6 +128,21 @@ func (s *Store) UserByWebAuthnID(ctx context.Context, wid []byte) (User, error) 
 	return u, notFound(err)
 }
 
+// CreateFirstAdmin checks and inserts in one SQLite statement, including across processes.
+func (s *Store) CreateFirstAdmin(ctx context.Context, name, hash string) (bool, error) {
+	wid := make([]byte, 32)
+	if _, err := rand.Read(wid); err != nil {
+		return false, err
+	}
+	res, err := s.db.ExecContext(ctx, `INSERT INTO users (username, display_name, password_hash, role, active, webauthn_id)
+	SELECT ?, '', ?, 'admin', 1, ? WHERE NOT EXISTS (SELECT 1 FROM users)`, name, hash, wid)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n == 1, err
+}
+
 func (s *Store) CreateUser(ctx context.Context, u User) (int64, error) {
 	wid := make([]byte, 32)
 	if _, err := rand.Read(wid); err != nil {

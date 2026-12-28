@@ -82,7 +82,7 @@
         <label>Diagnosegruppe <input name="diagnosis_group" value="{{.RX.DiagnosisGroup}}"></label>
         <label>ICD-10 <input name="icd10" value="{{.RX.ICD10}}"></label>
         <label>Leitsymptomatik <input name="leading_symptom" value="{{.RX.LeadingSymptom}}"></label>
-        <label>Therapiefrequenz (laut Verordnung) <input name="therapy_frequency" value="{{.RX.TherapyFrequency}}" placeholder="z. B. 1–3× wöchentlich"></label>
+        <label>Therapiefrequenz (laut Verordnung) <input name="therapy_frequency" value="{{.RX.TherapyFrequency}}" placeholder="z. B. 1–3×/Woche"></label>
       </div>
       <div class="checkrow">
         <label class="checkline"><input type="checkbox" name="house_visit" value="1"{{if .RX.HouseVisit}} checked{{end}}> Hausbesuch verordnet</label>

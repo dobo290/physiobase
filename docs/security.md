@@ -1,5 +1,14 @@
 # Security and deployment considerations
 
+- Provision an empty database from a trusted network. Protect the one-time
+  setup token and logs. Only the first admin can be inserted via `POST /setup`;
+  a database guard prevents parallel creation. Setup is rate limited, uncached
+  and closed once an account exists. See [installation](installation.md).
+- Website preview is admin-only and sandboxed. Unsaved content is sent to
+  the application for rendering, not stored as a draft or published. Never
+  put patient information in website content. Host custom HTML on a separate
+  origin; see [static hosting](hosting.md#static-site-from-a-folder).
+
 - Sessions are signed cookies (user, session version, expiry, HMAC), checked
   against the database on every request. Logging out, changing the password or
   deactivating a user increments `session_version` and ends that user's sessions
@@ -78,7 +87,7 @@ Every response carries:
 
 | Header | Value | Why |
 |---|---|---|
-| `Content-Security-Policy` | `default-src 'self'; …; frame-ancestors 'none'; base-uri 'none'` | No inline scripts, no framing |
+| `Content-Security-Policy` | `default-src 'self'; …; frame-ancestors 'none'; base-uri 'none'` | No inline scripts; only the private website preview permits same-origin framing |
 | `X-Content-Type-Options` | `nosniff` | No MIME sniffing |
 | `Referrer-Policy` | `same-origin` | No referrer to other origins |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()` | The app needs none of them |

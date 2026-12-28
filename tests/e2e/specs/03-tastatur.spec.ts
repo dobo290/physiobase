@@ -8,7 +8,7 @@ test("Strg+S speichert den Befund", async ({ page }) => {
   await page.goto("/patienten");
   await page.getByLabel("Name").fill("Tastaturpatient");
   await page.getByRole("button", { name: "Anlegen" }).click();
-  await page.getByRole("button", { name: "+ Erstbefund (leer)" }).click();
+  await page.getByRole("button", { name: "+ Erstbefund", exact: true }).click();
   await expect(page.locator("#befund-form")).toBeVisible();
 
   const url = page.url();

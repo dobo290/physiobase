@@ -1,4 +1,4 @@
-{{define "title"}}Anmelden{{end}}
+{{define "title"}}{{$.Lang.T "Anmelden"}}{{end}}
 {{define "content"}}
 {{if .Demo}}
 <article class="demo-box">
@@ -11,19 +11,19 @@
 {{end}}
 <p class="muted login-version">PhysioBase {{.Version}}</p>
 <article class="narrow">
-  <h2>Anmelden</h2>
-  {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+  <h2>{{$.Lang.T "Anmelden"}}</h2>
+  {{with .Error}}<p class="error" role="alert">{{$.Lang.T .}}</p>{{end}}
   <form method="post" action="/login">
-    <label>Benutzername <input name="username" autocomplete="username" required autofocus></label>
-    <label>Passwort <input name="password" type="password" autocomplete="current-password" required></label>
-    <button type="submit">Anmelden</button>
+    <label>{{$.Lang.T "Benutzername"}} <input name="username" autocomplete="username" required autofocus></label>
+    <label>{{$.Lang.T "Passwort"}} <input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit">{{$.Lang.T "Anmelden"}}</button>
   </form>
-  <p class="muted install-hint">Als App nutzen: im Browser <strong>Zum Home-Bildschirm</strong>
-     hinzufügen (iOS: Teilen-Symbol) – dann startet PhysioBase ohne Adressleiste.</p>
+  <p class="muted install-hint">{{$.Lang.T "Als App nutzen: im Browser"}} <strong>{{$.Lang.T "Zum Home-Bildschirm"}}</strong>
+     {{$.Lang.T "hinzufügen (iOS: Teilen-Symbol) – dann startet PhysioBase ohne Adressleiste."}}</p>
   {{if .PasskeyLogin}}
   <div class="js-only passkey-login">
-    <p class="muted">oder</p>
-    <button type="button" class="secondary" data-passkey-login>🔑 Mit Passkey anmelden</button>
+    <p class="muted">{{$.Lang.T "oder"}}</p>
+    <button type="button" class="secondary" data-passkey-login>🔑 {{.Lang.T "Mit Passkey anmelden"}}</button>
     <p class="error" data-passkey-msg hidden></p>
   </div>
   {{end}}

@@ -8,7 +8,7 @@ test("Testsuche im Befund zeigt Vorschläge", async ({ page }) => {
   await page.goto("/patienten");
   await page.getByLabel("Name").fill("Suchpatient");
   await page.getByRole("button", { name: "Anlegen" }).click();
-  await page.getByRole("button", { name: "+ Erstbefund (leer)" }).click();
+  await page.getByRole("button", { name: "+ Erstbefund", exact: true }).click();
 
   const feld = page.locator("#test-search");
   await expect(feld).toBeVisible();

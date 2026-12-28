@@ -5,7 +5,8 @@ are embedded in the binary.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PHYSIOBASE_USERNAME` | — | First admin, created on first start when no users exist |
+| `PHYSIOBASE_SETUP_TOKEN` | generated | One-time first-admin code, 24–256 bytes if supplied; otherwise printed at startup during setup |
+| `PHYSIOBASE_USERNAME` | — | Optional first admin for unattended setup; requires the password hash |
 | `PHYSIOBASE_PASSWORD_HASH` | — | bcrypt hash of that admin's password (first start only) |
 | `PHYSIOBASE_PORT` | `8080` | Listen port (application, keep LAN-only) |
 | `PHYSIOBASE_SITE_PORT` | — | Optional public website port; empty = website listener off; must differ from the application port |
@@ -38,8 +39,11 @@ are embedded in the binary.
 | `PHYSIOBASE_RETENTION_YEARS` | `10` | Retention period for patient records in years (§ 630f Abs. 3 BGB). `0` disables the deletion guard – only for tests or throw-away instances |
 
 Users live in the database. On first start, `PHYSIOBASE_USERNAME` and
-`PHYSIOBASE_PASSWORD_HASH` create the first admin; without them and without
-users, the server refuses to start. There is no mode without login.
+`PHYSIOBASE_PASSWORD_HASH` create the first admin. With neither field and no users, non-demo installations
+offer [browser setup](installation.md#first-admin). Providing only one field
+on an empty database fails closed. There is no mode without login.
+The UI uses a supported `pb_lang` cookie (de/en/nl), then the browser's
+`Accept-Language` preference, then German. No language variable is required.
 Passkeys need `PHYSIOBASE_BASE_URL` set to the `https://` address of the app.
 
 ## Container user (PUID / PGID)

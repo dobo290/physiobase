@@ -1,5 +1,19 @@
 # Installation
 
+### First admin
+
+On a fresh non-demo database leave both bootstrap fields blank in `.env`.
+Keep access private until setup is complete. Start the service, read the
+one-time code with `podman logs physiobase` or supply a unique random
+`PHYSIOBASE_SETUP_TOKEN` (24–256 bytes) before starting. Protect the logs.
+Open `/login` over loopback or HTTPS, choose a language, enter the code and
+create the first password admin. Sign in normally and configure MFA. Remove
+any configured setup token from the deployment environment afterwards.
+
+For unattended installs set **both** `PHYSIOBASE_USERNAME` and
+`PHYSIOBASE_PASSWORD_HASH` instead (generate the bcrypt hash by piping the
+password into `physiobase hash-password`). Existing accounts are not changed.
+
 ### Ready-made image
 
 A public image is built by CI and hosted in the repository's registry:
@@ -12,8 +26,6 @@ Then use the image directly (no local build needed). Obtain `.env.example` from 
 
 ```sh
 cp .env.example .env
-echo 'your-password' | podman run --rm -i forge.gpl-nas.de/physiobase hash-password
-# paste the hash into .env
 podman run -d --name physiobase -p 127.0.0.1:8080:8080 \
     -v ./data:/data --env-file .env \
     forge.gpl-nas.de/physiobase:latest
@@ -28,8 +40,6 @@ and a `podman-compose.yml` next to your `.env`:
 mkdir -p /srv/physiobase/data
 cd /srv/physiobase
 cp /path/to/.env.example .env
-echo 'your-password' | podman run --rm -i forge.gpl-nas.de/physiobase hash-password
-# paste the hash into .env
 ```
 
 `podman-compose.yml`:
@@ -37,7 +47,7 @@ echo 'your-password' | podman run --rm -i forge.gpl-nas.de/physiobase hash-passw
 ```yaml
 services:
   physiobase:
-    image: forge.gpl-nas.de/physiobase:v0.31.2   # pin a release tag, not :latest
+    image: forge.gpl-nas.de/physiobase:v0.32.0   # pin a release tag, not :latest
     container_name: physiobase
     env_file:
       - .env
@@ -116,9 +126,7 @@ With the repository's `compose.yml` (builds locally instead of pulling):
 
 ```sh
 cp .env.example .env
-echo 'your-password' | podman run --rm -i forge.gpl-nas.de/physiobase hash-password
-# paste the hash into .env
-podman compose up -d
+podman-compose up -d
 ```
 
 `compose.yml` builds the image, mounts `./data` and publishes port 8080. It also

@@ -1,78 +1,78 @@
-{{define "title"}}Übersicht{{end}}
+{{define "title"}}{{$.Lang.T "Übersicht"}}{{end}}
 {{define "content"}}
 {{$c := .Cal}}
 <header class="dash-head">
   <div>
-    <h1>Übersicht</h1>
-    <p class="muted">{{day .Today}} · {{.Practice}}</p>
+    <h1>{{$.Lang.T "Übersicht"}}</h1>
+    <p class="muted">{{.Lang.Day .Today}} · {{.Practice}}</p>
   </div>
   <div class="dash-actions">
-    <a role="button" href="/patienten#neu">+ Patient</a>
-    <a role="button" class="secondary" href="/kalender#neu">+ Termin</a>
-    <a role="button" class="secondary outline" href="/eintrag/neu?art=krankheitsbild">+ Eintrag</a>
+    <a role="button" href="/patienten#neu">{{$.Lang.T "+ Patient"}}</a>
+    <a role="button" class="secondary" href="/kalender#neu">{{$.Lang.T "+ Termin"}}</a>
+    <a role="button" class="secondary outline" href="/eintrag/neu?art=krankheitsbild">{{$.Lang.T "+ Eintrag"}}</a>
   </div>
 </header>
 
-<section class="kpi-grid" aria-label="Praxis-Kennzahlen">
+<section class="kpi-grid" aria-label="{{$.Lang.T "Praxis-Kennzahlen"}}">
   <a class="kpi-card" href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}">
     <span class="kpi-val">{{.KPI.AppointmentsToday}}</span>
-    <span class="kpi-label">Termine heute</span>
+    <span class="kpi-label">{{$.Lang.T "Termine heute"}}</span>
   </a>
   <a class="kpi-card" href="/abrechnung?status=offen">
     <span class="kpi-val">{{.KPI.OpenPrescriptions}}</span>
-    <span class="kpi-label">Offene Verordnungen</span>
+    <span class="kpi-label">{{$.Lang.T "Offene Verordnungen"}}</span>
   </a>
   <a class="kpi-card" href="/abrechnung?status=offen">
     <span class="kpi-val">{{money .KPI.OpenBillingCents}}</span>
-    <span class="kpi-label">Offene Abrechnung</span>
+    <span class="kpi-label">{{$.Lang.T "Offene Abrechnung"}}</span>
   </a>
   <a class="kpi-card" href="/recall">
     <span class="kpi-val">{{.KPI.DueRecalls}}</span>
-    <span class="kpi-label">Fällige Recalls</span>
+    <span class="kpi-label">{{$.Lang.T "Fällige Recalls"}}</span>
   </a>
 </section>
 
 <form method="get" action="/wissen" role="search" class="search dash-search">
-  <input type="search" name="q" placeholder="Wissen durchsuchen: Knie, Sehne, Lachman …" aria-label="Suche" autofocus>
-  <button type="submit">Suchen</button>
+  <input type="search" name="q" placeholder="{{$.Lang.T "Wissen durchsuchen: Knie, Sehne, Lachman …"}}" aria-label="{{$.Lang.T "Suche"}}" autofocus>
+  <button type="submit">{{$.Lang.T "Suchen"}}</button>
 </form>
 
 <article class="dash-cal">
   <div class="dash-cal-head">
-    <h2>Tagesplan</h2>
-    <a href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}">Im Kalender öffnen →</a>
+    <h2>{{$.Lang.T "Tagesplan"}}</h2>
+    <a href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}">{{$.Lang.T "Im Kalender öffnen →"}}</a>
   </div>
   <div class="calwrap">{{calendarSVG $c}}</div>
-  {{if not $c.Appts}}<p class="muted">Heute keine Termine. <a href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}">Termin anlegen</a></p>{{end}}
+  {{if not $c.Appts}}<p class="muted">{{$.Lang.T "Heute keine Termine."}} <a href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}">{{$.Lang.T "Termin anlegen"}}</a></p>{{end}}
 </article>
 
 <div class="dash-grid">
   <article>
-    <h2>Zuletzt gesehen</h2>
-    <p class="muted small">Behandlungen der letzten sieben Tage.</p>
+    <h2>{{$.Lang.T "Zuletzt gesehen"}}</h2>
+    <p class="muted small">{{$.Lang.T "Behandlungen der letzten sieben Tage."}}</p>
     {{if .Recent}}
     <ul class="plain">
       {{range .Recent}}<li><a href="/patient/{{.PatientID}}">{{.Patient}}</a> <span class="muted">· {{de .Date}}{{with .Goal}} · {{.}}{{end}}</span></li>{{end}}
     </ul>
-    {{else}}<p class="muted">Noch keine Behandlungen dokumentiert.</p>{{end}}
+    {{else}}<p class="muted">{{$.Lang.T "Noch keine Behandlungen dokumentiert."}}</p>{{end}}
   </article>
 
   <article>
     <div class="dash-cal-head">
-      <h2>Nachkontrolle fällig</h2>
-      <a href="/recall">Alle Recalls →</a>
+      <h2>{{$.Lang.T "Nachkontrolle fällig"}}</h2>
+      <a href="/recall">{{$.Lang.T "Alle Recalls →"}}</a>
     </div>
-    <p class="muted small">Letzte Messung älter als 14 Tage, kein Folgetermin vereinbart.</p>
+    <p class="muted small">{{$.Lang.T "Letzte Messung älter als 14 Tage, kein Folgetermin vereinbart."}}</p>
     {{if .Open}}
     <ul class="plain">
-      {{range .Open}}<li><a href="/patient/{{.PatientID}}">{{.Patient}}</a> <span class="muted">· {{.Test}} · {{de .Date}} ({{.Days}} Tage)</span></li>{{end}}
+      {{range .Open}}<li><a href="/patient/{{.PatientID}}">{{.Patient}}</a> <span class="muted">· {{.Test}} · {{de .Date}} ({{.Days}} {{$.Lang.T "Tage"}})</span></li>{{end}}
     </ul>
-    {{else}}<p class="muted">Nichts offen.</p>{{end}}
+    {{else}}<p class="muted">{{$.Lang.T "Nichts offen."}}</p>{{end}}
   </article>
 
   <article>
-    <h2>Wissen zuletzt geändert</h2>
-    <p class="muted small">Einträge, die zuletzt bearbeitet wurden.</p>
+    <h2>{{$.Lang.T "Wissen zuletzt geändert"}}</h2>
+    <p class="muted small">{{$.Lang.T "Einträge, die zuletzt bearbeitet wurden."}}</p>
     <ul class="plain">
       {{range .Entries}}<li><span class="kind kind-{{.Kind}}">{{kindLabel .Kind}}</span> <a href="/eintrag/{{.ID}}">{{.Title}}</a> <span class="muted">· {{date .Updated}}</span></li>{{end}}
     </ul>

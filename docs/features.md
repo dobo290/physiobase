@@ -1,5 +1,16 @@
 # Features
 
+- **Languages:** German default, English and Dutch for login, two-factor
+  sign-in, first setup and selected navigation, dashboard and website controls.
+  For contributors: add German label keys with English and Dutch values to
+  `internal/web/language.go`, call `{{$.Lang.T "Label"}}` in templates and
+  verify all three locales. Never translate user-entered clinical content.
+- **First start:** browser-based password admin creation with a one-time code
+  or unattended environment bootstrap. No database migration is needed.
+- **Website editing:** editable sample homepage for new drafts, automatic
+  private preview, phone-width toggle and full-tab preview. A separate
+  optional Caddy service serves custom files from `public-site/`.
+
 - **Knowledge base**: conditions, tests/assessments, exercises, treatment
   protocols and notes. Markdown content, tags, body regions, images, videos
   and PDFs, source references, and links between entries.

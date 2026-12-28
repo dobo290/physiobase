@@ -1,12 +1,20 @@
 # Security assurance report
 
-**Version:** 0.31.2 · **Date:** 20.12.2026 (see the release tag `v0.31.2`)
+**Version:** 0.32.0 · **Date:** 28.12.2026 (see the release tag `v0.32.0`)
 
 This report summarises the security posture of PhysioBase as of the stated version.
 It is derived from the per-requirement assessment in
 [`asvs-matrix.md`](asvs-matrix.md), which in turn rests on the vendored
 [OWASP ASVS 5.0.0 catalogue](asvs/). It is an engineering self-assessment, not a
 certification, and it replaces no external audit.
+
+## Changes in 0.32.0
+
+First-admin creation is gated by a single-use token or explicit bootstrap
+settings. The private website preview alone allows same-origin framing;
+the public site still denies framing. See `internal/web/first_start_test.go`
+and `tests/e2e/specs/05-website.spec.ts`. Previous ZAP and restore results
+below remain evidence for the versions named, not fresh scans of 0.32.0.
 
 ## What this report is and is not
 

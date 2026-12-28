@@ -106,7 +106,7 @@ func receptionPatientPath(method, rest string) bool {
 func (s *Server) restrictReception(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		u, ok := currentUser(r)
-		if !ok {
+		if !ok || r.URL.Path == "/sprache" {
 			next.ServeHTTP(w, r)
 			return
 		}

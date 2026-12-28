@@ -1,6 +1,6 @@
 # Roadmap
 
-**Last updated:** 20.12.2026
+**Last updated:** 28.12.2026
 
 **Legend:** `[x]` done · `[ ]` planned · 🚧 currently in progress ·
 *(next)* = coming in the next releases · *(mid term)* · *(long term)*
@@ -15,7 +15,7 @@ Guiding principles for every decision:
 - Data stays where it belongs: on your own server. Official reference data
   (ICD-10-GM, ICF, remedy catalogue, prices) is imported from official sources and
   kept locally, so no feature needs an internet connection at runtime.
-- German user interface today, built so that other languages can be added.
+- German by default; partial English and Dutch UI since 0.32.0.
 
 ## 🚧 In progress — Clinical Data Integrity & Compliance
 
@@ -292,7 +292,10 @@ product and code-quality items.
       - The body chart, the test search and keyboard handling are only tested at HTTP
         level. A small Playwright (or chrome-devtools) suite for those three flows
         catches JavaScript regressions before a practice does.
-- [ ] **Guided first start** *(next)*
+- [ ] **Guided first start** *(partially delivered in 0.32.0; next)*
+      - **Available:** language selection, token-protected first password admin via
+        `/login` and `POST /setup`, or unattended bootstrap. The remaining
+        wizard steps, passkey-first setup and settings precedence below are planned.
       - A setup wizard on the very first start instead of `.env` editing: language,
         admin account (password or passkey), practice data and logo, time zone,
         backup count, appointment defaults; e-mail settings stay in the admin area
@@ -314,7 +317,7 @@ product and code-quality items.
         the log, or by `PHYSIOBASE_SETUP_TOKEN` from the compose file; POST-only,
         `no-store`, rate limited; the token is deleted on completion. The README
         tells people to run the first start before exposing the instance.
-      - The language step is the first page (German/English buttons, preselected
+      - The language step is the first page (German/English/Dutch buttons, preselected
         from `Accept-Language`), so a new installation never needs an env variable
         just to be readable.
 - [ ] **JSON API for companion clients** *(mid term)*
@@ -353,9 +356,11 @@ product and code-quality items.
         Google Play (one-time fee); both stores require a privacy declaration and a
         data-safety form - the compliance document gains a section for the mobile
         client.
-- [ ] **Internationalisation** - the project must be translatable into other
+- [ ] **Internationalisation** *(partial in 0.32.0)* – DE/EN/NL for first start,
+      sign-in, 2FA and core navigation; partial dashboard and website editor.
+      Still to do: make the rest of the project translatable into other
       languages: externalise all UI strings and document templates (German as the
-      default, English and Dutch next - the KNGF guidelines are published in
+      default, complete English and Dutch coverage next - the KNGF guidelines are published in
       Dutch), per-patient output language for questionnaires, and a documented
       translation workflow so the community can contribute languages *(long term)*
 - [ ] **Other therapy professions** - occupational therapy and speech therapy are
@@ -383,6 +388,12 @@ product and code-quality items.
       as far as available for remedy providers, electronic prescriptions *(long term)*
 
 ## Done
+
+- [x] **Website authoring and optional static hosting (0.32.0)** – sample
+      homepage on an empty draft, private live Markdown preview, phone width,
+      full-tab preview and a separate Caddy service for a read-only site folder.
+- [x] **Browser coverage (0.32.0)** – preview without persistence, responsive
+      form fixes and updated assessment navigation tests.
 
 - [x] ~~**P1 Security & Operational Resilience Block** *(0.31.0–0.31.1, migration 32)* –
       closes all remaining P1 items from `docs/security-assurance-report.md`:

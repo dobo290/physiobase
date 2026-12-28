@@ -1,6 +1,6 @@
 # Hosting PhysioBase – recommendations
 
-**As of:** 20.12.2026 · Version 0.31.2
+**As of:** 28.12.2026 · Version 0.32.0
 
 PhysioBase is a single Go binary with one SQLite database. It runs on one machine
 and is reached over the network. This document describes what that machine needs,
@@ -15,6 +15,26 @@ Data protection and legal duties are in [`compliance.md`](compliance.md). The
 technical roadmap items referenced here are in [`../ROADMAP.md`](../ROADMAP.md).
 
 ---
+
+## Static site from a folder
+
+Use this **instead of** the built-in public site when you already have static
+HTML, CSS, JS and images. Put `compose.website.yml` and `Caddyfile.website`
+together on the host. Create `public-site/` beside them, then copy or upload
+the site by SFTP with `index.html` at the root. Use only trusted public files;
+no symlinks, patient data, secrets or repository metadata.
+
+```sh
+podman-compose -f compose.website.yml up -d
+curl -f http://127.0.0.1:8082/
+```
+
+The optional Caddy service mounts the folder read-only. File changes go live
+immediately. A reverse proxy on the same host can route a **separate hostname**
+to that loopback port. A remote proxy needs a secure tunnel or equivalent
+private forwarding. Never mount this site under the application origin.
+The builder's drafts, contact form, statistics and legal templates do not
+apply. Maintain your own privacy and legal pages and back up the folder separately.
 
 ## 1. What the practice is responsible for
 
@@ -114,8 +134,7 @@ hosting setup normally sets:
 `PHYSIOBASE_BACKUP_KEEP`, `PHYSIOBASE_PRACTICE_NAME`, `PHYSIOBASE_PRACTICE_ADDRESS`,
 `PHYSIOBASE_SMTP_*`, `PHYSIOBASE_SITE_PORT`, `PHYSIOBASE_SITE_URL`,
 `PHYSIOBASE_SITE_STATS` (off by default), `PHYSIOBASE_LOG_FORMAT=json`, and the first admin via
-`PHYSIOBASE_USERNAME` + `PHYSIOBASE_PASSWORD_HASH` (or the setup wizard, once
-available). `PHYSIOBASE_ADMIN_STRONG_AUTH=1` is an optional Admin-account gate; it
+`PHYSIOBASE_USERNAME` + `PHYSIOBASE_PASSWORD_HASH` (or the one-time setup code on a fresh non-demo instance). `PHYSIOBASE_ADMIN_STRONG_AUTH=1` is an optional Admin-account gate; it
 requires TOTP/recovery-code or passkey confirmation and remains off by default.
 
 ---
