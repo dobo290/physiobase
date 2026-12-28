@@ -93,7 +93,7 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 		}
 		s.pages[p] = t
 	}
-	for _, p := range []string{"print", "befund_print", "summary_print", "appointments_print", "calendar_print", "billing_print"} {
+	for _, p := range []string{"print", "befund_print", "summary_print", "appointments_print", "calendar_print", "billing_print", "admin_therapist_print"} {
 		t, err := template.New("").Funcs(funcs).ParseFS(physiobase.TemplatesFS, "web/templates/"+p+".html")
 		if err != nil {
 			return nil, fmt.Errorf("template %s: %w", p, err)
