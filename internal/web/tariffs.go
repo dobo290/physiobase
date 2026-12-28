@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
@@ -219,7 +220,25 @@ func (s *Server) adminTariffsPage(w http.ResponseWriter, r *http.Request) {
 			RateCount: len(c.Rates) + len(c.Diagnostics),
 		})
 	}
+	daily, err := s.st.Setting(ctx, tariffWatchKey)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	raw, err := s.st.Setting(ctx, tariffReportKey)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	var report []tariffCheck
+	if raw != "" {
+		if err := json.Unmarshal([]byte(raw), &report); err != nil {
+			s.fail(w, r, err)
+			return
+		}
+	}
 	s.render(w, r, "admin_tariffs", http.StatusOK, map[string]any{
+		"DailyCheck": daily == "1", "TariffChecks": report,
 		"Builtins":    builtins,
 		"Versions":    views,
 		"CopayRules":  rules,

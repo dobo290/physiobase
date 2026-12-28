@@ -130,6 +130,7 @@ func run() error {
 		return err
 	}
 
+	go srv.RunTariffChecks(ctx)
 	httpSrv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
 		Handler:           srv.Handler(),

@@ -8,7 +8,9 @@
 
 > **Naming:** *PhysioBase* is the working name; the project will be renamed to **euThesa — open source | therapeutic practice** with the beta release ([details](docs/naming-and-philosophy.md)). German is the default. **English and Dutch** are available for sign-in, first setup and selected screens; clinical forms and documents are not automatically translated.
 
-**New in 0.32.0:** Start with a private [sample homepage and live preview](docs/user-guide.md#language-and-website-preview), or [host a static site from a folder](docs/hosting.md#static-site-from-a-folder). For a fresh installation, complete [first admin setup](docs/installation.md#first-admin) before exposing the service.
+**New in 0.33.0:** Opt-in GKV tariff update detection (`/admin/tarife`), local-only TA 21 DTA preflight and segment preview (`/rezept/{id}/abrechnung/dta`), CI CycloneDX SBOM & cryptographic inventory (`docs/crypto-inventory.json`, `cmd/check-inventory`), expanded per-record audit logging, and initial [TI/KIM/eVO exploration](docs/telematik.md).
+
+**Previously in 0.32.0:** Start with a private [sample homepage and live preview](docs/user-guide.md#language-and-website-preview), or [host a static site from a folder](docs/hosting.md#static-site-from-a-folder). For a fresh installation, complete [first admin setup](docs/installation.md#first-admin) before exposing the service.
 
 ![Assessment with body chart](docs/preview-befund.png)
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strconv"
 
 	"forge.gpl-nas.de/physiobase/internal/store"
 )
@@ -122,12 +123,27 @@ func (s *Server) retentionInfo(r *http.Request, patientID int64) map[string]any 
 
 // adminAuditLog zeigt das Protokoll der letzten Änderungen und Löschungen.
 func (s *Server) adminAuditLog(w http.ResponseWriter, r *http.Request) {
-	entries, err := s.st.AuditLog(r.Context(), 0, 300)
+	var pid int64
+	if raw := r.URL.Query().Get("patient"); raw != "" {
+		n, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || n <= 0 {
+			http.Error(w, "Ungültige Patientennummer", http.StatusBadRequest)
+			return
+		}
+		pid = n
+	}
+	until, err := s.st.AuditRetentionUntil(r.Context(), pid, s.cfg.RetentionYears)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	entries, err := s.st.AuditLog(r.Context(), pid, 300)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
 	s.render(w, r, "admin_audit", http.StatusOK, map[string]any{
 		"Title": "Protokoll", "Entries": entries, "Years": s.cfg.RetentionYears,
+		"PatientID": pid, "Until": until, "Today": s.now().Format("2006-01-02"),
 	})
 }

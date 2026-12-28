@@ -20,13 +20,21 @@ Guiding principles for every decision:
 ## 🚧 In progress — Clinical Data Integrity & Compliance
 
 - [ ] **Tarifaktualisierung und GKV-Abrechnung** *(P2)* – manual admin tariff
-      updates, supplementary/private price lists, versioned copayment rules and
-      the `/abrechnung` invoice overview are implemented; still open: optional
-      scheduled update detection and full GKV electronic billing (DTA).
-- [ ] **SBOM & cryptographic inventory** *(P2)* – automated SBOM generation
-      (ASVS V15.1.2) and formal cryptographic inventory (V11.1.1, V11.1.2).
-- [ ] **Telematikinfrastruktur** *(parallel)* – early exploration of TI, KIM and
-      electronic prescription requirements.
+      updates, supplementary/private price lists, versioned copayment rules,
+      the `/abrechnung` invoice overview, opt-in daily/manual GKV tariff update
+      detection (`internal/web/tariff_watch.go`, admin-only notifications), and
+      a local-only DTA preflight and segment preview (`/rezept/{id}/abrechnung/dta`,
+      TA 21 `EHE`/`ZHE`/`DIA`/`BES`, no transmission) are implemented;
+      still open: full GKV electronic billing submission (TA 22, IK/recipient
+      routing, message envelopes, certificates, acceptance testing).
+- [x] **SBOM & cryptographic inventory** *(P2)* – automated CycloneDX SBOM
+      generation in CI (`.hearthforge-ci.toml`, Trivy 0.77.0, ASVS V15.1.2) and
+      formal cryptographic inventory (`docs/crypto-inventory.json`, validated by
+      `cmd/check-inventory`, V11.1.1, V11.1.2).
+- [x] **Telematikinfrastruktur (Bestandsaufnahme)** *(parallel)* – early
+      exploration of TI, KIM and electronic prescription requirements documented
+      in [docs/telematik.md](docs/telematik.md); production integration remains
+      a long-term item.
 
 ## Prescriptions, billing and invoices
 
@@ -266,14 +274,14 @@ host hardening, backups and recovery are in [docs/hosting.md](docs/hosting.md).
 `SECURITY.md` is the vulnerability-reporting policy, not a feature backlog. Keep these
 as linked sources of truth rather than duplicating tasks here.
 
-- [ ] 🚧 **Löschprotokoll und Audit-Log** - the append-only `audit_log` table
-      (migration 19) records who changed or deleted what and when. The table is
-      protected by database triggers: `UPDATE` and `DELETE` are rejected, so
-      entries cannot be altered afterwards. Logged today: patient, prescription,
-      appointment, assessment and document deletions, plus prescription
-      create/update/close and assessment saves. Visible at `/admin/protokoll`.
-      Still open: per-record access logging (read events), retention rules for the
-      log itself, and logging of the remaining entity types.
+- [x] **Löschprotokoll und Audit-Log** - the append-only `audit_log` table
+      (migration 19) records who changed or deleted what and when, protected by
+      database triggers rejecting `UPDATE` and `DELETE`. Now includes
+      per-record clinical read/export/mutation logging via route templates and
+      internal IDs (`internal/web/audit_routes.go`), creation events for
+      patients, assessments, appointments, summaries, handouts, users, entries,
+      blocks and notes, patient filtering and retention-date display at
+      `/admin/protokoll`.
 - [ ] **Compliance roadmap** *(next/mid/long, see the document)* - the data
       protection and medical items (ten-year retention, deletion and audit log,
       patient data export, privacy notice, incident process, consent management,

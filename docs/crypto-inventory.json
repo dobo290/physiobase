@@ -1,0 +1,94 @@
+{
+  "reviewed": "28.12.2026",
+  "scope": "PhysioBase application and deployment boundaries. Never include secret values. Review each release and at least annually.",
+  "assets": [
+    {
+      "id": "session",
+      "algorithm": "SHA-256 key derivation; HMAC-SHA-256 cookie authentication",
+      "storage": "256-bit random input in SQLite settings.session_secret; derived key in memory",
+      "owner": "Practice operator",
+      "rotation": "On exposure invalidate sessions, replace the secret offline under change control and restart all processes. Protect backups as keys.",
+      "evidence": "internal/web/auth.go"
+    },
+    {
+      "id": "password",
+      "algorithm": "bcrypt, default cost 12; 72-byte input limit",
+      "storage": "Salted hashes in users; optional bootstrap hash in environment",
+      "owner": "Practice administrator",
+      "rotation": "Reset on compromise or departure; invalidate sessions and remove bootstrap variables.",
+      "evidence": "internal/web/auth.go"
+    },
+    {
+      "id": "totp",
+      "algorithm": "RFC 6238 HMAC-SHA-1 for authenticator interoperability",
+      "storage": "Shared secret in SQLite and authenticator; no built-in database encryption",
+      "owner": "Account holder and practice administrator",
+      "rotation": "Revoke and re-enrol after device loss; issue new recovery codes.",
+      "evidence": "internal/otp/otp.go"
+    },
+    {
+      "id": "recovery",
+      "algorithm": "SHA-256 of normalized one-use recovery codes",
+      "storage": "SQLite digests; plaintext only at issue and in user custody",
+      "owner": "Account holder",
+      "rotation": "Consume once; replace entire set after suspected exposure.",
+      "evidence": "internal/store/totp.go"
+    },
+    {
+      "id": "passkeys",
+      "algorithm": "WebAuthn challenge and signature verification via go-webauthn; authenticator-dependent COSE key type",
+      "storage": "Public credentials in SQLite; signing key controlled by authenticator; short-lived ceremonies in memory",
+      "owner": "Account holder and practice administrator",
+      "rotation": "Remove lost credentials, register replacement and revoke sessions.",
+      "evidence": "internal/web/passkeys.go"
+    },
+    {
+      "id": "bootstrap",
+      "algorithm": "crypto/rand 24-byte token by default; constant-time comparison",
+      "storage": "Memory; restricted startup log or operator-supplied environment",
+      "owner": "Practice operator",
+      "rotation": "Use once, remove environment value and protect logs. Restart to replace a generated token before setup.",
+      "evidence": "internal/web/first_start.go"
+    },
+    {
+      "id": "links",
+      "algorithm": "crypto/rand opaque calendar bearer tokens",
+      "storage": "Database and subscribed clients",
+      "owner": "Practice administrator",
+      "rotation": "Regenerate on disclosure and re-subscribe authorized devices.",
+      "evidence": "internal/store/appointments.go"
+    },
+    {
+      "id": "tls",
+      "algorithm": "HTTPS via reverse proxy; Go standard TLS and system CA verification for outbound HTTPS",
+      "storage": "Certificate and private key at proxy; system trust store in container",
+      "owner": "Hosting operator",
+      "rotation": "Monitor renewal, revoke and reissue after exposure. Maintain per-host certificate register separately.",
+      "evidence": "internal/feed/feed.go"
+    },
+    {
+      "id": "smtp",
+      "algorithm": "TLS 1.2 minimum for TLS-enabled SMTP; server name verification",
+      "storage": "Server certificate at mail provider, credentials in runtime configuration",
+      "owner": "Mail operator",
+      "rotation": "Rotate credentials and certificates on expiry or exposure. Do not equate transport TLS with KIM.",
+      "evidence": "internal/mailer/mailer.go"
+    },
+    {
+      "id": "checksums",
+      "algorithm": "SHA-256 for backup and tariff checksums; not signatures",
+      "storage": "Database, reports and backup metadata",
+      "owner": "Release and practice operators",
+      "rotation": "Recompute after changes; keep trusted reference separately. No signing key.",
+      "evidence": "internal/database/backup.go"
+    },
+    {
+      "id": "pseudonyms",
+      "algorithm": "SHA-256 based statistical identifiers and feed deduplication",
+      "storage": "Site/demo statistics or database; not encryption",
+      "owner": "Practice operator",
+      "rotation": "Observe configured retention and consent; do not treat hashes as anonymous by default.",
+      "evidence": "internal/site/contact.go"
+    }
+  ]
+}

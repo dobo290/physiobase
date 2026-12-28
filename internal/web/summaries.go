@@ -243,6 +243,7 @@ func (s *Server) createGeneralSummary(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "create", "summary", id, p.ID, "Zusammenfassung angelegt")
 	redirect(w, r, "/zusammenfassung/%d", id)
 }
 
@@ -274,6 +275,7 @@ func (s *Server) createSessionSummary(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "create", "summary", id, x.PatientID, "Zusammenfassung angelegt")
 	redirect(w, r, "/zusammenfassung/%d", id)
 }
 

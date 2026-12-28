@@ -2,6 +2,11 @@
 {{define "content"}}
 <nav aria-label="Breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li>Protokoll</li></ul></nav>
 <h2>Protokoll</h2>
+<form method="get" action="/admin/protokoll">
+<label>Patientennummer <input name="patient" type="number" min="1" value="{{if .PatientID}}{{.PatientID}}{{end}}"></label>
+<button>Filtern</button> <a href="/admin/protokoll">Alle Einträge</a>
+</form>
+{{if .PatientID}}<p>Patient #{{.PatientID}} · {{if not .Until}}Frist nicht ermittelbar – manuell prüfen.{{else if gt .Until .Today}}Aktenfrist bis {{de .Until}}.{{else}}Aktenfrist abgelaufen ({{de .Until}}) – Aufbewahrung prüfen, keine automatische Löschung.{{end}}</p>{{end}}
 <p class="muted">Unveränderliches Protokoll der letzten Änderungen, Löschungen und Zugriffe: wer, wann, was. Einträge können weder bearbeitet noch gelöscht werden – das erzwingt die Datenbank selbst.</p>
 <article>
   <h3>Aufbewahrung</h3>
@@ -18,9 +23,9 @@
     <tr>
       <td class="mono">{{.CreatedAt.Format "02.01.2006 15:04"}}</td>
       <td>{{if .Username}}{{.Username}}{{else}}<span class="muted">System</span>{{end}}</td>
-      <td>{{if eq .Action "delete"}}<span class="error">Löschung</span>{{else if eq .Action "read"}}<span class="muted">Zugriff</span>{{else if eq .Action "create"}}Anlage{{else if eq .Action "close"}}Abschluss{{else}}Änderung{{end}}</td>
+      <td>{{if eq .Action "delete"}}<span class="error">Löschung</span>{{else if eq .Action "read"}}<span class="muted">Zugriff</span>{{else if eq .Action "denied"}}Zugriff verweigert{{else if eq .Action "export"}}Export{{else if eq .Action "verify"}}Prüfung{{else if eq .Action "create"}}Anlage{{else if eq .Action "close"}}Abschluss{{else}}Änderung{{end}}</td>
       <td>{{if and (eq .Entity "patient") .PatientID}}<a href="/patient/{{.PatientID}}">Patient #{{.PatientID}}</a>{{else if eq .Entity "prescription"}}<a href="/rezept/{{.EntityID}}">Verordnung #{{.EntityID}}</a>{{else}}{{.Entity}}{{with .EntityID}} #{{.}}{{end}}{{end}}</td>
-      <td>{{.Detail}}</td>
+      <td>{{.Detail}}{{if .PatientID}} · <a href="/admin/protokoll?patient={{.PatientID}}">Protokoll #{{.PatientID}}</a>{{end}}</td>
     </tr>
   {{end}}</tbody>
 </table></div>

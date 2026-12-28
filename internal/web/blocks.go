@@ -65,7 +65,8 @@ func (s *Server) createBlock(w http.ResponseWriter, r *http.Request) {
 		redirect(w, r, "/kalender?fehler=%s", urlPathEscape("Bitte mindestens einen Behandler auswählen."))
 		return
 	}
-	if _, err := s.st.CreateCalendarBlockGroup(r.Context(), b, ids); err != nil {
+	group, err := s.st.CreateCalendarBlockGroup(r.Context(), b, ids)
+	if err != nil {
 		if errors.Is(err, store.ErrNoTherapist) {
 			redirect(w, r, "/kalender?fehler=%s", urlPathEscape(err.Error()))
 			return
@@ -73,6 +74,7 @@ func (s *Server) createBlock(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "create", "block", 0, 0, "Sperrzeit angelegt: "+group)
 	redirect(w, r, "/kalender?tag=%s&gespeichert=1", startOfDay(b.Start).Format("2006-01-02"))
 }
 

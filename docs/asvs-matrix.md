@@ -1,6 +1,6 @@
 # OWASP ASVS assessment matrix
 
-**Assessment date:** 28.12.2026 · **Application version:** 0.32.0
+**Assessment date:** 28.12.2026 · **Application version:** 0.33.0
 
 **Catalogue:** OWASP ASVS 5.0.0, vendored in [`asvs/ASVS-5.0.0-en.csv`](asvs/ASVS-5.0.0-en.csv) (`sha256:98c8fe911b9edb40…`)
 
@@ -287,8 +287,8 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 
 | ID | L | Requirement | Status | Evidence / gap |
 |---|---|---|---|---|
-| V11.1.1 | 2 | there is a documented policy for management of cryptographic keys and a cryptographic key lifecycle that follows a key management standard such as … | **Not met** | no documented cryptographic policy and no crypto inventory |
-| V11.1.2 | 2 | a cryptographic inventory is performed, maintained, regularly updated, and includes all cryptographic keys, algorithms, and certificates used by th… | **Not met** | no documented cryptographic policy and no crypto inventory |
+| V11.1.1 | 2 | there is a documented policy for management of cryptographic keys and a cryptographic key lifecycle that follows a key management standard such as … | **Implemented** | key lifecycle, rotation and storage policy documented in `docs/crypto-inventory.json` and validated by `cmd/check-inventory` |
+| V11.1.2 | 2 | a cryptographic inventory is performed, maintained, regularly updated, and includes all cryptographic keys, algorithms, and certificates used by th… | **Implemented** | `docs/crypto-inventory.json` lists 11 cryptographic assets with algorithms, storage, owner, rotation and evidence; validated in CI by `cmd/check-inventory` |
 | V11.2.1 | 2 | industry-validated implementations (including libraries and hardware-accelerated implementations) are used for cryptographic operations. | **Implemented** | Go standard library (`crypto/hmac`, `crypto/sha256`, `crypto/rand`), `golang.org/x/crypto/bcrypt`, `go-webauthn` – no custom crypto |
 | V11.2.2 | 2 | the application is designed with crypto agility such that random number, authenticated encryption, MAC, or hashing algorithms, key lengths, rounds,… | **Partial** | algorithms are fixed in code; there is no agility layer and no documented minimum key strength |
 | V11.2.3 | 2 | all cryptographic primitives utilize a minimum of 128-bits of security based on the algorithm, key size, and configuration. For example, a 256-bit … | **Partial** | algorithms are fixed in code; there is no agility layer and no documented minimum key strength |
@@ -355,7 +355,7 @@ All **level 1 and level 2** requirements (253) plus **7 selected level 3** requi
 | ID | L | Requirement | Status | Evidence / gap |
 |---|---|---|---|---|
 | V15.1.1 | 1 | application documentation defines risk based remediation time frames for 3rd party component versions with vulnerabilities and for updating librari… | **Partial** | `SECURITY.md` and `docs/security.md` describe the model; there is no risk-based review catalogue |
-| V15.1.2 | 2 | an inventory catalog, such as software bill of materials (SBOM), is maintained of all third-party libraries in use, including verifying that compon… | **Not met** | no SBOM is produced or published |
+| V15.1.2 | 2 | an inventory catalog, such as software bill of materials (SBOM), is maintained of all third-party libraries in use, including verifying that compon… | **Implemented** | CI step `sbom` in `.hearthforge-ci.toml` produces a CycloneDX SBOM via checksum-pinned Trivy 0.77.0 and validates it with `cmd/check-inventory` |
 | V15.1.3 | 2 | the application documentation identifies functionality which is time-consuming or resource-demanding. This must include how to prevent a loss of av… | **Partial** | `SECURITY.md` and `docs/security.md` describe the model; there is no risk-based review catalogue |
 | V15.2.1 | 1 | the application only contains components which have not breached the documented update and remediation time frames. | **Implemented** | small dependency set, no plugin system, no dynamic code loading |
 | V15.2.2 | 2 | the application has implemented defenses against loss of availability due to functionality which is time-consuming or resource-demanding, based on … | **Implemented** | no `eval`, no `new Function`, no `unsafe` package use |

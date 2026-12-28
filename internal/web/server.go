@@ -38,6 +38,7 @@ type Server struct {
 	sessionKey []byte
 	loginSem   chan struct{}
 	firstStart setupState
+	tariffMu   sync.Mutex
 	// pause ist die künstliche Verzögerung bei fehlgeschlagenen Versuchen
 	// (Brute-Force-Bremse). In Tests über PHYSIOBASE_TEST_NO_DELAY abschaltbar.
 	pause func(time.Duration)
@@ -84,7 +85,7 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 	for _, p := range []string{
 		"index", "entry", "edit", "handouts", "handout", "first_start", "login", "login_2fa", "patients", "patient", "befund", "compare", "summary", "appointments", "appointment", "settings",
 		"admin", "admin_users", "admin_user", "admin_symbols", "admin_auth", "admin_patients", "admin_audit", "admin_forms", "admin_notifications", "notifications", "retention_block", "befund_revision", "patient_export", "account", "setup", "patient_test", "test_history", "assessment_search",
-		"admin_website", "admin_website_push", "admin_website_stats", "admin_tariffs", "admin_team", "admin_therapist", "admin_backup", "billing", "recall", "calendar", "dashboard", "block", "note", "prescription",
+		"admin_website", "admin_website_push", "admin_website_stats", "admin_tariffs", "admin_team", "admin_therapist", "admin_backup", "billing", "dta", "recall", "calendar", "dashboard", "block", "note", "prescription",
 	} {
 		t, err := template.New("").Funcs(funcs).ParseFS(physiobase.TemplatesFS, "web/templates/layout.html", "web/templates/partials.html", "web/templates/"+p+".html")
 		if err != nil {
@@ -169,6 +170,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /rezept/{id}/abschliessen", s.closePrescription)
 	mux.HandleFunc("POST /rezept/{id}/rechnung", s.createPrescriptionInvoice)
 	mux.HandleFunc("GET /rezept/{id}/abrechnung/druck", s.printPrescriptionBilling)
+	mux.HandleFunc("GET /rezept/{id}/abrechnung/dta", s.adminOnly(s.dtaPage))
+	mux.HandleFunc("POST /rezept/{id}/abrechnung/dta", s.adminOnly(s.dtaPage))
 	mux.HandleFunc("GET /abrechnung", s.billingOverviewPage)
 	mux.HandleFunc("GET /recall", s.recallPage)
 	mux.HandleFunc("POST /rechnung/{id}/bezahlt", s.markInvoicePaid)
@@ -269,6 +272,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/formulare/upload", s.adminOnly(s.formUpload))
 	mux.HandleFunc("POST /admin/formulare/url", s.adminOnly(s.formFromURL))
 	mux.HandleFunc("GET /admin/tarife", s.adminOnly(s.adminTariffsPage))
+	mux.HandleFunc("POST /admin/tarife/pruefen", s.adminOnly(s.adminCheckTariffs))
 	mux.HandleFunc("POST /admin/tarife", s.adminOnly(s.adminCreateTariff))
 	mux.HandleFunc("POST /admin/tarife/{id}/aktiv", s.adminOnly(s.adminToggleTariff))
 	mux.HandleFunc("POST /admin/tarife/{id}/position", s.adminOnly(s.adminAddTariffRate))
@@ -386,7 +390,8 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 
 type statusWriter struct {
 	http.ResponseWriter
-	status int
+	status                int
+	patientID, documentID int64
 }
 
 func (w *statusWriter) WriteHeader(c int) { w.status = c; w.ResponseWriter.WriteHeader(c) }
@@ -396,6 +401,7 @@ func (s *Server) logRequests(next http.Handler) http.Handler {
 		start := time.Now()
 		sw := &statusWriter{ResponseWriter: w, status: 200}
 		next.ServeHTTP(sw, r)
+		s.auditRecordRoute(r, sw)
 		if r.URL.Path != "/healthz" {
 			s.log.Debug("request", "method", logValue(r.Method), "path", logValue(r.URL.Path),
 				"status", sw.status, "dauer", time.Since(start))

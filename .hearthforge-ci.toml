@@ -85,6 +85,19 @@ name = "image"
 tags = ["$CI_COMMIT_SHORT_SHA", "$CI_COMMIT_TAG", "latest"]
 
 [[steps]]
+name = "sbom"
+# A missing or malformed release inventory fails CI independently of scan policy.
+run_sh = """
+set -euo pipefail
+curl -sSfL -o /tmp/trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  /tmp/trivy.tar.gz' | sha256sum -c -
+tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
+/tmp/trivy image --quiet --format cyclonedx --output sbom.cdx.json "${CI_REGISTRY}:${CI_COMMIT_SHORT_SHA}"
+go run ./cmd/check-inventory
+"""
+publish_file = ["/ci/build/project/sbom.cdx.json", "/ci/build/project/docs/crypto-inventory.json"]
+
+[[steps]]
 name = "image-scan"
 # Schwachstellen im ausgelieferten Image. HIGH/CRITICAL werden gemeldet, brechen
 # den Build aber noch nicht ab (warn_on_fail + --exit-code 0). Zum Blockieren:
@@ -94,6 +107,7 @@ run_sh = """
 set -euo pipefail
 TRIVY_VERSION=0.77.0
 curl -sSfL -o /tmp/trivy.tar.gz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  /tmp/trivy.tar.gz' | sha256sum -c -
 tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
 /tmp/trivy image --quiet --no-progress --cache-dir /tmp/trivy-cache \
   --severity HIGH,CRITICAL --exit-code 0 "${CI_REGISTRY}:${CI_COMMIT_SHORT_SHA}"

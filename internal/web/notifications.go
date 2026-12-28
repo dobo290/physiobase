@@ -36,7 +36,7 @@ func (s *Server) notificationsPage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	sources, err := s.st.NotificationSources(r.Context())
+	sources, err := s.st.NotificationSources(r.Context(), u.ID)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -210,6 +210,7 @@ func (s *Server) adminFeedDelete(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "delete", "feed", id, 0, "Feed entfernt")
 	redirect(w, r, "/admin/hinweise?gespeichert=1")
 }
 

@@ -77,10 +77,12 @@ func (s *Server) createNote(w http.ResponseWriter, r *http.Request) {
 		redirect(w, r, "/kalender?fehler=%s", urlPathEscape(err.Error()))
 		return
 	}
-	if _, err := s.st.CreateNote(r.Context(), n); err != nil {
+	noteID, err := s.st.CreateNote(r.Context(), n)
+	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "create", "note", noteID, 0, "Kalendernotiz angelegt")
 	redirect(w, r, "/kalender?tag=%s&gespeichert=1", startOfDay(n.Start).Format("2006-01-02"))
 }
 

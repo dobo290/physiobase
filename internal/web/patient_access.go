@@ -44,6 +44,10 @@ func (s *Server) isPatientScopedUser(r *http.Request) (store.User, bool) {
 // Bei Ablehnung wird ein Eintrag im append-only Audit-Log geschrieben (ASVS V16.3.2)
 // und 404 geliefert, damit die Existenz der Patienten-ID nicht verraten wird.
 func (s *Server) requirePatientAccess(w http.ResponseWriter, r *http.Request, patientID int64) bool {
+	// Only successful responses to explicitly listed routes are recorded as reads.
+	if sw, ok := w.(*statusWriter); ok {
+		sw.patientID = patientID
+	}
 	u, scoped := s.isPatientScopedUser(r)
 	if !scoped {
 		return true

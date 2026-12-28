@@ -210,6 +210,7 @@ func (s *Server) saveEntry(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, r, err)
 			return
 		}
+		s.audit(r, "create", "entry", id, 0, "Wissenseintrag angelegt")
 		// "Neuen Eintrag verknüpft anlegen" vom Ausgangseintrag aus
 		if from, ok := formID(r, "link_from"); ok {
 			if err := s.st.Link(ctx, from, id); err != nil {

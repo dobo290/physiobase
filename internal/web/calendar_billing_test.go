@@ -204,6 +204,21 @@ func TestAdminTariffsAndBillingWorkflow(t *testing.T) {
 		t.Fatalf("/abrechnung?status=offen unerwartet: %d", code)
 	}
 
+	// Local DTA validation must not issue an invoice or change the billing state.
+	if code, page := body(t, admin, ts.URL+"/rezept/1/abrechnung/dta"); code != http.StatusOK || !strings.Contains(page, "keine versandfähige Datei") {
+		t.Fatalf("DTA page: %d", code)
+	}
+	result, err := post(admin, ts.URL+"/rezept/1/abrechnung/dta", url.Values{"gruppe": {"22"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if content := readBody(result); !strings.Contains(content, "Prüfhinweise") || strings.Contains(content, "EHE+") {
+		t.Fatal("incomplete case was not blocked")
+	}
+	if _, page := body(t, admin, ts.URL+"/abrechnung?status=offen"); !strings.Contains(page, "Abrechnung Test") {
+		t.Fatal("DTA preview changed billing status")
+	}
+
 	// Rechnung anlegen
 	r, _ = post(admin, ts.URL+"/rezept/1/rechnung", url.Values{
 		"invoice_number": {"RE-2026-42"}, "invoice_date": {yesterday},

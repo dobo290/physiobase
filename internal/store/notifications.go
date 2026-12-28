@@ -39,9 +39,9 @@ func (s *Store) Notifications(ctx context.Context, userID int64, source string, 
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT `+notificationCols+`
 		FROM notifications n LEFT JOIN notification_reads r ON r.notification_id = n.id AND r.user_id = ?
-		WHERE (? = '' OR n.source = ?)
+		WHERE (? = '' OR n.source = ?) AND (n.kind <> 'tariff' OR EXISTS (SELECT 1 FROM users WHERE id=? AND role='admin'))
 		ORDER BY COALESCE(n.published_at, n.created_at) DESC, n.id DESC LIMIT ?`,
-		userID, source, source, limit)
+		userID, source, source, userID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -72,8 +72,8 @@ func scanNotification(sc scanner) (Notification, error) {
 }
 
 // NotificationSources liefert die vorkommenden Quellen alphabetisch.
-func (s *Store) NotificationSources(ctx context.Context) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT source FROM notifications WHERE source <> '' ORDER BY source COLLATE NOCASE`)
+func (s *Store) NotificationSources(ctx context.Context, userID int64) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT source FROM notifications WHERE source <> '' AND (kind <> 'tariff' OR EXISTS (SELECT 1 FROM users WHERE id=? AND role='admin')) ORDER BY source COLLATE NOCASE`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -93,24 +93,49 @@ func (s *Store) NotificationSources(ctx context.Context) ([]string, error) {
 func (s *Store) UnreadNotifications(ctx context.Context, userID int64) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM notifications n
-		WHERE NOT EXISTS (SELECT 1 FROM notification_reads r WHERE r.notification_id = n.id AND r.user_id = ?)`, userID).Scan(&n)
+		WHERE (n.kind <> 'tariff' OR EXISTS (SELECT 1 FROM users WHERE id=? AND role='admin'))
+		AND NOT EXISTS (SELECT 1 FROM notification_reads r WHERE r.notification_id = n.id AND r.user_id = ?)`, userID, userID).Scan(&n)
 	return n, err
 }
 
 // MarkNotificationRead setzt den Lesezustand eines Hinweises für einen Benutzer.
 func (s *Store) MarkNotificationRead(ctx context.Context, notificationID, userID int64) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO notification_reads (notification_id, user_id) VALUES (?, ?)
-		ON CONFLICT DO NOTHING`, notificationID, userID)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO notification_reads (notification_id, user_id)
+		SELECT id, ? FROM notifications WHERE id=? AND (kind <> 'tariff' OR EXISTS (SELECT 1 FROM users WHERE id=? AND role='admin'))
+		ON CONFLICT DO NOTHING`, userID, notificationID, userID)
 	return err
 }
 
 // MarkAllNotificationsRead markiert alle Hinweise als gelesen.
 func (s *Store) MarkAllNotificationsRead(ctx context.Context, userID int64) error {
 	_, err := s.db.ExecContext(ctx, `INSERT INTO notification_reads (notification_id, user_id)
-		SELECT id, ? FROM notifications WHERE NOT EXISTS (
+		SELECT id, ? FROM notifications WHERE (kind <> 'tariff' OR EXISTS (SELECT 1 FROM users WHERE id=? AND role='admin')) AND NOT EXISTS (
 			SELECT 1 FROM notification_reads r WHERE r.notification_id = notifications.id AND r.user_id = ?
-		)`, userID, userID)
+		)`, userID, userID, userID)
 	return err
+}
+
+// NotifyTariff uses a durable deduplication marker even if the notification is dismissed.
+func (s *Store) NotifyTariff(ctx context.Context, key, title, body, link string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	result, err := tx.ExecContext(ctx, "INSERT INTO settings (key,value) VALUES (?, '1') ON CONFLICT DO NOTHING", "gkv_notified:"+key)
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n > 0 {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO notifications(kind,title,body,url,source,external_id) VALUES('tariff',?,?,?,'GKV-Spitzenverband',?)`, title, body, link, key); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 // CreateNotification legt einen Hinweis an.

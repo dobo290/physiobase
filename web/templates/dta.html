@@ -1,0 +1,27 @@
+{{define "title"}}GKV-Vorprüfung{{end}}
+{{define "content"}}
+<nav><a href="/abrechnung">Abrechnung</a><a href="/rezept/{{.RX.ID}}#abrechnung">Verordnung #{{.RX.ID}}</a></nav>
+<h1>GKV-Vorprüfung · § 302 SGB V</h1>
+<p><strong>Nur lokale Segmentvorschau, keine versandfähige Datei.</strong> SLLA B, TA 1 / TA 3 Version 21. Keine Übermittlung und keine Änderung des Rechnungsstatus. Für reguläre ambulante Fälle ohne Sonderkennzeichen, Wechsel der Zuzahlung, individuelle Leitsymptomatik oder Umsatzsteuer.</p>
+<p>{{profLabel .RX.Profession}} · {{len .Billing.CompletedAppointments}} durchgeführte Termine · Brutto {{money .Billing.ActualGrossCents}} · Zuzahlung {{money .Billing.TotalCopayCents}}</p>
+<p>Angaben aus der Originalverordnung und der Vergütungsvereinbarung übernehmen. Keine Speicherung der Eingabefelder.</p>
+<form method="post" action="/rezept/{{.RX.ID}}/abrechnung/dta">
+<div class="grid">
+<label>Abrechnungscode <input name="gruppe" maxlength="2" value="{{with .Profile}}{{.Group}}{{end}}"><small>22 Physio · 23–25 Sprache · 26 Ergo</small></label>
+<label>Tarifkennzeichen <input name="tarif" maxlength="5" value="{{with .Profile}}{{.Tariff}}{{end}}"></label>
+<label>Verordnungsart <input name="art" maxlength="2" placeholder="03 oder 04" value="{{with .Profile}}{{.Kind}}{{end}}"></label>
+</div>
+<div class="grid">
+<label>Leitsymptomatik (a/b/c/individuell) <input name="symptome" maxlength="4" placeholder="z. B. 1010" value="{{with .Profile}}{{.Symptoms}}{{end}}"></label>
+<label>Frequenz (oberer Wert) <input name="frequenz" maxlength="1" value="{{with .Profile}}{{.Frequency}}{{end}}"></label>
+</div>
+<button>Verordnung und Positionen prüfen</button>
+</form>
+{{with .Result}}
+{{if .Problems}}<h2>Prüfhinweise</h2><ul>{{range .Problems}}<li>{{.}}</li>{{end}}</ul>{{else}}
+<h2>Segmentvorschau · nicht zum Versand</h2>
+<pre>{{range .Segments}}{{.}}
+{{end}}</pre>
+{{end}}{{end}}
+<p>Für echten Versand fehlen u. a. IK- und Empfängerzuordnung, vollständige Nachrichtenhülle, Kostenträgerdatei, Auftragsdatei, Zertifikate und Annahmetest. Die Prüfung ersetzt keine Vertrags- oder Abrechnungsprüfung.</p>
+{{end}}

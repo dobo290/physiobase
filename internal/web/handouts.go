@@ -54,6 +54,7 @@ func (s *Server) createHandout(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "create", "handout", id, 0, "Handout angelegt")
 	// Direkt mit einer Übung starten (Knopf auf der Übungsseite)
 	if eid, ok := formID(r, "entry"); ok {
 		if err := s.st.AddHandoutItem(ctx, id, eid); err != nil {
@@ -163,6 +164,7 @@ func (s *Server) copyHandout(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "create", "handout", nid, 0, "Handout kopiert")
 	redirect(w, r, "/handout/%d", nid)
 }
 

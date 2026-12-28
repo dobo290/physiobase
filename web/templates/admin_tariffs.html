@@ -2,11 +2,23 @@
 {{define "content"}}
 <nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li>Tarife &amp; Preise</li></ul></nav>
 <h1>Tarife, Preise &amp; Zuzahlungsregeln</h1>
-<p class="muted">Tarifänderungen, Zusatzpositionen (Hausbesuch, Berichte) und Privatpreise werden hier <strong>ausdrücklich durch den Admin</strong> gepflegt und aktiviert. Nichts wird automatisch heruntergeladen oder still ersetzt. Bestehende Verordnungen, Termine und historische Abrechnungen bleiben unverändert; für neu durchgeführte GKV-Termine zählt der am <strong>Leistungsdatum</strong> gültige Tarif.</p>
+<p class="muted">Tarifänderungen, Zusatzpositionen (Hausbesuch, Berichte) und Privatpreise werden hier <strong>ausdrücklich durch den Admin</strong> gepflegt und aktiviert. Preise werden nie automatisch übernommen. Bestehende Verordnungen, Termine und historische Abrechnungen bleiben unverändert; für neu durchgeführte GKV-Termine zählt der am <strong>Leistungsdatum</strong> gültige Tarif.</p>
 
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 {{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
 
+{{if not .Demo}}
+<article id="aktualisierung">
+<h2>GKV-Tarifprüfung</h2>
+<p>Vergleicht die gültig-ab-Daten der Anlage 2 für Physio-, Ergotherapie und Logopädie mit den mitgelieferten und aktivierten Tarifen. Bei neueren Daten erhalten Admins einen Hinweis. Keine Übermittlung von Praxis- oder Patientendaten.</p>
+<form method="post" action="/admin/tarife/pruefen">
+<label><input type="checkbox" name="daily" value="1" {{if .DailyCheck}}checked{{end}}> Täglich beim GKV-Spitzenverband prüfen (erste Prüfung innerhalb einer Stunde)</label>
+<button name="action" value="save">Einstellung speichern</button>
+<button name="action" value="check" class="secondary">Jetzt prüfen</button>
+</form>
+{{range .TariffChecks}}<p><strong>{{profLabel .Profession}}</strong> · {{.Checked}} · {{if .Problem}}<span class="error">{{.Problem}}</span>{{else}}<a href="{{.URL}}" target="_blank" rel="noopener noreferrer">Anlage 2 ab {{de .Date}}</a> · {{if .Newer}}Neuer Stand – Import prüfen{{else}}Kein neueres Datum{{end}}{{end}}</p>{{else}}<p>Noch keine Prüfung.</p>{{end}}
+</article>
+{{end}}
 <article>
   <h2>Neuen Tarif importieren / anlegen</h2>
   <form method="post" action="/admin/tarife">

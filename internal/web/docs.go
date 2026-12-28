@@ -133,6 +133,9 @@ func (s *Server) serveDoc(w http.ResponseWriter, r *http.Request) {
 	if !s.requirePatientAccess(w, r, d.PatientID) {
 		return
 	}
+	if sw, ok := w.(*statusWriter); ok {
+		sw.documentID = d.ID
+	}
 	// Gesundheitsdaten: nicht in geteilten Caches ablegen
 	w.Header().Set("Cache-Control", "private, no-store")
 	disposition := "inline"

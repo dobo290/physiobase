@@ -207,6 +207,7 @@ func (s *Server) createPatient(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "create", "patient", id, id, "Patientenakte angelegt")
 	// Wer eine Patientenakte als Therapeut*in anlegt, erhält direkt die Fallzuordnung.
 	if u, ok := currentUser(r); ok && u.Role == "user" {
 		_ = s.st.GrantPatientAccess(r.Context(), store.PatientAccess{
@@ -242,7 +243,7 @@ func (s *Server) renderPatient(w http.ResponseWriter, r *http.Request, id int64,
 	// Art. 5 Abs. 2 und Art. 32 DSGVO). Es wird nur der Aufruf der Akte selbst
 	// erfasst, nicht jeder Unterschritt, damit das Protokoll lesbar bleibt.
 	if status == http.StatusOK {
-		s.audit(r, "read", "patient", id, id, auditDetail("Patientenakte geöffnet: %s", p.Name))
+		s.audit(r, "read", "patient", id, id, "Patientenakte geöffnet")
 	}
 
 	// Feldbasierte Zugriffskontrolle (ASVS V8.2.3): Empfang und Redaktion erhalten
@@ -658,6 +659,7 @@ func (s *Server) createPatientHandout(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "create", "handout", hid, p.ID, "Handout angelegt")
 	redirect(w, r, "/handout/%d", hid)
 }
 
@@ -715,6 +717,7 @@ func (s *Server) newBefund(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.audit(r, "create", "befund", id, b.PatientID, "Befund angelegt")
 	redirect(w, r, "/befund/%d", id)
 }
 

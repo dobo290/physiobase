@@ -67,6 +67,7 @@
         <td class="nowrap">
           <a href="/rezept/{{$rx.ID}}#abrechnung">Öffnen</a><br>
           <a href="/rezept/{{$rx.ID}}/abrechnung/druck" target="_blank" rel="noopener">Druck</a>
+          {{if and $.Me.IsAdmin (not $.Demo) (eq $rx.Kind "gkv")}}<br><a href="/rezept/{{$rx.ID}}/abrechnung/dta">GKV-Vorprüfung</a>{{end}}
           {{if and .LatestInvoice (eq .LatestInvoice.Status "billed")}}
           <form method="post" action="/rechnung/{{.LatestInvoice.ID}}/bezahlt" class="inline">
             <input type="hidden" name="back" value="abrechnung">

@@ -348,13 +348,17 @@ func (s *Server) createAppointment(w http.ResponseWriter, r *http.Request) {
 			back("Bitte mindestens ein Datum eintragen.")
 			return
 		}
-		if _, err := s.st.CreateAppointments(ctx, items); err != nil {
+		created, err := s.st.CreateAppointments(ctx, items)
+		if err != nil {
 			if errors.Is(err, store.ErrPrescriptionUnits) || errors.Is(err, store.ErrPrescriptionClosed) || errors.Is(err, store.ErrPrescriptionWrongOwner) {
 				back(err.Error())
 			} else {
 				s.fail(w, r, err)
 			}
 			return
+		}
+		for _, aid := range created {
+			s.audit(r, "create", "appointment", aid, pid, "Termin angelegt")
 		}
 		if r.FormValue("back") == "patient" {
 			redirect(w, r, "/patient/%d#termine", pid)
@@ -382,13 +386,17 @@ func (s *Server) createAppointment(w http.ResponseWriter, r *http.Request) {
 		series[i] = a
 		series[i].Start = a.Start.AddDate(0, 0, i*every) // AddDate hält die Uhrzeit auch über die Zeitumstellung
 	}
-	if _, err := s.st.CreateAppointments(ctx, series[:count]); err != nil {
+	created, err := s.st.CreateAppointments(ctx, series[:count])
+	if err != nil {
 		if errors.Is(err, store.ErrPrescriptionUnits) || errors.Is(err, store.ErrPrescriptionClosed) || errors.Is(err, store.ErrPrescriptionWrongOwner) {
 			back(err.Error())
 		} else {
 			s.fail(w, r, err)
 		}
 		return
+	}
+	for _, aid := range created {
+		s.audit(r, "create", "appointment", aid, pid, "Termin angelegt")
 	}
 	if r.FormValue("back") == "patient" {
 		redirect(w, r, "/patient/%d#termine", pid)
