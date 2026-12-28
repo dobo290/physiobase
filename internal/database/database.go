@@ -1069,10 +1069,31 @@ CREATE TABLE therapist_work_slots (
 );
 CREATE INDEX idx_therapist_work_slots_t ON therapist_work_slots(therapist_id);
 `},
+	{34, `
+-- Überstundenausgleich als Abwesenheitsart + Stundenspalte (Minusstunden erlaubt).
+CREATE TABLE therapist_absences_new (
+    id           INTEGER PRIMARY KEY,
+    therapist_id INTEGER NOT NULL REFERENCES therapists(id) ON DELETE CASCADE,
+    kind         TEXT NOT NULL DEFAULT 'vacation' CHECK (kind IN ('vacation', 'training', 'sick', 'overtime_comp', 'other')),
+    date_from    TEXT NOT NULL,
+    date_to      TEXT NOT NULL,
+    work_days    REAL NOT NULL DEFAULT 1 CHECK (work_days >= 0),
+    hours        REAL NOT NULL DEFAULT 0 CHECK (hours >= 0),
+    note         TEXT NOT NULL DEFAULT '',
+    block_group  TEXT NOT NULL DEFAULT '',
+    created_at   INTEGER NOT NULL DEFAULT (unixepoch())
+);
+INSERT INTO therapist_absences_new (id, therapist_id, kind, date_from, date_to, work_days, hours, note, block_group, created_at)
+SELECT id, therapist_id, kind, date_from, date_to, work_days, 0, note, block_group, created_at
+FROM therapist_absences;
+DROP TABLE therapist_absences;
+ALTER TABLE therapist_absences_new RENAME TO therapist_absences;
+CREATE INDEX idx_therapist_absences_therapist ON therapist_absences(therapist_id, date_from DESC);
+`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.
-var fkOffMigrations = map[int]bool{18: true, 21: true, 23: true, 30: true}
+var fkOffMigrations = map[int]bool{18: true, 21: true, 23: true, 30: true, 34: true}
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY)`); err != nil {

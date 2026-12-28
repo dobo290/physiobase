@@ -36,6 +36,8 @@ func absenceKindLabel(k string) string {
 		return "Fortbildung"
 	case "sick":
 		return "Krankheit"
+	case "overtime_comp":
+		return "Überstundenausgleich"
 	case "other":
 		return "Sonstiges"
 	}
@@ -53,6 +55,7 @@ func parseGermanFloat(raw string) (float64, error) {
 type teamMemberRow struct {
 	Profile       store.TherapistProfile
 	Vacation      store.VacationSummary
+	Overtime      store.OvertimeSummary
 	Licences      []store.TherapistLicence
 	ValidCount    int
 	ExpiredCount  int
@@ -130,7 +133,12 @@ func (s *Server) adminTeamPage(w http.ResponseWriter, r *http.Request) {
 	}
 	members := make([]teamMemberRow, 0, len(profiles))
 	for _, p := range profiles {
-		vac, _, err := s.st.VacationSummaryFor(ctx, p, year)
+		vac, absences, err := s.st.VacationSummaryFor(ctx, p, year)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		ot, err := s.st.OvertimeSummaryFor(ctx, p, absences, year)
 		if err != nil {
 			s.fail(w, r, err)
 			return
@@ -149,7 +157,7 @@ func (s *Server) adminTeamPage(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		members = append(members, teamMemberRow{
-			Profile: p, Vacation: vac, Licences: lics,
+			Profile: p, Vacation: vac, Overtime: ot, Licences: lics,
 			ValidCount: validN, ExpiredCount: expN, ExpiringCount: soonN,
 		})
 	}
@@ -246,6 +254,11 @@ func (s *Server) adminTherapistPage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	overtime, err := s.st.OvertimeSummaryFor(ctx, profile, absences, year)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	licences, err := s.st.TherapistLicences(ctx, id)
 	if err != nil {
 		s.fail(w, r, err)
@@ -277,6 +290,7 @@ func (s *Server) adminTherapistPage(w http.ResponseWriter, r *http.Request) {
 		"ProfessionLabel": store.TeamProfessionLabel(profile.ProfessionKey),
 		"TeamProfessions": store.TeamProfessions,
 		"Vacation":        vac,
+		"Overtime":        overtime,
 		"Absences":        absences,
 		"Licences":        licences,
 		"WorkGrid":        workGrid,
@@ -437,12 +451,18 @@ func (s *Server) adminAddTherapistAbsence(w http.ResponseWriter, r *http.Request
 		redirect(w, r, "/admin/team/%d?fehler=%s#urlaub", id, urlPathEscape("Arbeitstage ungültig"))
 		return
 	}
+	hours, err := parseGermanFloat(formText(r, "hours"))
+	if err != nil || hours < 0 || hours > 2000 {
+		redirect(w, r, "/admin/team/%d?fehler=%s#urlaub", id, urlPathEscape("Stunden ungültig"))
+		return
+	}
 	a := store.TherapistAbsence{
 		TherapistID: id,
 		Kind:        formText(r, "kind"),
 		DateFrom:    formText(r, "date_from"),
 		DateTo:      formText(r, "date_to"),
 		WorkDays:    workDays,
+		Hours:       hours,
 		Note:        formText(r, "note"),
 	}
 	if a.DateTo == "" {

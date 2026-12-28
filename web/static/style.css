@@ -858,12 +858,16 @@ article[id], section[id], details[id] { scroll-margin-top: calc(var(--topbar-h, 
 .work-grid tr.work-hour td, .work-grid tr.work-hour th { border-top: 1px solid var(--pico-muted-border-color); }
 .work-grid td { padding: 0; border-right: 1px solid color-mix(in srgb, var(--pico-muted-border-color) 50%, transparent); border-top: 1px solid color-mix(in srgb, var(--pico-muted-border-color) 35%, transparent); }
 .work-grid td:last-child { border-right: 0; }
-.work-cell { display: block; width: 100%; height: 1.35rem; margin: 0; padding: 0; cursor: crosshair; touch-action: none; background: color-mix(in srgb, var(--pico-muted-color) 8%, transparent); transition: background .06s ease; }
-.work-cell:hover { background: color-mix(in srgb, var(--pico-primary) 24%, transparent); }
-.work-cell.selected { background: color-mix(in srgb, var(--pico-primary) 72%, var(--pico-card-background-color)); }
-.work-dragging .work-cell { transition: none; }
-.work-cell input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-html:not(.js) .work-cell input[type="checkbox"] { position: static; opacity: 1; width: auto; height: auto; pointer-events: auto; margin: .15rem auto; display: block; }
+.work-grid label.work-cell { display: block; width: 100%; max-width: none; height: 1.45rem; margin: 0; padding: 0; cursor: crosshair; touch-action: none; background: color-mix(in srgb, var(--pico-muted-color) 8%, transparent); transition: background .06s ease; }
+.work-grid label.work-cell:hover { background: color-mix(in srgb, var(--pico-primary) 24%, transparent); }
+.work-grid label.work-cell.selected { background: color-mix(in srgb, var(--pico-primary) 72%, var(--pico-card-background-color)); }
+.work-dragging label.work-cell { transition: none; }
+.work-grid label.work-cell input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+html:not(.js) .work-grid label.work-cell input[type="checkbox"] { position: static; opacity: 1; width: auto; height: auto; pointer-events: auto; margin: .15rem auto; display: block; }
+.ot-pos { color: #15803d; font-weight: 700; }
+.ot-neg { color: var(--pico-del-color, #c93b3b); font-weight: 700; }
+[data-theme="dark"] .ot-pos { color: #4ade80; }
+[data-theme="dark"] .ot-neg { color: #f87171; }
 .cal-svg .cal-colsep { stroke: var(--pico-muted-border-color); stroke-width: .8; }
 .cal-svg .cal-block rect { fill: var(--pico-card-background-color); stroke: var(--pico-primary); stroke-width: 1.2; }
 .cal-svg .cal-block text { fill: var(--pb-text); font-size: 10px; }

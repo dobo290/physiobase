@@ -110,6 +110,38 @@
     <article><strong>Fortbildung / Krank</strong><p>{{fmtNum .Vacation.TrainingDays}} / {{fmtNum .Vacation.SickDays}} Tage</p></article>
   </div>
 
+  <h3>Überstundenkonto {{.Year}}</h3>
+  {{if not .Overtime.HasSchedule}}
+  <p class="muted small">Hinweis: Ohne markierte Arbeitszeiten oben werden Termine außerhalb noch nicht automatisch als Überstunden gezählt. Überstundenausgleich (auch als Minusstunden) kann trotzdem bereits eingetragen werden.</p>
+  {{end}}
+  <div class="grid billing-kpis">
+    <article><strong>Überstunden aufgebaut</strong><p>{{fmtNum .Overtime.EarnedHours}} Std.</p></article>
+    <article><strong>Ausgleich genommen</strong><p>{{fmtNum .Overtime.TakenHours}} Std.</p></article>
+    <article><strong>Überstundensaldo</strong><p class="{{if gt .Overtime.NetHours 0.0}}ot-pos{{else if lt .Overtime.NetHours 0.0}}ot-neg{{end}}">{{if gt .Overtime.NetHours 0.0}}+{{end}}{{fmtNum .Overtime.NetHours}} Std.</p></article>
+  </div>
+  {{if .Overtime.Entries}}
+  <details>
+    <summary>{{len .Overtime.Entries}} {{if eq (len .Overtime.Entries) 1}}Termin{{else}}Termine{{end}} außerhalb der Arbeitszeit anzeigen</summary>
+    <div class="tablewrap">
+    <table class="list">
+      <thead><tr><th>Datum</th><th>Uhrzeit</th><th>Patient*in</th><th>Behandlung</th><th>Dauer</th><th>Überstunden</th></tr></thead>
+      <tbody>
+      {{range .Overtime.Entries}}
+        <tr>
+          <td><a href="/kalender?tag={{.DayYMD}}&amp;ansicht=tag&amp;termin={{.AppointmentID}}">{{de .DayYMD}}</a></td>
+          <td>{{.Time}}</td>
+          <td>{{.PatientName}}</td>
+          <td class="muted">{{.Title}}</td>
+          <td>{{.DurationMin}} Min.</td>
+          <td><strong>+{{fmtNum .OutsideHours}} Std.</strong> <small class="muted">({{.OutsideMin}} Min.)</small></td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+    </div>
+  </details>
+  {{end}}
+
   {{if .Absences}}
   <div class="tablewrap">
   <table class="list">
@@ -119,7 +151,7 @@
       <tr>
         <td><strong>{{absenceKindLabel .Kind}}</strong></td>
         <td>{{de .DateFrom}}{{if ne .DateFrom .DateTo}} – {{de .DateTo}}{{end}}</td>
-        <td>{{fmtNum .WorkDays}}</td>
+        <td>{{fmtNum .WorkDays}}{{if eq .Kind "overtime_comp"}}<br><small class="muted">−{{fmtNum .Hours}} Std.</small>{{end}}</td>
         <td class="muted">{{.Note}}</td>
         <td>{{if .BlockGroup}}<span class="ok">gesperrt</span>{{else}}<span class="muted">—</span>{{end}}</td>
         <td>
@@ -143,6 +175,7 @@
         <label>Art
           <select name="kind">
             <option value="vacation">Urlaub</option>
+            <option value="overtime_comp">Überstundenausgleich (Freizeit)</option>
             <option value="training">Fortbildung</option>
             <option value="sick">Krankheit</option>
             <option value="other">Sonstiges</option>
@@ -151,6 +184,7 @@
         <label>Von <input type="date" name="date_from" value="{{.Today}}" required></label>
         <label>Bis (einschließlich) <input type="date" name="date_to" value="{{.Today}}" required></label>
         <label>Arbeitstage (leer = Mo–Fr) <input name="work_days" inputmode="decimal" placeholder="automatisch"></label>
+        <label>Stunden (nur Ausgleich, leer = auto) <input name="hours" inputmode="decimal" placeholder="z. B. 2,5"></label>
       </div>
       <label>Hinweis <input name="note" placeholder="optional, z. B. Sommerurlaub oder MT-Kurs"></label>
       <label class="checkline"><input type="checkbox" name="create_block" value="1" checked> Auch als ganztägige Sperrzeit im Kalender eintragen</label>

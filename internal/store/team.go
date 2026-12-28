@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -206,14 +207,15 @@ func (l TherapistLicence) DisplayTitle() string {
 	return "Zertifikat"
 }
 
-// TherapistAbsence dokumentiert Urlaub, Fortbildung, Krankheit oder sonstige Abwesenheit.
+// TherapistAbsence dokumentiert Urlaub, Fortbildung, Krankheit, Überstundenausgleich oder sonstige Abwesenheit.
 type TherapistAbsence struct {
 	ID          int64
 	TherapistID int64
-	Kind        string // vacation, training, sick, other
+	Kind        string // vacation, training, sick, overtime_comp, other
 	DateFrom    string // YYYY-MM-DD
 	DateTo      string // YYYY-MM-DD (einschließlich)
 	WorkDays    float64
+	Hours       float64 // vor allem für overtime_comp (0 = automatisch bei Anlage berechnet)
 	Note        string
 	BlockGroup  string
 	CreatedAt   time.Time
@@ -221,13 +223,37 @@ type TherapistAbsence struct {
 
 // VacationSummary fasst Urlaubs- und Abwesenheitstage eines Behandlers für ein Jahr zusammen.
 type VacationSummary struct {
-	Year         int
-	Entitlement  int
-	VacationUsed float64
-	VacationLeft float64
-	TrainingDays float64
-	SickDays     float64
-	OtherDays    float64
+	Year             int
+	Entitlement      int
+	VacationUsed     float64
+	VacationLeft     float64
+	TrainingDays     float64
+	SickDays         float64
+	OvertimeCompDays float64
+	OtherDays        float64
+}
+
+// OvertimeEntry dokumentiert einen einzelnen Termin außerhalb der regulären Arbeitszeit.
+type OvertimeEntry struct {
+	AppointmentID int64
+	DayYMD        string
+	Time          string
+	PatientName   string
+	Title         string
+	DurationMin   int
+	OutsideMin    int
+	OutsideHours  float64
+}
+
+// OvertimeSummary fasst aufgebaute Überstunden, genommene Ausgleichsstunden
+// und den resultierenden Saldo (Minusstunden erlaubt) für ein Jahr zusammen.
+type OvertimeSummary struct {
+	Year        int
+	HasSchedule bool
+	EarnedHours float64
+	TakenHours  float64
+	NetHours    float64
+	Entries     []OvertimeEntry
 }
 
 // CountWeekdays zählt Werktage (Mo–Fr) im inklusiven Datumsbereich.
@@ -589,7 +615,7 @@ func (s *Store) ValidTreatmentTypesByTherapist(ctx context.Context, today string
 
 func validAbsenceKind(k string) bool {
 	switch k {
-	case "vacation", "training", "sick", "other":
+	case "vacation", "training", "sick", "overtime_comp", "other":
 		return true
 	}
 	return false
@@ -602,16 +628,16 @@ func (s *Store) TherapistAbsences(ctx context.Context, therapistID int64, year i
 		start := time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC).Format("2006-01-02")
 		end := time.Date(year, 12, 31, 0, 0, 0, 0, time.UTC).Format("2006-01-02")
 		if therapistID > 0 {
-			rows, err = s.db.QueryContext(ctx, `SELECT id, therapist_id, kind, date_from, date_to, work_days, note, block_group, created_at
+			rows, err = s.db.QueryContext(ctx, `SELECT id, therapist_id, kind, date_from, date_to, work_days, hours, note, block_group, created_at
 				FROM therapist_absences WHERE therapist_id = ? AND date_from <= ? AND date_to >= ?
 				ORDER BY date_from DESC, id DESC`, therapistID, end, start)
 		} else {
-			rows, err = s.db.QueryContext(ctx, `SELECT id, therapist_id, kind, date_from, date_to, work_days, note, block_group, created_at
+			rows, err = s.db.QueryContext(ctx, `SELECT id, therapist_id, kind, date_from, date_to, work_days, hours, note, block_group, created_at
 				FROM therapist_absences WHERE date_from <= ? AND date_to >= ?
 				ORDER BY date_from DESC, id DESC`, end, start)
 		}
 	} else {
-		rows, err = s.db.QueryContext(ctx, `SELECT id, therapist_id, kind, date_from, date_to, work_days, note, block_group, created_at
+		rows, err = s.db.QueryContext(ctx, `SELECT id, therapist_id, kind, date_from, date_to, work_days, hours, note, block_group, created_at
 			FROM therapist_absences WHERE (? = 0 OR therapist_id = ?)
 			ORDER BY date_from DESC, id DESC`, therapistID, therapistID)
 	}
@@ -623,7 +649,7 @@ func (s *Store) TherapistAbsences(ctx context.Context, therapistID int64, year i
 	for rows.Next() {
 		var a TherapistAbsence
 		var created int64
-		if err := rows.Scan(&a.ID, &a.TherapistID, &a.Kind, &a.DateFrom, &a.DateTo, &a.WorkDays, &a.Note, &a.BlockGroup, &created); err != nil {
+		if err := rows.Scan(&a.ID, &a.TherapistID, &a.Kind, &a.DateFrom, &a.DateTo, &a.WorkDays, &a.Hours, &a.Note, &a.BlockGroup, &created); err != nil {
 			return nil, err
 		}
 		a.CreatedAt = time.Unix(created, 0)
@@ -636,7 +662,8 @@ func (s *Store) CreateTherapistAbsence(ctx context.Context, a TherapistAbsence) 
 	if a.TherapistID <= 0 {
 		return 0, ErrNotFound
 	}
-	if _, err := s.TherapistProfile(ctx, a.TherapistID); err != nil {
+	profile, err := s.TherapistProfile(ctx, a.TherapistID)
+	if err != nil {
 		return 0, err
 	}
 	if a.Kind == "" {
@@ -659,10 +686,39 @@ func (s *Store) CreateTherapistAbsence(ctx context.Context, a TherapistAbsence) 
 	if a.WorkDays <= 0 {
 		a.WorkDays = CountWeekdays(a.DateFrom, a.DateTo)
 	}
+	if a.Hours < 0 {
+		return 0, errors.New("stunden dürfen nicht negativ sein")
+	}
+	if a.Kind == "overtime_comp" && a.Hours == 0 {
+		slots, err := s.TherapistWorkSlots(ctx, a.TherapistID)
+		if err == nil && len(slots) > 0 {
+			minByWD := map[int]int{}
+			for _, sl := range slots {
+				wd := sl.Weekday
+				minByWD[wd] += sl.EndMin - sl.StartMin
+			}
+			totalMin := 0
+			for d := from; !d.After(to); d = d.AddDate(0, 0, 1) {
+				wd := int(d.Weekday())
+				if wd == 0 {
+					wd = 7
+				}
+				totalMin += minByWD[wd]
+			}
+			a.Hours = math.Round(float64(totalMin)/60.0*100) / 100
+		}
+		if a.Hours == 0 {
+			perDay := 8.0
+			if profile.WeeklyHours > 0 {
+				perDay = profile.WeeklyHours / 5.0
+			}
+			a.Hours = math.Round(a.WorkDays*perDay*100) / 100
+		}
+	}
 	res, err := s.db.ExecContext(ctx, `INSERT INTO therapist_absences
-		(therapist_id, kind, date_from, date_to, work_days, note, block_group)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		a.TherapistID, a.Kind, a.DateFrom, a.DateTo, a.WorkDays, strings.TrimSpace(a.Note), a.BlockGroup)
+		(therapist_id, kind, date_from, date_to, work_days, hours, note, block_group)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		a.TherapistID, a.Kind, a.DateFrom, a.DateTo, a.WorkDays, a.Hours, strings.TrimSpace(a.Note), a.BlockGroup)
 	if err != nil {
 		return 0, err
 	}
@@ -672,9 +728,9 @@ func (s *Store) CreateTherapistAbsence(ctx context.Context, a TherapistAbsence) 
 func (s *Store) DeleteTherapistAbsence(ctx context.Context, id int64) (TherapistAbsence, error) {
 	var a TherapistAbsence
 	var created int64
-	err := s.db.QueryRowContext(ctx, `SELECT id, therapist_id, kind, date_from, date_to, work_days, note, block_group, created_at
+	err := s.db.QueryRowContext(ctx, `SELECT id, therapist_id, kind, date_from, date_to, work_days, hours, note, block_group, created_at
 		FROM therapist_absences WHERE id = ?`, id).
-		Scan(&a.ID, &a.TherapistID, &a.Kind, &a.DateFrom, &a.DateTo, &a.WorkDays, &a.Note, &a.BlockGroup, &created)
+		Scan(&a.ID, &a.TherapistID, &a.Kind, &a.DateFrom, &a.DateTo, &a.WorkDays, &a.Hours, &a.Note, &a.BlockGroup, &created)
 	if err != nil {
 		return TherapistAbsence{}, notFound(err)
 	}
@@ -689,7 +745,7 @@ func (s *Store) DeleteTherapistAbsence(ctx context.Context, id int64) (Therapist
 }
 
 // VacationSummaryFor berechnet Urlaubsanspruch, genutzte Urlaubstage, Resturlaub
-// sowie Fortbildungs- und Krankheitstage eines Behandlers im gewählten Jahr.
+// sowie Fortbildungs-, Krankheits- und Überstundenausgleichstage eines Behandlers im gewählten Jahr.
 func (s *Store) VacationSummaryFor(ctx context.Context, profile TherapistProfile, year int) (VacationSummary, []TherapistAbsence, error) {
 	if year <= 0 {
 		year = time.Now().Year()
@@ -710,12 +766,117 @@ func (s *Store) VacationSummaryFor(ctx context.Context, profile TherapistProfile
 			sum.TrainingDays += a.WorkDays
 		case "sick":
 			sum.SickDays += a.WorkDays
+		case "overtime_comp":
+			sum.OvertimeCompDays += a.WorkDays
 		default:
 			sum.OtherDays += a.WorkDays
 		}
 	}
 	sum.VacationLeft = float64(sum.Entitlement) - sum.VacationUsed
 	return sum, absences, nil
+}
+
+// OvertimeSummaryFor berechnet aufgebaute Überstunden aus Terminen außerhalb der
+// gespeicherten Arbeitszeiten sowie abgezogene Ausgleichsstunden (Minusstunden erlaubt).
+func (s *Store) OvertimeSummaryFor(ctx context.Context, profile TherapistProfile, absences []TherapistAbsence, year int) (OvertimeSummary, error) {
+	if year <= 0 {
+		year = time.Now().Year()
+	}
+	sum := OvertimeSummary{Year: year}
+	slots, err := s.TherapistWorkSlots(ctx, profile.ID)
+	if err != nil {
+		return OvertimeSummary{}, err
+	}
+	sum.HasSchedule = len(slots) > 0
+	for _, a := range absences {
+		if a.Kind == "overtime_comp" {
+			h := a.Hours
+			if h == 0 {
+				perDay := 8.0
+				if profile.WeeklyHours > 0 {
+					perDay = profile.WeeklyHours / 5.0
+				}
+				h = a.WorkDays * perDay
+			}
+			sum.TakenHours += h
+		}
+	}
+	if sum.HasSchedule {
+		byWD := map[int][]WorkSlot{}
+		for _, sl := range slots {
+			byWD[sl.Weekday] = append(byWD[sl.Weekday], sl)
+		}
+		rangesByWD := make(map[int][]WorkRange, len(byWD))
+		for wd, list := range byWD {
+			rangesByWD[wd] = MergeWorkRanges(list)
+		}
+		from := time.Date(year, 1, 1, 0, 0, 0, 0, time.Local).Unix()
+		to := time.Date(year+1, 1, 1, 0, 0, 0, 0, time.Local).Unix()
+		rows, err := s.db.QueryContext(ctx, `SELECT a.id, a.starts_at, a.duration_min, a.title, p.name
+			FROM appointments a
+			JOIN patients p ON p.id = a.patient_id
+			WHERE a.therapist_id = ?
+			  AND a.cancelled = 0
+			  AND a.all_day = 0
+			  AND a.starts_at >= ? AND a.starts_at < ?
+			ORDER BY a.starts_at ASC`, profile.ID, from, to)
+		if err != nil {
+			return OvertimeSummary{}, err
+		}
+		defer rows.Close()
+		earnedMin := 0
+		for rows.Next() {
+			var id int64
+			var startsAt int64
+			var dur int
+			var title, patName string
+			if err := rows.Scan(&id, &startsAt, &dur, &title, &patName); err != nil {
+				return OvertimeSummary{}, err
+			}
+			if dur <= 0 {
+				continue
+			}
+			st := time.Unix(startsAt, 0).In(time.Local)
+			wd := int(st.Weekday())
+			if wd == 0 {
+				wd = 7
+			}
+			sMin := st.Hour()*60 + st.Minute()
+			eMin := sMin + dur
+			if eMin > 1440 {
+				eMin = 1440
+			}
+			overlap := 0
+			for _, wr := range rangesByWD[wd] {
+				lo := max(sMin, wr.StartMin)
+				hi := min(eMin, wr.EndMin)
+				if hi > lo {
+					overlap += hi - lo
+				}
+			}
+			outside := (eMin - sMin) - overlap
+			if outside > 0 {
+				earnedMin += outside
+				sum.Entries = append(sum.Entries, OvertimeEntry{
+					AppointmentID: id,
+					DayYMD:        st.Format("2006-01-02"),
+					Time:          st.Format("15:04"),
+					PatientName:   patName,
+					Title:         title,
+					DurationMin:   dur,
+					OutsideMin:    outside,
+					OutsideHours:  math.Round(float64(outside)/60.0*100) / 100,
+				})
+			}
+		}
+		if err := rows.Err(); err != nil {
+			return OvertimeSummary{}, err
+		}
+		sum.EarnedHours = math.Round(float64(earnedMin)/60.0*100) / 100
+	}
+	sum.TakenHours = math.Round(sum.TakenHours*100) / 100
+	sum.NetHours = math.Round((sum.EarnedHours-sum.TakenHours)*100) / 100
+	return sum, nil
 }
 
 // ExpiringLicence beschreibt ein abgelaufenes oder bald auslaufendes Zertifikat

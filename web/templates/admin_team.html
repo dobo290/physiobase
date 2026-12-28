@@ -27,6 +27,7 @@
         <th>Beruf / Funktion</th>
         <th>Kontakt</th>
         <th>Std./Woche</th>
+        <th>Überstunden {{.Year}}</th>
         <th>Urlaub {{.Year}}</th>
         <th>Zertifikate</th>
         <th></th>
@@ -42,6 +43,7 @@
         <td>{{if .Profile.DisplayProfession}}{{.Profile.DisplayProfession}}{{else}}<span class="muted">—</span>{{end}}</td>
         <td class="muted">{{.Profile.Email}}{{if and .Profile.Email .Profile.Phone}}<br>{{end}}{{.Profile.Phone}}</td>
         <td>{{if gt .Profile.WeeklyHours 0.0}}{{fmtNum .Profile.WeeklyHours}} h{{else}}—{{end}}</td>
+        <td>{{if or .Overtime.HasSchedule (gt .Overtime.TakenHours 0.0)}}<span class="{{if gt .Overtime.NetHours 0.0}}ot-pos{{else if lt .Overtime.NetHours 0.0}}ot-neg{{end}}">{{if gt .Overtime.NetHours 0.0}}+{{end}}{{fmtNum .Overtime.NetHours}} h</span>{{else}}<span class="muted">—</span>{{end}}</td>
         <td>
           <strong>{{fmtNum .Vacation.VacationUsed}}</strong> / {{.Vacation.Entitlement}} Tage<br>
           <small class="muted">Rest: {{fmtNum .Vacation.VacationLeft}} T.{{if gt .Vacation.TrainingDays 0.0}} · Fortb. {{fmtNum .Vacation.TrainingDays}}{{end}}</small>
