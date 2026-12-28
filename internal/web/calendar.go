@@ -61,6 +61,7 @@ type calColumn struct {
 	Count       int
 	Absent      bool
 	AbsentLabel string
+	OffHours    []store.WorkRange
 }
 
 // calAbsentReminder erinnert an einen Patiententermin während einer Abwesenheit/Sperrzeit.
@@ -107,6 +108,8 @@ type calView struct {
 	AbsentByDay           map[string]map[int64]string
 	AbsentApptIDs         map[int64]string
 	AbsentReminders       []calAbsentReminder
+	WorkByTherapistDay    map[int64]map[int][]store.WorkRange
+	HasWorkSchedule       map[int64]bool
 	HeaderH               float64
 	Appts                 []store.Appointment
 	Therapists            []store.Therapist
@@ -284,6 +287,28 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	}
 	v.Therapists = therapists
 
+	// Regelmäßige Arbeitszeiten laden (0 Einträge bei einem Behandler = keine Einschränkung).
+	v.WorkByTherapistDay = map[int64]map[int][]store.WorkRange{}
+	v.HasWorkSchedule = map[int64]bool{}
+	allWorkSlots, err := s.st.TherapistWorkSlots(ctx, 0)
+	if err != nil {
+		return nil, err
+	}
+	rawByTD := map[int64]map[int][]store.WorkSlot{}
+	for _, sl := range allWorkSlots {
+		v.HasWorkSchedule[sl.TherapistID] = true
+		if rawByTD[sl.TherapistID] == nil {
+			rawByTD[sl.TherapistID] = map[int][]store.WorkSlot{}
+		}
+		rawByTD[sl.TherapistID][sl.Weekday] = append(rawByTD[sl.TherapistID][sl.Weekday], sl)
+	}
+	for tid, byWD := range rawByTD {
+		v.WorkByTherapistDay[tid] = map[int][]store.WorkRange{}
+		for wd, sls := range byWD {
+			v.WorkByTherapistDay[tid][wd] = store.MergeWorkRanges(sls)
+		}
+	}
+
 	// Abwesenheiten (Urlaub, Krankheit, Fortbildung, Sonstiges) + ganztägige Sperrzeiten sammeln.
 	v.AbsentByDay = map[string]map[int64]string{}
 	addAbsent := func(dayYMD string, therapistID int64, reason string) {
@@ -327,6 +352,15 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 				if !b.Start.After(dayStart.AddDate(0, 0, 1)) && b.End().After(dayStart) {
 					addAbsent(d.Format("2006-01-02"), b.TherapistID, reason)
 				}
+			}
+		}
+	}
+	// Teilzeit / freie Wochentage aus den hinterlegten Arbeitszeiten ebenfalls als „Frei“ markieren.
+	for tid := range v.HasWorkSchedule {
+		for d := v.From; d.Before(v.To); d = d.AddDate(0, 0, 1) {
+			wd := isoWeekday(d)
+			if len(v.WorkByTherapistDay[tid][wd]) == 0 {
+				addAbsent(d.Format("2006-01-02"), tid, "Frei")
 			}
 		}
 	}
@@ -501,6 +535,10 @@ func (v *calView) buildDay(all, filtered []store.Appointment, p calParams) {
 	colW := usable / float64(len(cols))
 	v.Columns = make([]calColumn, len(cols))
 	for i, c := range cols {
+		var off []store.WorkRange
+		if !c.absent && v.HasWorkSchedule[c.id] {
+			off = computeOffHours(v.StartMin, v.EndMin, v.WorkByTherapistDay[c.id][isoWeekday(v.Day)])
+		}
 		v.Columns[i] = calColumn{
 			TherapistID: c.id,
 			Name:        c.name,
@@ -508,6 +546,7 @@ func (v *calView) buildDay(all, filtered []store.Appointment, p calParams) {
 			W:           colW,
 			Absent:      c.absent,
 			AbsentLabel: c.absentLabel,
+			OffHours:    off,
 		}
 	}
 	idx := map[int64]int{}
@@ -737,6 +776,39 @@ func (v *calView) markAbsences(all []store.Appointment) {
 		}
 		return v.AbsentReminders[i].Time < v.AbsentReminders[j].Time
 	})
+}
+
+func isoWeekday(t time.Time) int {
+	w := int(t.Weekday())
+	if w == 0 {
+		return 7
+	}
+	return w
+}
+
+func computeOffHours(startMin, endMin int, work []store.WorkRange) []store.WorkRange {
+	if endMin <= startMin {
+		return nil
+	}
+	var out []store.WorkRange
+	cursor := startMin
+	for _, wr := range work {
+		s := max(wr.StartMin, startMin)
+		e := min(wr.EndMin, endMin)
+		if e <= s {
+			continue
+		}
+		if s > cursor {
+			out = append(out, store.WorkRange{StartMin: cursor, EndMin: s})
+		}
+		if e > cursor {
+			cursor = e
+		}
+	}
+	if cursor < endMin {
+		out = append(out, store.WorkRange{StartMin: cursor, EndMin: endMin})
+	}
+	return out
 }
 
 func absenceLabel(kind string) string {
@@ -1052,6 +1124,23 @@ func calendarSVG(v *calView) template.HTML {
 	fmt.Fprintf(&b, `<svg class="cal-svg" viewBox="0 0 %.0f %.0f" role="img" aria-label="Tagesplan" data-cal-day="%s" data-cal-grid="%d" data-cal-startmin="%d" data-cal-pxmin="%.2f" data-cal-gutter="%.0f" data-cal-header="%.0f" data-cal-width="%.0f" data-cal-therapists="%s">`,
 		v.Width, v.Height, v.Day.Format("2006-01-02"), v.Grid, v.StartMin, calPxPerMin, calGutter, v.HeaderH, v.Width, therapistIDs(v))
 
+	// Nicht-Arbeitszeiten zuerst hinter das Raster zeichnen (Arbeitszeit bleibt hell).
+	for _, c := range v.Columns {
+		if c.Absent {
+			fmt.Fprintf(&b, `<rect class="cal-col-absent-bg" x="%.1f" y="%.0f" width="%.1f" height="%.0f"/>`,
+				c.X, v.HeaderH, c.W, v.Height-v.HeaderH-calBottom)
+			continue
+		}
+		for _, off := range c.OffHours {
+			y1 := v.HeaderH + float64(off.StartMin-v.StartMin)*calPxPerMin
+			y2 := v.HeaderH + float64(off.EndMin-v.StartMin)*calPxPerMin
+			if y2 > y1 {
+				fmt.Fprintf(&b, `<rect class="cal-offhours" x="%.1f" y="%.1f" width="%.1f" height="%.1f"/>`,
+					c.X, y1, c.W, y2-y1)
+			}
+		}
+	}
+
 	// Zeitachse: Linien im eingestellten Raster, Beschriftung im 20-Minuten-Takt.
 	for m := v.StartMin; m <= v.EndMin; m += v.Grid {
 		y := v.HeaderH + float64(m-v.StartMin)*calPxPerMin
@@ -1069,11 +1158,9 @@ func calendarSVG(v *calView) template.HTML {
 			fmt.Fprintf(&b, `<text class="%s" x="%.0f" y="%.1f" text-anchor="end">%02d:%02d</text>`, tcls, calGutter-6, y+4, m/60, m%60)
 		}
 	}
-	// Spaltenköpfe, Abwesenheits-Hintergrund und Trennlinien
+	// Spaltenköpfe und Trennlinien
 	for _, c := range v.Columns {
 		if c.Absent {
-			fmt.Fprintf(&b, `<rect class="cal-col-absent-bg" x="%.1f" y="%.0f" width="%.1f" height="%.0f"/>`,
-				c.X, v.HeaderH, c.W, v.Height-v.HeaderH-calBottom)
 			fmt.Fprintf(&b, `<text class="cal-colhead cal-colhead-absent" x="%.1f" y="%.0f" text-anchor="middle">%s</text>`,
 				c.X+c.W/2, calHeader-20, html.EscapeString(c.Name))
 			lbl := c.AbsentLabel

@@ -1057,6 +1057,18 @@ CREATE TABLE user_substitutions (
 CREATE INDEX idx_user_substitutions_sub ON user_substitutions(substitute_user_id, date_from, date_to);
 CREATE INDEX idx_user_substitutions_principal ON user_substitutions(principal_user_id, date_from, date_to);
 `},
+	{33, `
+-- Regelmäßige Arbeitszeiten je Behandler (30-Minuten-Raster, ISO-Wochentag 1=Mo..7=So).
+-- Hat ein Behandler keine Einträge, gilt keine Einschränkung im Kalender.
+CREATE TABLE therapist_work_slots (
+    therapist_id INTEGER NOT NULL REFERENCES therapists(id) ON DELETE CASCADE,
+    weekday      INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7),
+    start_min    INTEGER NOT NULL CHECK (start_min >= 0 AND start_min < 1440),
+    end_min      INTEGER NOT NULL CHECK (end_min > start_min AND end_min <= 1440),
+    PRIMARY KEY (therapist_id, weekday, start_min)
+);
+CREATE INDEX idx_therapist_work_slots_t ON therapist_work_slots(therapist_id);
+`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.

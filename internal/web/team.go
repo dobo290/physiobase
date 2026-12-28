@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -255,6 +256,12 @@ func (s *Server) adminTherapistPage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	slots, err := s.st.TherapistWorkSlots(ctx, id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	workGrid := buildWorkGrid(slots)
 	var certChoices, basicTypes []store.TreatmentType
 	for _, tt := range types {
 		if tt.LicenceRequired {
@@ -272,6 +279,7 @@ func (s *Server) adminTherapistPage(w http.ResponseWriter, r *http.Request) {
 		"Vacation":        vac,
 		"Absences":        absences,
 		"Licences":        licences,
+		"WorkGrid":        workGrid,
 		"Types":           types,
 		"CertChoices":     certChoices,
 		"BasicTypes":      basicTypes,
@@ -282,6 +290,91 @@ func (s *Server) adminTherapistPage(w http.ResponseWriter, r *http.Request) {
 		"Error":           r.URL.Query().Get("fehler"),
 		"Saved":           r.URL.Query().Get("gespeichert") == "1",
 	})
+}
+
+type workGridCell struct {
+	Weekday  int
+	StartMin int
+	Value    string
+	Label    string
+	Checked  bool
+}
+
+type workGridRow struct {
+	Label  string
+	IsHour bool
+	Cells  []workGridCell
+}
+
+type workGridData struct {
+	Days       []string
+	Rows       []workGridRow
+	HasAny     bool
+	TotalHours float64
+}
+
+func buildWorkGrid(slots []store.WorkSlot) workGridData {
+	checked := map[[2]int]bool{}
+	totalMin := 0
+	for _, sl := range slots {
+		for m := sl.StartMin; m < sl.EndMin; m += 30 {
+			checked[[2]int{sl.Weekday, m}] = true
+		}
+		totalMin += sl.EndMin - sl.StartMin
+	}
+	g := workGridData{
+		Days:       []string{"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"},
+		HasAny:     len(slots) > 0,
+		TotalHours: float64(totalMin) / 60.0,
+	}
+	for m := 7 * 60; m < 20*60; m += 30 {
+		row := workGridRow{
+			Label:  fmt.Sprintf("%02d:%02d", m/60, m%60),
+			IsHour: m%60 == 0,
+			Cells:  make([]workGridCell, 0, 7),
+		}
+		for wd := 1; wd <= 7; wd++ {
+			row.Cells = append(row.Cells, workGridCell{
+				Weekday:  wd,
+				StartMin: m,
+				Value:    fmt.Sprintf("%d:%d", wd, m),
+				Label:    g.Days[wd-1] + " " + row.Label,
+				Checked:  checked[[2]int{wd, m}],
+			})
+		}
+		g.Rows = append(g.Rows, row)
+	}
+	return g
+}
+
+func (s *Server) adminSaveWorkSlots(w http.ResponseWriter, r *http.Request) {
+	if !limitForm(w, r) {
+		return
+	}
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	var slots []store.WorkSlot
+	for _, raw := range r.Form["slot"] {
+		parts := strings.SplitN(raw, ":", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		wd, err1 := strconv.Atoi(parts[0])
+		start, err2 := strconv.Atoi(parts[1])
+		if err1 != nil || err2 != nil || wd < 1 || wd > 7 || start < 0 || start+30 > 1440 {
+			continue
+		}
+		slots = append(slots, store.WorkSlot{TherapistID: id, Weekday: wd, StartMin: start, EndMin: start + 30})
+	}
+	if err := s.st.SetTherapistWorkSlots(r.Context(), id, slots); err != nil {
+		redirect(w, r, "/admin/team/%d?fehler=%s#arbeitszeiten", id, url.QueryEscape(err.Error()))
+		return
+	}
+	s.audit(r, "update", "therapist", id, 0, auditDetail("Arbeitszeiten gespeichert: %d Halbstunden-Blöcke", len(slots)))
+	redirect(w, r, "/admin/team/%d?gespeichert=1#arbeitszeiten", id)
 }
 
 func (s *Server) adminUpdateTherapist(w http.ResponseWriter, r *http.Request) {

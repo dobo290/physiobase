@@ -284,6 +284,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /admin/team", s.adminOnly(s.adminCreateTherapist))
 	mux.HandleFunc("GET /admin/team/{id}", s.adminOnly(s.adminTherapistPage))
 	mux.HandleFunc("POST /admin/team/{id}", s.adminOnly(s.adminUpdateTherapist))
+	mux.HandleFunc("POST /admin/team/{id}/arbeitszeiten", s.adminOnly(s.adminSaveWorkSlots))
 	mux.HandleFunc("POST /admin/team/{id}/abwesenheit", s.adminOnly(s.adminAddTherapistAbsence))
 	mux.HandleFunc("POST /admin/team/{id}/zertifikat", s.adminOnly(s.adminAddTherapistLicence))
 	mux.HandleFunc("POST /admin/abwesenheit/{aid}/loeschen", s.adminOnly(s.adminDeleteTherapistAbsence))

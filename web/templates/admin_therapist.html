@@ -54,6 +54,46 @@
   </form>
 </article>
 
+<article id="arbeitszeiten">
+  <div class="dash-cal-head">
+    <h2>Arbeitszeiten</h2>
+    <span class="work-sum muted" data-work-sum>{{if .WorkGrid.HasAny}}{{fmtNum .WorkGrid.TotalHours}} Std./Woche{{else}}noch nicht eingeschränkt{{end}}</span>
+  </div>
+  <p class="muted small">Felder anklicken oder mit gedrückter Maustaste ziehen, um die regulären Arbeitszeiten zu markieren. Im Kalender bleibt dieser Bereich hell, alle übrigen Zeiten werden abgedunkelt. Ohne Markierung gilt keine Einschränkung.</p>
+  <form method="post" action="/admin/team/{{$t.ID}}/arbeitszeiten" data-work-grid>
+    <div class="work-presets">
+      <button type="button" class="secondary outline small" data-work-preset="full">Mo–Fr 08:00–17:00</button>
+      <button type="button" class="secondary outline small" data-work-preset="morning">Mo–Fr 08:00–12:00</button>
+      <button type="button" class="secondary outline small" data-work-preset="clear">Alle leeren</button>
+    </div>
+    <div class="work-grid-wrap">
+      <table class="work-grid">
+        <thead>
+          <tr>
+            <th>Zeit</th>
+            {{range .WorkGrid.Days}}<th>{{.}}</th>{{end}}
+          </tr>
+        </thead>
+        <tbody>
+          {{range .WorkGrid.Rows}}
+          <tr{{if .IsHour}} class="work-hour"{{end}}>
+            <th scope="row">{{.Label}}</th>
+            {{range .Cells}}
+            <td>
+              <label class="work-cell{{if .Checked}} selected{{end}}" data-wd="{{.Weekday}}" data-min="{{.StartMin}}" title="{{.Label}}">
+                <input type="checkbox" name="slot" value="{{.Value}}"{{if .Checked}} checked{{end}} aria-label="{{.Label}}">
+              </label>
+            </td>
+            {{end}}
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    <button type="submit">Arbeitszeiten speichern</button>
+  </form>
+</article>
+
 <article id="urlaub">
   <h2>Urlaubstage-Übersicht {{.Year}}</h2>
   <div class="grid billing-kpis">

@@ -64,3 +64,70 @@ document.addEventListener('input', function (event) {
     }
   }
 });
+
+// Interaktives Arbeitszeiten-Raster im Team-Bereich (Klick & Ziehen + Presets).
+document.querySelectorAll('[data-work-grid]').forEach(function (form) {
+  let dragging = false;
+  let paintValue = true;
+
+  const updateSummary = function () {
+    const boxes = form.querySelectorAll('input[name="slot"]:checked');
+    const sum = form.closest('article') && form.closest('article').querySelector('[data-work-sum]');
+    if (!sum) return;
+    if (boxes.length === 0) {
+      sum.textContent = 'noch nicht eingeschränkt';
+    } else {
+      const hours = (boxes.length * 0.5).toFixed(1).replace('.', ',');
+      sum.textContent = hours + ' Std./Woche';
+    }
+  };
+
+  const setCell = function (cell, on) {
+    const cb = cell.querySelector('input[name="slot"]');
+    if (!cb) return;
+    cb.checked = on;
+    cell.classList.toggle('selected', on);
+  };
+
+  form.addEventListener('pointerdown', function (e) {
+    const cell = e.target.closest('.work-cell');
+    if (!cell || e.button !== 0) return;
+    e.preventDefault();
+    const cb = cell.querySelector('input[name="slot"]');
+    paintValue = !(cb && cb.checked);
+    dragging = true;
+    setCell(cell, paintValue);
+    updateSummary();
+  });
+
+  form.addEventListener('pointerover', function (e) {
+    if (!dragging) return;
+    const cell = e.target.closest('.work-cell');
+    if (!cell) return;
+    setCell(cell, paintValue);
+    updateSummary();
+  });
+
+  form.addEventListener('click', function (e) {
+    const cell = e.target.closest('.work-cell');
+    if (cell) e.preventDefault();
+  });
+
+  document.addEventListener('pointerup', function () { dragging = false; });
+
+  form.querySelectorAll('[data-work-preset]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const mode = btn.dataset.workPreset;
+      form.querySelectorAll('.work-cell').forEach(function (cell) {
+        const wd = Number(cell.dataset.wd);
+        const min = Number(cell.dataset.min);
+        let on = false;
+        if (mode === 'full') on = wd >= 1 && wd <= 5 && min >= 8 * 60 && min < 17 * 60;
+        else if (mode === 'morning') on = wd >= 1 && wd <= 5 && min >= 8 * 60 && min < 12 * 60;
+        setCell(cell, on);
+      });
+      updateSummary();
+    });
+  });
+});
+

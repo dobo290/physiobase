@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"sort"
 	"strings"
 	"time"
 )
@@ -752,4 +753,105 @@ func (s *Store) ExpiringLicences(ctx context.Context, today, cutoff string) ([]E
 		out = append(out, x)
 	}
 	return out, rows.Err()
+}
+
+// ---------- Regelmäßige Arbeitszeiten ----------
+
+// WorkSlot beschreibt einen einzelnen Arbeitszeit-Block (z. B. 30 Min.) an einem Wochentag (1=Mo..7=So).
+type WorkSlot struct {
+	TherapistID int64
+	Weekday     int // 1=Mo .. 7=So
+	StartMin    int
+	EndMin      int
+}
+
+// WorkRange fasst zusammenhängende Arbeitszeit-Blöcke zu einem Bereich zusammen.
+type WorkRange struct {
+	StartMin int
+	EndMin   int
+}
+
+// TherapistWorkSlots liefert gespeicherte Arbeitszeit-Blöcke (therapistID=0: alle Behandler).
+func (s *Store) TherapistWorkSlots(ctx context.Context, therapistID int64) ([]WorkSlot, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT therapist_id, weekday, start_min, end_min
+		FROM therapist_work_slots
+		WHERE (? = 0 OR therapist_id = ?)
+		ORDER BY therapist_id, weekday, start_min`, therapistID, therapistID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []WorkSlot
+	for rows.Next() {
+		var w WorkSlot
+		if err := rows.Scan(&w.TherapistID, &w.Weekday, &w.StartMin, &w.EndMin); err != nil {
+			return nil, err
+		}
+		out = append(out, w)
+	}
+	return out, rows.Err()
+}
+
+// SetTherapistWorkSlots ersetzt alle Arbeitszeit-Blöcke eines Behandlers in einer Transaktion.
+func (s *Store) SetTherapistWorkSlots(ctx context.Context, therapistID int64, slots []WorkSlot) error {
+	if therapistID <= 0 {
+		return errors.New("ungültiger Behandler")
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `DELETE FROM therapist_work_slots WHERE therapist_id = ?`, therapistID); err != nil {
+		return err
+	}
+	stmt, err := tx.PrepareContext(ctx, `INSERT INTO therapist_work_slots (therapist_id, weekday, start_min, end_min) VALUES (?, ?, ?, ?)`)
+	if err != nil {
+		return err
+	}
+	defer stmt.Close()
+	seen := map[[2]int]bool{}
+	for _, sl := range slots {
+		if sl.Weekday < 1 || sl.Weekday > 7 || sl.StartMin < 0 || sl.EndMin > 1440 || sl.EndMin <= sl.StartMin {
+			continue
+		}
+		key := [2]int{sl.Weekday, sl.StartMin}
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		if _, err := stmt.ExecContext(ctx, therapistID, sl.Weekday, sl.StartMin, sl.EndMin); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// MergeWorkRanges verschmilzt direkt aneinanderliegende Blöcke eines Tages.
+func MergeWorkRanges(slots []WorkSlot) []WorkRange {
+	if len(slots) == 0 {
+		return nil
+	}
+	sorted := make([]WorkSlot, len(slots))
+	copy(sorted, slots)
+	sort.Slice(sorted, func(i, j int) bool {
+		if sorted[i].StartMin != sorted[j].StartMin {
+			return sorted[i].StartMin < sorted[j].StartMin
+		}
+		return sorted[i].EndMin < sorted[j].EndMin
+	})
+	var out []WorkRange
+	cur := WorkRange{StartMin: sorted[0].StartMin, EndMin: sorted[0].EndMin}
+	for _, sl := range sorted[1:] {
+		if sl.StartMin <= cur.EndMin {
+			if sl.EndMin > cur.EndMin {
+				cur.EndMin = sl.EndMin
+			}
+		} else {
+			out = append(out, cur)
+			cur = WorkRange{StartMin: sl.StartMin, EndMin: sl.EndMin}
+		}
+	}
+	out = append(out, cur)
+	return out
 }
