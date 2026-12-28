@@ -113,6 +113,11 @@ var textDefs = []TextDef{
 	},
 	{Key: "calendar_start", Group: "Termine", Label: "Kalender – Tagesplan beginnt", Kind: "time", Default: "08:00"},
 	{Key: "calendar_end", Group: "Termine", Label: "Kalender – Tagesplan endet", Kind: "time", Default: "20:00"},
+	{
+		Key: "vacation_carryover_expiry", Group: "Team & Urlaub", Label: "Resturlaub Vorjahr verfällt am (TT.MM.)", Kind: "line",
+		Help:    "z. B. 31.03. (gesetzlicher Standard nach BUrlG). Leer lassen, wenn Resturlaub nicht verfällt.",
+		Default: "31.03.",
+	},
 
 	{
 		Key: "doc_categories", Group: "Dokumente und Handouts", Label: "Dokument-Kategorien (eine pro Zeile)", Kind: "area",

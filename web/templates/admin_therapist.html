@@ -105,10 +105,21 @@
   </div>
   <div class="grid billing-kpis">
     <article><strong>Urlaubsanspruch</strong><p>{{.Vacation.Entitlement}} Tage</p></article>
+    {{if gt .Vacation.CarryoverDays 0.0}}
+    <article>
+      <strong>Resturlaub {{.Vacation.PrevYear}}</strong>
+      <p{{if .Vacation.CarryoverExpired}} class="muted"{{end}}>{{fmtNum .Vacation.CarryoverDays}} Tage</p>
+      <small class="{{if .Vacation.CarryoverExpired}}error{{else}}muted{{end}}">
+        {{if .Vacation.CarryoverExpiry}}{{if .Vacation.CarryoverExpired}}verfallen am {{de .Vacation.CarryoverExpiry}}{{else}}verfällt am {{de .Vacation.CarryoverExpiry}}{{end}}{{else}}verfällt nicht{{end}}
+        {{if gt .Vacation.CarryoverUsed 0.0}} · {{fmtNum .Vacation.CarryoverUsed}} T. genutzt{{end}}
+      </small>
+    </article>
+    {{end}}
     <article><strong>Urlaub genommen / geplant</strong><p>{{fmtNum .Vacation.VacationUsed}} Tage</p></article>
-    <article><strong>Resturlaub {{.Year}}</strong><p>{{fmtNum .Vacation.VacationLeft}} Tage</p></article>
+    <article><strong>Resturlaub {{.Year}}{{if and (gt .Vacation.CarryoverDays 0.0) (not .Vacation.CarryoverExpired)}} (gesamt){{end}}</strong><p>{{fmtNum .Vacation.TotalLeft}} Tage</p></article>
     <article><strong>Fortbildung / Krank</strong><p>{{fmtNum .Vacation.TrainingDays}} / {{fmtNum .Vacation.SickDays}} Tage</p></article>
   </div>
+  <p class="muted small">Resturlaub-Verfall: <a href="/admin/einstellungen">in den Einstellungen ändern</a>.</p>
 
   <h3>Überstundenkonto {{.Year}}</h3>
   {{if not .Overtime.HasSchedule}}

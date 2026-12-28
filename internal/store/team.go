@@ -224,9 +224,16 @@ type TherapistAbsence struct {
 // VacationSummary fasst Urlaubs- und Abwesenheitstage eines Behandlers für ein Jahr zusammen.
 type VacationSummary struct {
 	Year             int
+	PrevYear         int
 	Entitlement      int
+	CarryoverDays    float64
+	CarryoverUsed    float64
+	CarryoverLeft    float64
+	CarryoverExpiry  string // YYYY-MM-DD (leer = verfällt nicht)
+	CarryoverExpired bool
 	VacationUsed     float64
 	VacationLeft     float64
+	TotalLeft        float64
 	TrainingDays     float64
 	SickDays         float64
 	OvertimeCompDays float64

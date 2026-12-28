@@ -112,6 +112,81 @@ func parseYearParam(r *http.Request) int {
 	return time.Now().Year()
 }
 
+// parseCarryoverExpiry parst ein Datum wie "31.03." oder "31.03" in Tag und Monat.
+func parseCarryoverExpiry(raw string) (day, month int, ok bool) {
+	s := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(raw), "."))
+	if s == "" {
+		return 0, 0, false
+	}
+	parts := strings.Split(s, ".")
+	if len(parts) != 2 {
+		return 0, 0, false
+	}
+	d, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
+	m, err2 := strconv.Atoi(strings.TrimSpace(parts[1]))
+	if err1 != nil || err2 != nil || m < 1 || m > 12 || d < 1 || d > 31 {
+		return 0, 0, false
+	}
+	return d, m, true
+}
+
+// applyVacationCarryover berechnet den Resturlaub aus dem Vorjahr samt Verfallsdatum.
+func (s *Server) applyVacationCarryover(ctx context.Context, profile store.TherapistProfile, vac *store.VacationSummary, absences []store.TherapistAbsence, today string) {
+	prevYear := vac.Year - 1
+	vac.PrevYear = prevYear
+	vac.TotalLeft = vac.VacationLeft
+
+	nowYear := time.Now().Year()
+	hiredYear := 0
+	if len(profile.HiredAt) >= 4 {
+		hiredYear, _ = strconv.Atoi(profile.HiredAt[:4])
+	}
+	if hiredYear > 0 && hiredYear > prevYear {
+		return
+	}
+	prevVac, prevAbs, err := s.st.VacationSummaryFor(ctx, profile, prevYear)
+	if err != nil {
+		return
+	}
+	// Nur übernehmen, wenn der Behandler im Vorjahr tatsächlich Einträge hatte,
+	// bereits angestellt war oder das Vorjahr das aktuelle Kalenderjahr ist.
+	if len(prevAbs) == 0 && !(hiredYear > 0 && hiredYear <= prevYear) && prevYear != nowYear {
+		return
+	}
+	if prevVac.VacationLeft <= 0 {
+		return
+	}
+	vac.CarryoverDays = prevVac.VacationLeft
+
+	rawExpiry := strings.TrimSpace(s.rawText("vacation_carryover_expiry"))
+	var expiryISO string
+	if d, m, ok := parseCarryoverExpiry(rawExpiry); ok {
+		t := time.Date(vac.Year, time.Month(m), d, 0, 0, 0, 0, time.Local)
+		expiryISO = t.Format("2006-01-02")
+		vac.CarryoverExpiry = expiryISO
+		vac.CarryoverExpired = today > expiryISO
+	}
+
+	// Urlaub vor dem Verfallsdatum verbraucht zuerst den Resturlaub aus dem Vorjahr.
+	usedBeforeExpiry := 0.0
+	for _, a := range absences {
+		if a.Kind != "vacation" {
+			continue
+		}
+		if expiryISO == "" || a.DateFrom <= expiryISO {
+			usedBeforeExpiry += a.WorkDays
+		}
+	}
+	carryUsed := min(vac.CarryoverDays, usedBeforeExpiry)
+	vac.CarryoverUsed = carryUsed
+	vac.CarryoverLeft = vac.CarryoverDays - carryUsed
+	if vac.CarryoverExpired {
+		vac.TotalLeft = float64(vac.Entitlement) - max(0, vac.VacationUsed-carryUsed)
+	} else {
+		vac.TotalLeft = float64(vac.Entitlement) + vac.CarryoverDays - vac.VacationUsed
+	}
+}
+
 func (s *Server) adminTeamPage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	year := parseYearParam(r)
@@ -138,6 +213,7 @@ func (s *Server) adminTeamPage(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, r, err)
 			return
 		}
+		s.applyVacationCarryover(ctx, p, &vac, absences, today)
 		ot, err := s.st.OvertimeSummaryFor(ctx, p, absences, year)
 		if err != nil {
 			s.fail(w, r, err)
@@ -183,6 +259,7 @@ func (s *Server) adminTeamPage(w http.ResponseWriter, r *http.Request) {
 		"CertTypes":                certTypes,
 		"Matrix":                   buildLicenceMatrix(members, certTypes, today),
 		"PayerRules":               payerRules,
+		"CarryoverExpirySetting":   strings.TrimSpace(s.rawText("vacation_carryover_expiry")),
 		"TeamProfessions":          store.TeamProfessions,
 		"AllowedProfessionChoices": store.AllowedProfessionChoices,
 		"Year":                     year,
@@ -254,6 +331,7 @@ func (s *Server) adminTherapistPage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.applyVacationCarryover(ctx, profile, &vac, absences, today)
 	overtime, err := s.st.OvertimeSummaryFor(ctx, profile, absences, year)
 	if err != nil {
 		s.fail(w, r, err)

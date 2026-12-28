@@ -46,7 +46,7 @@
         <td>{{if or .Overtime.HasSchedule (gt .Overtime.TakenHours 0.0)}}<span class="{{if gt .Overtime.NetHours 0.0}}ot-pos{{else if lt .Overtime.NetHours 0.0}}ot-neg{{end}}">{{if gt .Overtime.NetHours 0.0}}+{{end}}{{fmtNum .Overtime.NetHours}} h</span>{{else}}<span class="muted">—</span>{{end}}</td>
         <td>
           <strong>{{fmtNum .Vacation.VacationUsed}}</strong> / {{.Vacation.Entitlement}} Tage<br>
-          <small class="muted">Rest: {{fmtNum .Vacation.VacationLeft}} T.{{if gt .Vacation.TrainingDays 0.0}} · Fortb. {{fmtNum .Vacation.TrainingDays}}{{end}}</small>
+          <small class="muted">Rest: {{fmtNum .Vacation.TotalLeft}} T.{{if and (gt .Vacation.CarryoverDays 0.0) (not .Vacation.CarryoverExpired)}} (inkl. {{fmtNum .Vacation.CarryoverLeft}} aus {{.Vacation.PrevYear}}){{end}}{{if gt .Vacation.TrainingDays 0.0}} · Fortb. {{fmtNum .Vacation.TrainingDays}}{{end}}</small>
         </td>
         <td>
           {{.ValidCount}} gültig
