@@ -15,7 +15,7 @@ Guiding principles for every decision:
 - Data stays where it belongs: on your own server. Official reference data
   (ICD-10-GM, ICF, remedy catalogue, prices) is imported from official sources and
   kept locally, so no feature needs an internet connection at runtime.
-- German by default; partial English and Dutch UI since 0.32.0.
+- German by default; expanded English and Dutch UI translations since 0.34.0.
 
 ## 🚧 In progress — Clinical Data Integrity & Compliance
 
@@ -219,10 +219,10 @@ Guiding principles for every decision:
       with documented consent *(mid term)*
 - [ ] **Patient self-booking** - public calendar link for appointment requests,
       confirmed by the practice *(mid term)*
-- [ ] **Dashboard** - the day plan, KPI strip (appointments today, open
-      prescriptions, open billing total, due recalls), due follow-ups and recently
-      seen patients are there; still open are utilisation charts and no-show rate
-      *(mid term)*
+- [ ] **Dashboard** - the full-width day plan with live current-time marker and
+      absence reminder pill, KPI strip (appointments today, open prescriptions,
+      open billing total, due recalls), due follow-ups and recently seen patients
+      are there; still open are utilisation charts and no-show rate *(mid term)*
 
 ## Interoperability
 
@@ -396,6 +396,39 @@ product and code-quality items.
       as far as available for remedy providers, electronic prescriptions *(long term)*
 
 ## Done
+
+- [x] **Team scheduling, overtime, carryover & calendar UX (0.34.0, migrations 33–35)** –
+      - **Working-hours grid** (`/admin/team/{id}#arbeitszeiten`): interactive
+        20-minute weekly grid (`Mo–So`, `07:00–20:00`, migration `33`
+        `therapist_work_slots`) with mouse/touch rectangle drag-selection,
+        weekday header toggles, and presets with statutory 40-min lunch break
+        (`Mo–Fr 08–17`, `08–16`, `08–12`, `Mo → Mo–Fr`, `Alle leeren`), saving
+        without reload or scroll jump.
+      - **Overtime & comp-time tracking** (migration `34`): appointments outside
+        configured working hours (including off-days/weekends) automatically
+        accrue overtime; `overtime_comp` (*Überstundenausgleich*) deducts
+        automatically or manually, allowing negative balances (*Minusstunden*).
+      - **Prior-year vacation carryover**: displays remaining vacation from the
+        previous year with configurable expiry date (`vacation_carryover_expiry`,
+        default `31.03.`) under `/admin/einstellungen`.
+      - **Printable work schedule & employee ICS QR feed** (migration `35`
+        `therapists.cal_token`): A4 print sheet
+        (`/admin/team/{id}/arbeitsplan/druck`, informal *Du* form) with weekly
+        hours, vacation/overtime summary, and embedded QR code; token-protected
+        public ICS feed (`/kalender/team/<token>.ics`) without patient names or
+        diagnoses, plus instant token rotation.
+      - **Zero-reload year switcher**: moved into the *Urlaub* section with
+        visible label and partial swap preserving scroll position.
+      - **Calendar, dashboard & patient search**: full-width dashboard day plan
+        with live time pill and absence badge; redesigned toolbar with optional
+        `Mo–Fr` / `Mo–So` (`we=1`) week view; off-hours & lunch-break shading;
+        absent/off-day therapists sorted right and greyed out with dashed
+        appointments and reminder banner (notes/blocks remain normal); live
+        patient search in *Neuer Termin* and `+ Termin`.
+      - **Layout, cache-busting & translations**: fixed sticky topbar/sidebar/footer
+        drift, moved language switcher to topbar globe menu, added commit-scoped
+        asset cache-busting (`?v=0.34.0-<commit>`), and added 2,139 English and
+        Dutch UI translations (`internal/web/language.go`).
 
 - [x] **Website authoring and optional static hosting (0.32.0)** – sample
       homepage on an empty draft, private live Markdown preview, phone width,

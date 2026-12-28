@@ -8,7 +8,9 @@
 
 > **Naming:** *PhysioBase* is the working name; the project will be renamed to **euThesa — open source | therapeutic practice** with the beta release ([details](docs/naming-and-philosophy.md)). German is the default. **English and Dutch** are available for sign-in, first setup and selected screens; clinical forms and documents are not automatically translated.
 
-**New in 0.33.0:** Opt-in GKV tariff update detection (`/admin/tarife`), local-only TA 21 DTA preflight and segment preview (`/rezept/{id}/abrechnung/dta`), CI CycloneDX SBOM & cryptographic inventory (`docs/crypto-inventory.json`, `cmd/check-inventory`), expanded per-record audit logging, and initial [TI/KIM/eVO exploration](docs/telematik.md).
+**New in 0.34.0:** Interactive 20-minute team working-hours grid with 40-min lunch break presets, automatic overtime & comp-time tracking (*Minusstunden* allowed), prior-year vacation carryover with configurable expiry, A4 printable work schedule with privacy-safe employee ICS calendar QR feed, zero-reload year switcher, full-width dashboard *Tagesplan* with live time bar, optional `Mo–Fr`/`Mo–So` week view, absence/off-hours shading, live patient search, sticky layout + topbar language switcher, commit-scoped asset cache-busting, and 2,139 new EN/NL translations.
+
+**Previously in 0.33.0:** Opt-in GKV tariff update detection (`/admin/tarife`), local-only TA 21 DTA preflight and segment preview (`/rezept/{id}/abrechnung/dta`), CI CycloneDX SBOM & cryptographic inventory (`docs/crypto-inventory.json`, `cmd/check-inventory`), expanded per-record audit logging, and initial [TI/KIM/eVO exploration](docs/telematik.md).
 
 **Previously in 0.32.0:** Start with a private [sample homepage and live preview](docs/user-guide.md#language-and-website-preview), or [host a static site from a folder](docs/hosting.md#static-site-from-a-folder). For a fresh installation, complete [first admin setup](docs/installation.md#first-admin) before exposing the service.
 
@@ -23,9 +25,9 @@
 | **Assessments** | Modular ICF-oriented forms (`physiobase-form/1`), body chart (stamps, pain sources, freehand drawing), re-assessments, Neutral-Zero diff comparison, print view and immutable § 630f Abs. 2 BGB revisions |
 | **Knowledge & Tests** | FTS5 full-text search (diacritic-tolerant), conditions, protocols, exercises, media attachments, 13 included evidence-based outcome measures and SVG progress charts |
 | **Patient Record** | Assessments, treatment log, documents (multi-upload & mobile camera), linked knowledge, one-click handout templates and editable patient summaries (print & opt-in SMTP) |
-| **Calendar & Recall** | Day/week views, drag & drop, quick-create (`+ Neu` / right-click), blocked times, notes, prescription prefill, privacy-safe iCal/QR subscriptions, dashboard KPIs and `/recall` |
+| **Calendar & Recall** | Full-width day & optional `Mo–Fr`/`Mo–So` week views, drag & drop, quick-create with live patient search, blocked times, notes, off-hours/absence shading & reminders, prescription prefill, privacy-safe iCal/QR feeds (patients & staff), dashboard live *Tagesplan* KPIs and `/recall` |
 | **Prescriptions & Billing** | GKV, private and free prescriptions (Physio/Ergo/Logo), Blankoverordnung, versioned tariffs & copayment rules (`/admin/tarife`) and invoice tracking (`/abrechnung`; GKV DTA open) |
-| **Team & Website** | Interprofessional team directory (`/admin/team`) with GKV Anlage 7 certificate matrix & vacation tracking; optional isolated public practice website (`/admin/website`) & live notice quick-push |
+| **Team & Website** | Interprofessional team directory (`/admin/team`) with interactive 20-min working-hours grid, overtime/comp-time tracking, printable schedule & ICS QR feed, GKV Anlage 7 certificate matrix & vacation carryover; optional isolated public practice website (`/admin/website`) & live notice quick-push |
 | **Security & Operations** | 4 roles (`admin`, `user`, `reception`, `editor`), opt-in per-patient access & locum mode, field-level separation, optimistic locking (`409`), Passkeys & TOTP (`PHYSIOBASE_REQUIRE_MFA`), append-only audit log, 10-year retention guard, GDPR ZIP export and verified SQLite backups with restore drills (`/admin/backup`) |
 
 Full guides: **[Usage & Features (EN)](docs/user-guide.md)** · **[Bedienung & Features (DE)](docs/bedienung.md)** · **[Detailed feature reference](docs/features.md)**
