@@ -32,18 +32,19 @@
   </a>
 </section>
 
-<form method="get" action="/wissen" role="search" class="search dash-search">
-  <input type="search" name="q" placeholder="{{$.Lang.T "Wissen durchsuchen: Knie, Sehne, Lachman …"}}" aria-label="{{$.Lang.T "Suche"}}" autofocus>
-  <button type="submit">{{$.Lang.T "Suchen"}}</button>
-</form>
-
-<article class="dash-cal">
+<article class="dash-cal{{if not $c.Appts}} dash-cal-empty{{end}}">
   <div class="dash-cal-head">
     <h2>{{$.Lang.T "Tagesplan"}}</h2>
     <a href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}">{{$.Lang.T "Im Kalender öffnen →"}}</a>
   </div>
+  {{if $c.Appts}}
   <div class="calwrap">{{calendarSVG $c}}</div>
-  {{if not $c.Appts}}<p class="muted">{{$.Lang.T "Heute keine Termine."}} <a href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}">{{$.Lang.T "Termin anlegen"}}</a></p>{{end}}
+  {{else}}
+  <div class="dash-empty-row">
+    <p class="muted">{{$.Lang.T "Heute keine Termine."}}</p>
+    <a role="button" class="secondary outline small" href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}#neu" data-quick="termin" data-quick-date="{{$c.Filter.Day.Format "2006-01-02"}}">{{$.Lang.T "Termin anlegen"}}</a>
+  </div>
+  {{end}}
 </article>
 
 <div class="dash-grid">

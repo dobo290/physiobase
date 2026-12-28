@@ -2,63 +2,75 @@
 {{define "content"}}
 {{$c := .Cal}}
 {{$p := $c.Filter}}
-<header class="cal-head">
-  <h1>Termine</h1>
+<header class="cal-toolbar">
+  <div class="cal-toolbar-left">
+    <h1>Termine</h1>
+    <nav class="cal-nav" aria-label="Zeitraum">
+      <a class="icon-btn cal-arrow" href="/kalender?tag={{$c.PrevDay}}&amp;ansicht={{$p.View}}{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}" aria-label="{{if eq $p.View "woche"}}Vorige Woche{{else}}Vortag{{end}}" title="{{if eq $p.View "woche"}}Vorige Woche{{else}}Vortag{{end}}">‹</a>
+      <a class="cal-today" href="/kalender?ansicht={{$p.View}}{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}">Heute</a>
+      <a class="icon-btn cal-arrow" href="/kalender?tag={{$c.NextDay}}&amp;ansicht={{$p.View}}{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}" aria-label="{{if eq $p.View "woche"}}Nächste Woche{{else}}Folgetag{{end}}" title="{{if eq $p.View "woche"}}Nächste Woche{{else}}Folgetag{{end}}">›</a>
+      <form method="get" action="/kalender" class="cal-jump">
+        <input type="hidden" name="ansicht" value="{{$p.View}}">
+        {{if $p.Weekend}}<input type="hidden" name="we" value="1">{{end}}
+        {{if $p.Therapist}}<input type="hidden" name="behandler" value="{{$p.Therapist}}">{{end}}
+        {{if $p.Location}}<input type="hidden" name="ort" value="{{$p.Location}}">{{end}}
+        {{if $p.Mine}}<input type="hidden" name="meine" value="1">{{end}}
+        <input type="date" name="tag" value="{{$p.Day.Format "2006-01-02"}}" aria-label="Datum wählen" class="cal-date" data-cal-autosubmit>
+        {{if eq $p.View "woche"}}<span class="cal-week-range">{{$c.WeekLabel}}</span>{{end}}
+      </form>
+    </nav>
+  </div>
   <div class="cal-tools">
     <div class="seg" role="group" aria-label="Ansicht">
-      <a href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=tag{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}"{{if eq $p.View "tag"}} aria-current="page"{{end}}>Tag</a>
-      <a href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=woche{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}"{{if eq $p.View "woche"}} aria-current="page"{{end}}>Woche</a>
+      <a href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=tag{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}"{{if eq $p.View "tag"}} aria-current="page"{{end}}>Tag</a>
+      <a href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=woche{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}"{{if eq $p.View "woche"}} aria-current="page"{{end}}>Woche</a>
     </div>
-    <a role="button" class="small" href="/kalender#neu" data-quick="termin" data-quick-date="{{$c.QuickDay.Format "2006-01-02"}}"{{if $p.Therapist}} data-quick-therapist="{{$p.Therapist}}"{{end}}>+ Termin</a>
+    {{if eq $p.View "woche"}}
+    <a class="cal-we-toggle{{if $c.ShowWeekend}} active{{end}}" href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=woche{{if not $c.ShowWeekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}" aria-pressed="{{if $c.ShowWeekend}}true{{else}}false{{end}}" title="Samstag und Sonntag ein-/ausblenden">Sa/So</a>
+    {{end}}
     <a role="button" class="secondary outline small" href="/kalender/druck?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=tag{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}" target="_blank" rel="noopener">Drucken</a>
+    <a role="button" class="small" href="/kalender#neu" data-quick="termin" data-quick-date="{{$c.QuickDay.Format "2006-01-02"}}"{{if $p.Therapist}} data-quick-therapist="{{$p.Therapist}}"{{end}}>+ Termin</a>
   </div>
 </header>
 
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 {{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
 
-<nav class="cal-nav" aria-label="Zeitraum">
-  <a href="/kalender?tag={{$c.PrevDay}}&amp;ansicht={{$p.View}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}">← {{if eq $p.View "woche"}}Vorige Woche{{else}}Vortag{{end}}</a>
-  <form method="get" action="/kalender" class="cal-jump">
+<div class="cal-subbar">
+  <form method="get" action="/kalender" class="cal-filter">
+    <input type="hidden" name="tag" value="{{$p.Day.Format "2006-01-02"}}">
     <input type="hidden" name="ansicht" value="{{$p.View}}">
-    {{if $p.Therapist}}<input type="hidden" name="behandler" value="{{$p.Therapist}}">{{end}}
-    {{if $p.Location}}<input type="hidden" name="ort" value="{{$p.Location}}">{{end}}
-    {{if $p.Mine}}<input type="hidden" name="meine" value="1">{{end}}
-    <input type="date" name="tag" value="{{$p.Day.Format "2006-01-02"}}" aria-label="Datum wählen" class="cal-date">
-    {{if eq $p.View "woche"}}<span class="cal-week-end">– {{$c.WeekEnd}}</span>{{end}}
+    {{if $p.Weekend}}<input type="hidden" name="we" value="1">{{end}}
+    <select name="behandler" aria-label="Behandler" data-cal-autosubmit>
+      <option value="0">Alle Behandler</option>
+      {{range $c.Therapists}}<option value="{{.ID}}"{{if eq .ID $p.Therapist}} selected{{end}}>{{.Name}}{{if not .Active}} (inaktiv){{end}}</option>{{end}}
+    </select>
+    {{if $c.Locations}}
+    <select name="ort" aria-label="Ort" data-cal-autosubmit>
+      <option value="">Alle Orte</option>
+      {{range $c.Locations}}<option value="{{.}}"{{if eq . $p.Location}} selected{{end}}>{{.}}</option>{{end}}
+    </select>
+    {{end}}
+    {{if $c.MineOK}}<label class="consent"><input type="checkbox" name="meine" value="1"{{if $p.Mine}} checked{{end}} data-cal-autosubmit> nur meine Spalte</label>{{end}}
+    <button type="submit" class="secondary small cal-filter-submit">Anzeigen</button>
   </form>
-  <a href="/kalender?tag={{$c.NextDay}}&amp;ansicht={{$p.View}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}">{{if eq $p.View "woche"}}Nächste Woche{{else}}Folgetag{{end}} →</a>
-  <a href="/kalender?ansicht={{$p.View}}" class="secondary">Heute</a>
-</nav>
-
-<form method="get" action="/kalender" class="row cal-filter">
-  <input type="hidden" name="tag" value="{{$p.Day.Format "2006-01-02"}}">
-  <input type="hidden" name="ansicht" value="{{$p.View}}">
-  <select name="behandler" aria-label="Behandler">
-    <option value="0">Alle Behandler</option>
-    {{range $c.Therapists}}<option value="{{.ID}}"{{if eq .ID $p.Therapist}} selected{{end}}>{{.Name}}{{if not .Active}} (inaktiv){{end}}</option>{{end}}
-  </select>
-  {{if $c.Locations}}
-  <select name="ort" aria-label="Ort">
-    <option value="">Alle Orte</option>
-    {{range $c.Locations}}<option value="{{.}}"{{if eq . $p.Location}} selected{{end}}>{{.}}</option>{{end}}
-  </select>
+  {{if eq $p.View "tag"}}
+  <p class="cal-legend-inline muted">
+    <span class="cal-dot cancelled"></span> abgesagt
+    <span class="cal-dot conflict"></span> Überschneidung
+  </p>
   {{end}}
-  {{if $c.MineOK}}<label class="consent"><input type="checkbox" name="meine" value="1"{{if $p.Mine}} checked{{end}}> nur meine Spalte</label>{{end}}
-  <button type="submit" class="secondary">Anzeigen</button>
-</form>
+</div>
 
 {{if eq $p.View "tag"}}
 <div class="calwrap">
   {{calendarSVG $c}}
 </div>
 <p class="cal-legend muted">
-  <span class="cal-dot cancelled"></span> abgesagt ·
-  <span class="cal-dot conflict"></span> Überschneidung ·
   Klick öffnet den Termin, Ziehen verschiebt ihn, Ziehen an der Unterkante ändert die Dauer.
   Ohne JavaScript: Termin anklicken und im Formular ändern.
 </p>
-{{if not $c.Appts}}<p class="muted">Keine Termine an diesem Tag. <a href="#neu">Termin anlegen</a></p>{{end}}
+{{if not $c.Appts}}<p class="muted cal-empty-day">Keine Termine an diesem Tag. <a href="#neu" data-quick="termin" data-quick-date="{{$c.QuickDay.Format "2006-01-02"}}">Termin anlegen</a></p>{{end}}
 
 {{with $c.Selected}}
 <aside class="cal-editor" id="editor">
@@ -146,10 +158,10 @@
 </aside>
 {{end}}
 {{else}}
-<div class="cal-week">
+<div class="cal-week{{if $c.ShowWeekend}} with-weekend{{end}}">
   {{range $c.Days}}
   <article class="cal-day{{if .Today}} today{{end}}">
-    <h3>{{.Label}}</h3>
+    <h3><a href="/kalender?tag={{ymd .Day}}&amp;ansicht=tag{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}">{{.ShortLabel}}</a></h3>
     {{range .AllDay}}
     <div class="cal-card allday{{if eq .Kind "block"}} blocked{{end}}{{if eq .Kind "notiz"}} note{{end}}{{if .Cancelled}} cancelled{{end}}">
       {{if eq .Kind "block"}}<a class="cal-card-body" href="/block/{{.ID}}">
@@ -191,14 +203,16 @@
       {{end}}
       {{if or (eq .Kind "block") .CompletedAt.IsZero}}<a class="cal-card-delete" href="{{if eq .Kind "block"}}/block/{{.ID}}#loeschen{{else}}/kalender?tag={{ymd .Start}}&amp;termin={{.ID}}#loeschen{{end}}" data-kind="{{.Kind}}" data-appt="{{.ID}}" data-tag="{{ymd .Start}}" data-who="{{.TherapistName}}" title="{{if eq .Kind "block"}}Sperrzeit{{else}}Termin{{end}} löschen">×</a>{{end}}
     </div>
-    {{end}}{{else}}{{if not .AllDay}}<p class="muted small">frei</p>{{end}}{{end}}
+    {{end}}{{else}}{{if not .AllDay}}<p class="muted cal-day-empty">—</p>{{end}}{{end}}
   </article>
   {{end}}
 </div>
 {{end}}
 
-<article id="neu">
-  <h2>Neuer Termin</h2>
+<section class="cal-drawers" aria-label="Weitere Kalender-Einträge">
+<details id="neu" class="cal-drawer">
+  <summary>Neuer Termin (mehrere Zeilen)</summary>
+  <div class="cal-drawer-body">
   {{if $c.Patients}}
   <form method="post" action="/termine">
     <input type="hidden" name="back" value="kalender">
@@ -210,11 +224,13 @@
     <button type="submit">Termine speichern</button>
   </form>
   {{else}}<p class="muted">Zuerst einen <a href="/patienten">Patienten anlegen</a>.</p>{{end}}
-</article>
+  </div>
+</details>
 
-<article id="blocken">
-  <h2>Zeit blocken</h2>
-  <p class="muted">Pause, Fortbildung, Urlaub … – unabhängig von Patienten, für einen oder mehrere Behandler.</p>
+<details id="blocken" class="cal-drawer">
+  <summary>Zeit blocken (Pause, Fortbildung, Urlaub)</summary>
+  <div class="cal-drawer-body">
+  <p class="muted">Unabhängig von Patienten, für einen oder mehrere Behandler.</p>
   {{with .BlockForm}}
   {{if .Therapists}}
   <form method="post" action="/kalender/block">
@@ -240,11 +256,13 @@
   </form>
   {{else}}<p class="muted">Zuerst einen <a href="/termine#behandler">Behandler anlegen</a>.</p>{{end}}
   {{end}}
-</article>
+  </div>
+</details>
 
-<article id="notiz">
-  <h2>Notiz</h2>
-  <p class="muted">Freier Merker im Kalender („Rezept bestellen“, „Herr X anrufen“) – kein Patient, keine Sperre.</p>
+<details id="notiz" class="cal-drawer">
+  <summary>Notiz im Kalender anlegen</summary>
+  <div class="cal-drawer-body">
+  <p class="muted">Freier Merker („Rezept bestellen“, „Herr X anrufen“) – kein Patient, keine Sperre.</p>
   <form method="post" action="/kalender/notiz">
     <div class="block-fields">
       <label class="wide">Notiz <input name="note" placeholder="Was ist zu tun?" required></label>
@@ -263,5 +281,7 @@
     </div>
     <button type="submit">Notiz speichern</button>
   </form>
-</article>
+  </div>
+</details>
+</section>
 {{end}}

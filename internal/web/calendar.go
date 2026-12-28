@@ -37,6 +37,7 @@ type calParams struct {
 	Therapist int64
 	Location  string
 	Mine      bool
+	Weekend   bool
 	Selected  int64
 }
 
@@ -66,12 +67,13 @@ type calBand struct {
 
 // calDay ist ein Tag in der Wochenansicht.
 type calDay struct {
-	Day     time.Time
-	Label   string
-	Today   bool
-	Appts   []store.Appointment // nur Termine mit Uhrzeit
-	AllDay  []store.Appointment // ganztägige Einträge, die diesen Tag berühren
-	Columns []calColumn         // nur in der Tagesansicht gefüllt
+	Day        time.Time
+	Label      string
+	ShortLabel string
+	Today      bool
+	Appts      []store.Appointment // nur Termine mit Uhrzeit
+	AllDay     []store.Appointment // ganztägige Einträge, die diesen Tag berühren
+	Columns    []calColumn         // nur in der Tagesansicht gefüllt
 }
 
 // calView ist alles, was die Vorlage zum Zeichnen braucht.
@@ -86,6 +88,7 @@ type calView struct {
 	Height                float64
 	Columns               []calColumn
 	Days                  []calDay
+	ShowWeekend           bool
 	AllDay                []calBand
 	HeaderH               float64
 	Appts                 []store.Appointment
@@ -151,6 +154,7 @@ func calParamsFrom(r *http.Request) calParams {
 	p.Therapist, _ = strconv.ParseInt(q.Get("behandler"), 10, 64)
 	p.Location = strings.TrimSpace(q.Get("ort"))
 	p.Mine = q.Get("meine") == "1"
+	p.Weekend = q.Get("we") == "1"
 	p.Selected, _ = strconv.ParseInt(q.Get("termin"), 10, 64)
 	return p
 }
@@ -319,8 +323,12 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	step := 1
 	if v.View == "woche" {
 		step = 7
-		v.WeekLabel = v.Day.Format("02.01.") + " – " + v.Day.AddDate(0, 0, 6).Format("02.01.2006")
-		v.WeekEnd = dayLabel(v.Day.AddDate(0, 0, 6))
+		endOffset := 4
+		if v.ShowWeekend {
+			endOffset = 6
+		}
+		v.WeekLabel = v.Day.Format("02.01.") + " – " + v.Day.AddDate(0, 0, endOffset).Format("02.01.2006")
+		v.WeekEnd = dayLabel(v.Day.AddDate(0, 0, endOffset))
 	}
 	v.PrevDay = v.Day.AddDate(0, 0, -step).Format("2006-01-02")
 	v.NextDay = v.Day.AddDate(0, 0, step).Format("2006-01-02")
@@ -490,11 +498,40 @@ func blocksOverlap(a, b calBlock) bool {
 	return a.Y < b.Y+b.H && b.Y < a.Y+a.H
 }
 
-// buildWeek füllt die Tage der Wochenansicht.
+// buildWeek füllt die Tage der Wochenansicht (standardmäßig Mo–Fr; Sa/So werden
+// per we=1 oder automatisch eingeblendet, sobald ein Termin aufs Wochenende fällt).
 func (v *calView) buildWeek() {
-	for i := range 7 {
+	sat := v.Day.AddDate(0, 0, 5)
+	sunEnd := v.Day.AddDate(0, 0, 7)
+	showWE := v.Filter.Weekend
+	if !showWE {
+		for _, a := range v.Appts {
+			if a.AllDay {
+				if !a.Start.After(sunEnd) && a.End().After(sat) {
+					showWE = true
+					break
+				}
+			} else if !a.Start.Before(sat) && a.Start.Before(sunEnd) {
+				showWE = true
+				break
+			}
+		}
+	}
+	v.ShowWeekend = showWE
+	days := 5
+	if showWE {
+		days = 7
+	}
+	wd := [...]string{"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"}
+	today := startOfDay(time.Now())
+	for i := range days {
 		d := v.Day.AddDate(0, 0, i)
-		cd := calDay{Day: d, Label: dayLabel(d), Today: startOfDay(d).Equal(startOfDay(time.Now()))}
+		cd := calDay{
+			Day:        d,
+			Label:      dayLabel(d),
+			ShortLabel: wd[d.Weekday()] + ", " + d.Format("02.01."),
+			Today:      startOfDay(d).Equal(today),
+		}
 		for _, a := range v.Appts {
 			if a.AllDay {
 				if !a.Start.After(startOfDay(d).AddDate(0, 0, 1)) && a.End().After(startOfDay(d)) {
@@ -853,7 +890,11 @@ func calendarSVG(v *calView) template.HTML {
 		}
 		fmt.Fprintf(&b, `<line class="%s" x1="%.0f" y1="%.1f" x2="%.0f" y2="%.1f"/>`, cls, calGutter, y, v.Width, y)
 		if m%20 == 0 {
-			fmt.Fprintf(&b, `<text class="cal-time" x="%.0f" y="%.1f" text-anchor="end">%02d:%02d</text>`, calGutter-6, y+4, m/60, m%60)
+			tcls := "cal-time"
+			if hour {
+				tcls = "cal-time cal-time-hour"
+			}
+			fmt.Fprintf(&b, `<text class="%s" x="%.0f" y="%.1f" text-anchor="end">%02d:%02d</text>`, tcls, calGutter-6, y+4, m/60, m%60)
 		}
 	}
 	// Spaltenköpfe und Trennlinien

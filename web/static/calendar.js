@@ -212,8 +212,30 @@
   };
   const snap = (value) => Math.round(value / grid) * grid;
 
+  // Eingeklappte Formulare (#neu, #blocken, #notiz) bei Bedarf automatisch öffnen.
+  const openDrawer = (id) => {
+    const el = document.getElementById(id);
+    if (el && el.tagName === "DETAILS") el.open = true;
+    return el;
+  };
+  const openFromHash = () => {
+    const h = (window.location.hash || "").slice(1);
+    if (h === "neu" || h === "blocken" || h === "notiz") openDrawer(h);
+  };
+  openFromHash();
+  window.addEventListener("hashchange", openFromHash);
+
+  // Filter & Datumsfeld sofort anwenden (ohne Extra-Klick auf „Anzeigen“).
+  document.addEventListener("change", (evt) => {
+    const el = evt.target;
+    if (el && el.matches && el.matches("[data-cal-autosubmit]") && el.form) {
+      el.form.submit();
+    }
+  });
+
   // Leere Fläche: Formular vorbereiten statt neu laden.
   const prefillAppointment = (date, time, therapist) => {
+    openDrawer("neu");
     const form = document.querySelector("#neu form");
     if (!form) return;
     const d = form.querySelector('input[name="t.appt.0.date"]');
@@ -227,6 +249,7 @@
     if (p) setTimeout(() => p.focus(), 300);
   };
   const prefillBlock = (date, time, therapist) => {
+    openDrawer("blocken");
     const form = document.querySelector("#blocken form");
     if (!form) return;
     const d = form.querySelector('input[name="date"]');
