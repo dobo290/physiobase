@@ -198,5 +198,92 @@ document.querySelectorAll('[data-work-grid]').forEach(function (form) {
       updateSummary();
     });
   });
+
+  // Speichern ohne Neuladen / Scroll-Sprung (Fallback auf normales Formular bei Fehler).
+  form.addEventListener('submit', function (e) {
+    if (!window.fetch || !window.FormData) return;
+    e.preventDefault();
+    const btn = form.querySelector('button[type="submit"]');
+    let status = form.querySelector('[data-work-status]');
+    if (!status && btn) {
+      status = document.createElement('span');
+      status.className = 'ok small';
+      status.dataset.workStatus = '1';
+      status.setAttribute('role', 'status');
+      status.style.marginLeft = '.75rem';
+      btn.insertAdjacentElement('afterend', status);
+    }
+    if (btn) btn.disabled = true;
+    const body = new URLSearchParams(new FormData(form));
+    fetch(form.action, {
+      method: 'POST',
+      body: body,
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }
+    })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      })
+      .then(function (html) {
+        const curUrlaub = document.querySelector('#urlaub');
+        if (curUrlaub && window.DOMParser) {
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const nextUrlaub = doc.querySelector('#urlaub');
+          if (nextUrlaub) {
+            const scrollY = window.scrollY;
+            curUrlaub.replaceWith(nextUrlaub);
+            window.scrollTo({ top: scrollY, behavior: 'instant' });
+          }
+        }
+        if (status) {
+          status.textContent = 'Gespeichert.';
+          status.hidden = false;
+          clearTimeout(status._hideTimer);
+          status._hideTimer = setTimeout(function () { status.hidden = true; }, 3000);
+        }
+      })
+      .catch(function () { form.submit(); })
+      .finally(function () { if (btn) btn.disabled = false; });
+  });
+});
+
+// Jahresauswahl im Team-Bereich ohne Neuladen / Scroll-Sprung umschalten.
+document.addEventListener('click', function (e) {
+  const link = e.target.closest('.year-picker a');
+  if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  if (!window.fetch || !window.DOMParser) return;
+  const targetSel = document.querySelector('#urlaub') ? '#urlaub' : 'main article';
+  const current = document.querySelector(targetSel);
+  if (!current) return;
+  e.preventDefault();
+  const scrollY = window.scrollY;
+  current.setAttribute('aria-busy', 'true');
+  fetch(link.href, { credentials: 'same-origin', headers: { Accept: 'text/html' } })
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    })
+    .then(function (html) {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const next = doc.querySelector(targetSel);
+      if (!next) { window.location.href = link.href; return; }
+      current.replaceWith(next);
+      // Auf der Team-Übersicht auch die Jahresauswahl im Seitenkopf aktualisieren.
+      if (targetSel === 'main article') {
+        const curHead = document.querySelector('.year-picker');
+        const nextHead = doc.querySelector('.year-picker');
+        if (curHead && nextHead) curHead.replaceWith(nextHead);
+      }
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', link.href);
+      }
+      window.scrollTo({ top: scrollY, behavior: 'instant' });
+    })
+    .catch(function () { window.location.href = link.href; })
+    .finally(function () {
+      const el = document.querySelector(targetSel);
+      if (el) el.removeAttribute('aria-busy');
+    });
 });
 
