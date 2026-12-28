@@ -226,7 +226,7 @@ func prepareDTA(b store.PrescriptionBilling, p dtaProfile, now time.Time) dtaPre
 		"Empfänger-IK      : " + recipient,
 		"Kostenträger-IK   : " + insurer,
 		"Ziel-E-Mail       : " + recipientMail,
-		"Erstelldatum      : " + now.Format("2006-01-02 15:04"),
+		"Erstelldatum      : " + now.Format("02.01.2006 15:04"),
 		fmt.Sprintf("Dateigröße (roh)  : %d Bytes (%d EDIFACT-Segmente)", rawLen, len(out.Segments)),
 		"Rechnung / Brutto : " + invNo + " / " + dtaAmount(gross) + " EUR (Zuzahlung " + dtaAmount(b.TotalCopayCents) + " EUR)",
 		"Signatur/Verschl. : FEHLT (kein ITSG-Zertifikat, kein PKCS#7/CMS)",

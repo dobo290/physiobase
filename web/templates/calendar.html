@@ -39,7 +39,7 @@
 <aside class="cal-absent-banner" role="alert">
   <strong>Erinnerung: {{len $c.AbsentReminders}} {{if eq (len $c.AbsentReminders) 1}}Termin liegt{{else}}Termine liegen{{end}} in einer Abwesenheit / Sperrzeit</strong>
   <ul>
-    {{range $c.AbsentReminders}}<li><a href="/kalender?tag={{.DayYMD}}&amp;ansicht=tag&amp;termin={{.ID}}">{{.DayYMD}} · {{.Time}} · {{.PatientName}}</a>{{with .TherapistName}} ({{.}} – {{end}}{{if .TherapistName}}{{.Reason}}){{else}}({{.Reason}}){{end}}</li>{{end}}
+    {{range $c.AbsentReminders}}<li><a href="/kalender?tag={{.DayYMD}}&amp;ansicht=tag&amp;termin={{.ID}}">{{de .DayYMD}} · {{.Time}} · {{.PatientName}}</a>{{with .TherapistName}} ({{.}} – {{end}}{{if .TherapistName}}{{.Reason}}){{else}}({{.Reason}}){{end}}</li>{{end}}
   </ul>
 </aside>
 {{end}}
