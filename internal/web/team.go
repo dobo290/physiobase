@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"forge.gpl-nas.de/physiobase/internal/ical"
 	"forge.gpl-nas.de/physiobase/internal/store"
 )
 
@@ -353,6 +354,8 @@ func (s *Server) adminTherapistPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	workGrid := buildWorkGrid(slots)
+	calTok, _ := s.st.TherapistCalToken(ctx, id)
+	calURL, calPublic := s.therapistCalURL(r, calTok)
 	var certChoices, basicTypes []store.TreatmentType
 	for _, tt := range types {
 		if tt.LicenceRequired {
@@ -372,6 +375,9 @@ func (s *Server) adminTherapistPage(w http.ResponseWriter, r *http.Request) {
 		"Absences":        absences,
 		"Licences":        licences,
 		"WorkGrid":        workGrid,
+		"CalURL":          calURL,
+		"CalWebcal":       webcal(calURL),
+		"CalPublic":       calPublic,
 		"Types":           types,
 		"CertChoices":     certChoices,
 		"BasicTypes":      basicTypes,
@@ -491,6 +497,201 @@ func (s *Server) adminSaveWorkSlots(w http.ResponseWriter, r *http.Request) {
 	}
 	s.audit(r, "update", "therapist", id, 0, auditDetail("Arbeitszeiten gespeichert: %d Zeitblöcke", len(slots)))
 	redirect(w, r, "/admin/team/%d?gespeichert=1#arbeitszeiten", id)
+}
+
+func (s *Server) therapistCalURL(r *http.Request, token string) (string, bool) {
+	base, public := s.cfg.PublicURL, true
+	if base == "" {
+		scheme := "http"
+		if r.TLS != nil {
+			scheme = "https"
+		}
+		base, public = scheme+"://"+r.Host, false
+	}
+	return base + "/kalender/team/" + token + ".ics", public
+}
+
+func (s *Server) adminTherapistCalendarQR(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	tok, err := s.st.TherapistCalToken(r.Context(), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	u, _ := s.therapistCalURL(r, tok)
+	svg, err := qrSVG(webcal(u))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "image/svg+xml")
+	w.Header().Set("Cache-Control", "private, no-store")
+	_, _ = w.Write(svg) //nolint:gosec // G705: SVG wird hier aus dem QR-Raster erzeugt, kein Benutzertext
+}
+
+func (s *Server) adminRotateTherapistCalendar(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	if _, err := s.st.RotateTherapistCalToken(r.Context(), id); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.audit(r, "update", "therapist", id, 0, "Kalender-Abo-Link erneuert (alter QR-Code ungültig)")
+	redirect(w, r, "/admin/team/%d?gespeichert=1#arbeitszeiten", id)
+}
+
+// therapistCalendarFeed liefert den persönlichen ICS-Kalender eines Angestellten
+// (bewusst ohne Patientennamen und Diagnosen, geschützt durch geheimen Token).
+func (s *Server) therapistCalendarFeed(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	token := strings.TrimSuffix(r.PathValue("file"), ".ics")
+	profile, err := s.st.TherapistByCalToken(ctx, token)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			s.pause(500 * time.Millisecond)
+			http.NotFound(w, r)
+			return
+		}
+		s.fail(w, r, err)
+		return
+	}
+	entries, err := s.st.TherapistFeedEntries(ctx, profile.ID, time.Now().AddDate(0, 0, -30))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	host := "physiobase"
+	if i := strings.LastIndex(s.cfg.SMTP.From, "@"); i >= 0 {
+		host = s.cfg.SMTP.From[i+1:]
+	}
+	cal := ical.Calendar{Name: s.practice() + " – " + profile.Name, ProdID: "-//PhysioBase//Dienstplan//DE"}
+	for _, a := range entries {
+		var summary, desc string
+		if a.Kind == "block" {
+			summary = "Sperrzeit: " + a.Title
+			desc = a.Note
+		} else {
+			summary = a.Title
+			if strings.TrimSpace(summary) == "" {
+				summary = "Termin"
+			}
+			if a.Cancelled {
+				summary = "Abgesagt: " + summary
+			}
+			desc = a.Note
+		}
+		loc := a.Location
+		if loc == "" && a.Kind == "termin" {
+			loc = s.address()
+		}
+		cal.Events = append(cal.Events, ical.Event{
+			UID:         a.UID + "@" + host,
+			Start:       a.Start,
+			End:         a.End(),
+			Stamp:       a.Updated,
+			AllDay:      a.AllDay,
+			Summary:     summary,
+			Description: desc,
+			Location:    loc,
+			Sequence:    a.Sequence,
+			Cancelled:   a.Cancelled,
+		})
+	}
+	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
+	w.Header().Set("Content-Disposition", `inline; filename="dienstplan.ics"`)
+	w.Header().Set("Cache-Control", "private, max-age=900")
+	w.Header().Set("X-Robots-Tag", "noindex")
+	_, _ = w.Write(cal.Bytes())
+}
+
+type printScheduleDay struct {
+	Name          string
+	Ranges        []store.WorkRange
+	RangesText    string
+	Minutes       int
+	DurationLabel string
+}
+
+func (s *Server) adminPrintWorkSchedule(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	profile, err := s.st.TherapistProfile(ctx, id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	year := parseYearParam(r)
+	today := time.Now().Format("2006-01-02")
+	slots, err := s.st.TherapistWorkSlots(ctx, id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	byWD := map[int][]store.WorkSlot{}
+	totalMin := 0
+	for _, sl := range slots {
+		byWD[sl.Weekday] = append(byWD[sl.Weekday], sl)
+		totalMin += sl.EndMin - sl.StartMin
+	}
+	names := []string{"Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"}
+	days := make([]printScheduleDay, 0, 7)
+	for wd := 1; wd <= 7; wd++ {
+		ranges := store.MergeWorkRanges(byWD[wd])
+		var parts []string
+		mins := 0
+		for _, wr := range ranges {
+			parts = append(parts, fmt.Sprintf("%02d:%02d–%02d:%02d", wr.StartMin/60, wr.StartMin%60, wr.EndMin/60, wr.EndMin%60))
+			mins += wr.EndMin - wr.StartMin
+		}
+		days = append(days, printScheduleDay{
+			Name:          names[wd-1],
+			Ranges:        ranges,
+			RangesText:    strings.Join(parts, ", "),
+			Minutes:       mins,
+			DurationLabel: fmt.Sprintf("%d:%02d Std.", mins/60, mins%60),
+		})
+	}
+	vac, absences, err := s.st.VacationSummaryFor(ctx, profile, year)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.applyVacationCarryover(ctx, profile, &vac, absences, today)
+	overtime, err := s.st.OvertimeSummaryFor(ctx, profile, absences, year)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	tok, err := s.st.TherapistCalToken(ctx, id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	calURL, calPublic := s.therapistCalURL(r, tok)
+	s.render(w, r, "admin_therapist_print", http.StatusOK, map[string]any{
+		"TProf":            profile,
+		"Address":          s.address(),
+		"Today":            today,
+		"Year":             year,
+		"HasSchedule":      len(slots) > 0,
+		"ScheduleDays":     days,
+		"WeeklyTotalLabel": formatTotalMinutes(totalMin),
+		"Vacation":         vac,
+		"Overtime":         overtime,
+		"CalURL":           calURL,
+		"CalPublic":        calPublic,
+	})
 }
 
 func (s *Server) adminUpdateTherapist(w http.ResponseWriter, r *http.Request) {

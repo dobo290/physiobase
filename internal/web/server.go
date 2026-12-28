@@ -224,6 +224,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /patient/{id}/kalender-qr.svg", s.calendarQR)
 	mux.HandleFunc("POST /patient/{id}/kalender-link", s.rotateCalendar)
 	mux.HandleFunc("GET /patient/{id}/termine/druck", s.printAppointments)
+	mux.HandleFunc("GET /kalender/team/{file}", s.therapistCalendarFeed)
 	mux.HandleFunc("GET /kalender/{file}", s.calendarFeed)
 
 	// Verwaltung: Admins vollständig; 4. Rolle (editor) nur freigegebene Teilbereiche.
@@ -285,6 +286,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /admin/team/{id}", s.adminOnly(s.adminTherapistPage))
 	mux.HandleFunc("POST /admin/team/{id}", s.adminOnly(s.adminUpdateTherapist))
 	mux.HandleFunc("POST /admin/team/{id}/arbeitszeiten", s.adminOnly(s.adminSaveWorkSlots))
+	mux.HandleFunc("GET /admin/team/{id}/arbeitsplan/druck", s.adminOnly(s.adminPrintWorkSchedule))
+	mux.HandleFunc("GET /admin/team/{id}/kalender-qr.svg", s.adminOnly(s.adminTherapistCalendarQR))
+	mux.HandleFunc("POST /admin/team/{id}/kalender/neu", s.adminOnly(s.adminRotateTherapistCalendar))
 	mux.HandleFunc("POST /admin/team/{id}/abwesenheit", s.adminOnly(s.adminAddTherapistAbsence))
 	mux.HandleFunc("POST /admin/team/{id}/zertifikat", s.adminOnly(s.adminAddTherapistLicence))
 	mux.HandleFunc("POST /admin/abwesenheit/{aid}/loeschen", s.adminOnly(s.adminDeleteTherapistAbsence))

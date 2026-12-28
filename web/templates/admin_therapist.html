@@ -52,7 +52,10 @@
 <article id="arbeitszeiten">
   <div class="dash-cal-head">
     <h2>Arbeitszeiten</h2>
-    <span class="work-sum muted" data-work-sum>{{if .WorkGrid.HasAny}}{{.WorkGrid.TotalLabel}}{{else}}noch nicht eingeschränkt{{end}}</span>
+    <div class="work-head-actions">
+      <span class="work-sum muted" data-work-sum>{{if .WorkGrid.HasAny}}{{.WorkGrid.TotalLabel}}{{else}}noch nicht eingeschränkt{{end}}</span>
+      <a role="button" class="secondary outline small" href="/admin/team/{{$t.ID}}/arbeitsplan/druck?jahr={{.Year}}" target="_blank" rel="noopener">Arbeitsplan &amp; QR drucken</a>
+    </div>
   </div>
   <p class="muted small">Felder anklicken oder mit gedrückter Maustaste ein Rechteck ziehen (z.&nbsp;B. Mo&nbsp;08:00 bis Fr&nbsp;16:40), um die regulären Arbeitszeiten im 20-Minuten-Raster zu markieren. Ein Klick auf einen Wochentag schaltet den ganzen Tag um (08:00–17:00 inkl. 40&nbsp;Min. Mittagspause 12:00–12:40). Im Kalender bleibt dieser Bereich hell, Pausen und übrige Zeiten werden abgedunkelt. Ohne Markierung gilt keine Einschränkung.</p>
   <form method="post" action="/admin/team/{{$t.ID}}/arbeitszeiten" data-work-grid>
@@ -89,6 +92,22 @@
     </div>
     <button type="submit">Arbeitszeiten speichern</button>
   </form>
+
+  <div class="team-cal-box">
+    <img class="team-cal-qr" src="/admin/team/{{$t.ID}}/kalender-qr.svg" alt="QR-Code für persönliches Kalender-Abo">
+    <div class="team-cal-info">
+      <h3>Persönlicher Terminkalender (QR-Code)</h3>
+      <p class="muted small">QR-Code mit dem Smartphone scannen, um eigene Termine &amp; Sperrzeiten direkt als Abo (ICS) in Apple Kalender, Google Kalender oder Outlook einzufügen. Datenschutz: enthält <strong>keine Patientennamen</strong> und keine Diagnosen.</p>
+      <p class="team-cal-url"><a href="{{.CalWebcal}}">{{.CalURL}}</a></p>
+      {{if not .CalPublic}}<p class="muted small">Hinweis: Ohne gesetzte öffentliche URL ist der Feed aktuell nur im Praxisnetz erreichbar.</p>{{end}}
+      <div class="work-presets">
+        <a role="button" class="secondary outline small" href="/admin/team/{{$t.ID}}/arbeitsplan/druck?jahr={{.Year}}" target="_blank" rel="noopener">Druckansicht öffnen</a>
+        <form method="post" action="/admin/team/{{$t.ID}}/kalender/neu" class="inline">
+          <button type="submit" class="secondary outline small">Neuen Link erzeugen</button>
+        </form>
+      </div>
+    </div>
+  </div>
 </article>
 
 <article id="urlaub">

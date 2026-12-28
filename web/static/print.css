@@ -45,3 +45,6 @@ footer { margin-top: 1rem; font-size: 9.5pt; color: #555; border-top: 1px solid 
 .cal-box .url { font-family: ui-monospace, monospace; font-size: 8.5pt; color: #555; word-break: break-all; }
 .pre { white-space: pre-line; }
 .meta .logo { height: 14mm; width: auto; max-width: 40mm; max-height: 14mm; object-fit: contain; margin-bottom: .2rem; }
+.print-gap { margin-top: 8mm; }
+.print-muted { color: #777; }
+.print-warn { font-size: 9pt; color: #b45309; }

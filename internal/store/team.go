@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"math"
 	"sort"
 	"strings"
@@ -1022,4 +1023,96 @@ func MergeWorkRanges(slots []WorkSlot) []WorkRange {
 	}
 	out = append(out, cur)
 	return out
+}
+
+// ---------- Persönlicher Kalender-Link für Angestellte ----------
+
+// TherapistCalToken liefert den Abo-Token des Behandelnden und legt ihn bei Bedarf an.
+func (s *Store) TherapistCalToken(ctx context.Context, id int64) (string, error) {
+	var tok sql.NullString
+	if err := s.db.QueryRowContext(ctx, `SELECT cal_token FROM therapists WHERE id = ?`, id).Scan(&tok); err != nil {
+		return "", notFound(err)
+	}
+	if tok.Valid && tok.String != "" {
+		return tok.String, nil
+	}
+	return s.RotateTherapistCalToken(ctx, id)
+}
+
+// RotateTherapistCalToken erzeugt einen neuen Token; der alte Link/QR-Code verfällt sofort.
+func (s *Store) RotateTherapistCalToken(ctx context.Context, id int64) (string, error) {
+	tok := randomToken(24)
+	res, err := s.db.ExecContext(ctx, `UPDATE therapists SET cal_token = ? WHERE id = ?`, tok, id)
+	if err != nil {
+		return "", err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return "", ErrNotFound
+	}
+	return tok, nil
+}
+
+// TherapistByCalToken sucht einen Behandelnden anhand seines öffentlichen Feed-Tokens.
+func (s *Store) TherapistByCalToken(ctx context.Context, token string) (TherapistProfile, error) {
+	if len(token) < 32 {
+		return TherapistProfile{}, ErrNotFound
+	}
+	t, err := scanTherapistProfile(s.db.QueryRowContext(ctx, `SELECT `+therapistProfileCols+` FROM therapists WHERE cal_token = ?`, token))
+	if errors.Is(err, sql.ErrNoRows) {
+		return TherapistProfile{}, ErrNotFound
+	}
+	return t, err
+}
+
+// TherapistFeedEntries liefert alle Termine und Sperrzeiten eines Behandelnden ab since
+// für den persönlichen ICS-Kalender-Feed (bewusst ohne Patientennamen).
+func (s *Store) TherapistFeedEntries(ctx context.Context, therapistID int64, since time.Time) ([]Appointment, error) {
+	from := since.Unix()
+	var out []Appointment
+	rows, err := s.db.QueryContext(ctx, `SELECT id, uid, starts_at, duration_min, all_day, title, location, note, cancelled, sequence, updated_at
+		FROM appointments
+		WHERE therapist_id = ? AND starts_at >= ?
+		ORDER BY starts_at ASC`, therapistID, from)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var a Appointment
+		var startsAt, updated int64
+		if err := rows.Scan(&a.ID, &a.UID, &startsAt, &a.Duration, &a.AllDay, &a.Title, &a.Location, &a.Note, &a.Cancelled, &a.Sequence, &updated); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		a.Kind = "termin"
+		a.TherapistID = therapistID
+		a.Start = time.Unix(startsAt, 0).In(time.Local)
+		a.Updated = time.Unix(updated, 0).In(time.Local)
+		out = append(out, a)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	brows, err := s.db.QueryContext(ctx, `SELECT id, starts_at, duration_min, all_day, title, note
+		FROM calendar_blocks
+		WHERE therapist_id = ? AND (starts_at + duration_min * 60) >= ?
+		ORDER BY starts_at ASC`, therapistID, from)
+	if err != nil {
+		return nil, err
+	}
+	defer brows.Close()
+	for brows.Next() {
+		var b Appointment
+		var startsAt int64
+		if err := brows.Scan(&b.ID, &startsAt, &b.Duration, &b.AllDay, &b.Title, &b.Note); err != nil {
+			return nil, err
+		}
+		b.Kind = "block"
+		b.UID = fmt.Sprintf("block-%d", b.ID)
+		b.TherapistID = therapistID
+		b.Start = time.Unix(startsAt, 0).In(time.Local)
+		b.Updated = b.Start
+		out = append(out, b)
+	}
+	return out, brows.Err()
 }

@@ -1090,6 +1090,11 @@ DROP TABLE therapist_absences;
 ALTER TABLE therapist_absences_new RENAME TO therapist_absences;
 CREATE INDEX idx_therapist_absences_therapist ON therapist_absences(therapist_id, date_from DESC);
 `},
+	{35, `
+-- Persönlicher Kalender-Abo-Token für Angestellte (QR-Code / ICS-Feed ohne Login).
+ALTER TABLE therapists ADD COLUMN cal_token TEXT;
+CREATE UNIQUE INDEX idx_therapists_cal_token ON therapists(cal_token) WHERE cal_token IS NOT NULL;
+`},
 }
 
 // fkOffMigrations: Migrationen, die mit abgeschalteten Fremdschlüsseln laufen.

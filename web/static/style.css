@@ -868,6 +868,24 @@ html:not(.js) .work-grid label.work-cell input[type="checkbox"] { position: stat
 .ot-neg { color: var(--pico-del-color, #c93b3b); font-weight: 700; }
 [data-theme="dark"] .ot-pos { color: #4ade80; }
 [data-theme="dark"] .ot-neg { color: #f87171; }
+.work-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.work-head-actions a[role="button"] { margin: 0; }
+.team-cal-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius, .5rem);
+  background: var(--pico-background-color);
+}
+.team-cal-qr { width: 8rem; height: 8rem; flex: 0 0 auto; border-radius: .35rem; background: #fff; padding: .25rem; border: 1px solid var(--pico-muted-border-color); }
+.team-cal-info { flex: 1 1 16rem; min-width: 0; }
+.team-cal-info h3 { margin: 0 0 .3rem; font-size: 1rem; }
+.team-cal-info p { margin: 0 0 .45rem; }
+.team-cal-url { font-family: ui-monospace, monospace; font-size: .82rem; overflow-wrap: anywhere; }
 .cal-svg .cal-colsep { stroke: var(--pico-muted-border-color); stroke-width: .8; }
 .cal-svg .cal-block rect { fill: var(--pico-card-background-color); stroke: var(--pico-primary); stroke-width: 1.2; }
 .cal-svg .cal-block text { fill: var(--pb-text); font-size: 10px; }
