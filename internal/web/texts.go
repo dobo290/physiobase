@@ -120,6 +120,24 @@ var textDefs = []TextDef{
 	},
 
 	{
+		Key: "practice_ik", Group: "GKV-Abrechnung (§ 302 SGB V)", Label: "Praxis-IK (9-stellig)", Kind: "line",
+		Help: "Institutionskennzeichen der Praxis (nur für lokale DTA-Vorprüfung und Prüfdateien, kein Versand).",
+	},
+	{
+		Key: "practice_dta_recipient_ik", Group: "GKV-Abrechnung (§ 302 SGB V)", Label: "Standard-Datenannahmestelle (IK)", Kind: "line",
+		Help: "9-stellige IK der Datenannahmestelle als Vorbelegung für die lokale DTA-Nachrichtenhülle.",
+	},
+	{
+		Key: "practice_dta_email", Group: "GKV-Abrechnung (§ 302 SGB V)", Label: "Datenannahmestelle (E-Mail)", Kind: "line",
+		Help: "Nur zur Dokumentation in der lokalen .auf-Vorschau (es erfolgt kein E-Mail-Versand).",
+	},
+	{
+		Key: "practice_dta_ta_version", Group: "GKV-Abrechnung (§ 302 SGB V)", Label: "Standard-TA-Version (21 oder 22)", Kind: "line",
+		Help:    "21 (gültig bis 31.01.2027) oder 22 (Vorbereitung ab 01.02.2027).",
+		Default: "21",
+	},
+
+	{
 		Key: "doc_categories", Group: "Dokumente und Handouts", Label: "Dokument-Kategorien (eine pro Zeile)", Kind: "area",
 		Default: strings.Join(store.DocCategories, "\n"),
 	},

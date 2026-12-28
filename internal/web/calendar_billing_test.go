@@ -205,7 +205,7 @@ func TestAdminTariffsAndBillingWorkflow(t *testing.T) {
 	}
 
 	// Local DTA validation must not issue an invoice or change the billing state.
-	if code, page := body(t, admin, ts.URL+"/rezept/1/abrechnung/dta"); code != http.StatusOK || !strings.Contains(page, "keine versandfähige Datei") {
+	if code, page := body(t, admin, ts.URL+"/rezept/1/abrechnung/dta"); code != http.StatusOK || !strings.Contains(page, "nicht versandfähig") {
 		t.Fatalf("DTA page: %d", code)
 	}
 	result, err := post(admin, ts.URL+"/rezept/1/abrechnung/dta", url.Values{"gruppe": {"22"}})

@@ -1,27 +1,55 @@
 {{define "title"}}GKV-Vorprüfung{{end}}
 {{define "content"}}
-<nav><a href="/abrechnung">Abrechnung</a><a href="/rezept/{{.RX.ID}}#abrechnung">Verordnung #{{.RX.ID}}</a></nav>
+<nav aria-label="breadcrumb"><ul><li><a href="/abrechnung">Abrechnung</a></li><li><a href="/rezept/{{.RX.ID}}#abrechnung">Verordnung #{{.RX.ID}}</a></li><li>GKV-Vorprüfung</li></ul></nav>
 <h1>GKV-Vorprüfung · § 302 SGB V</h1>
-<p><strong>Nur lokale Segmentvorschau, keine versandfähige Datei.</strong> SLLA B, TA 1 / TA 3 Version 21. Keine Übermittlung und keine Änderung des Rechnungsstatus. Für reguläre ambulante Fälle ohne Sonderkennzeichen, Wechsel der Zuzahlung, individuelle Leitsymptomatik oder Umsatzsteuer.</p>
+<article class="cal-absent-banner">
+  <strong>Nur lokale Prüfdatei &amp; Nachrichtenvorschau — nicht versandfähig!</strong>
+  <p>Keine Signatur, keine Verschlüsselung (PKCS#7/CMS), kein Versand und keine Änderung des Rechnungsstatus. Für echten Live-Versand sind weiterhin ein ITSG-Zertifikat, offizielle Kostenträgerdateien und ein bestandener GKV-Annahmetest erforderlich (<a href="/admin/einstellungen">Standard-IKs in den Einstellungen hinterlegen</a>).</p>
+</article>
 <p>{{profLabel .RX.Profession}} · {{len .Billing.CompletedAppointments}} durchgeführte Termine · Brutto {{money .Billing.ActualGrossCents}} · Zuzahlung {{money .Billing.TotalCopayCents}}</p>
-<p>Angaben aus der Originalverordnung und der Vergütungsvereinbarung übernehmen. Keine Speicherung der Eingabefelder.</p>
+<p class="muted small">Angaben aus der Originalverordnung und der Vergütungsvereinbarung übernehmen. Formulareingaben werden nicht dauerhaft gespeichert.</p>
 <form method="post" action="/rezept/{{.RX.ID}}/abrechnung/dta">
-<div class="grid">
-<label>Abrechnungscode <input name="gruppe" maxlength="2" value="{{with .Profile}}{{.Group}}{{end}}"><small>22 Physio · 23–25 Sprache · 26 Ergo</small></label>
-<label>Tarifkennzeichen <input name="tarif" maxlength="5" value="{{with .Profile}}{{.Tariff}}{{end}}"></label>
-<label>Verordnungsart <input name="art" maxlength="2" placeholder="03 oder 04" value="{{with .Profile}}{{.Kind}}{{end}}"></label>
-</div>
-<div class="grid">
-<label>Leitsymptomatik (a/b/c/individuell) <input name="symptome" maxlength="4" placeholder="z. B. 1010" value="{{with .Profile}}{{.Symptoms}}{{end}}"></label>
-<label>Frequenz (oberer Wert) <input name="frequenz" maxlength="1" value="{{with .Profile}}{{.Frequency}}{{end}}"></label>
-</div>
-<button>Verordnung und Positionen prüfen</button>
+  <div class="grid">
+    <label>TA-Version
+      <select name="ta_version">
+        <option value="21"{{if ne .Profile.TAVersion "22"}} selected{{end}}>TA 21 (bis 31.01.2027)</option>
+        <option value="22"{{if eq .Profile.TAVersion "22"}} selected{{end}}>TA 22 (Vorbereitung ab 01.02.2027)</option>
+      </select>
+    </label>
+    <label>Abrechnungscode <input name="gruppe" maxlength="2" value="{{.Profile.Group}}" placeholder="22"><small class="muted">22 Physio · 23–25 Sprache · 26 Ergo</small></label>
+    <label>Tarifkennzeichen <input name="tarif" maxlength="5" value="{{.Profile.Tariff}}" placeholder="z. B. 22000"></label>
+    <label>Verordnungsart <input name="art" maxlength="2" placeholder="03 oder 04" value="{{.Profile.Kind}}"></label>
+  </div>
+  <div class="grid">
+    <label>Leitsymptomatik (a/b/c/individuell) <input name="symptome" maxlength="4" placeholder="z. B. 1010" value="{{.Profile.Symptoms}}"></label>
+    <label>Frequenz (oberer Wert) <input name="frequenz" maxlength="1" placeholder="1–9" value="{{.Profile.Frequency}}"></label>
+  </div>
+  <fieldset>
+    <legend>IK- &amp; Routing-Daten (optional, § 293 SGB V Prüfziffer)</legend>
+    <div class="grid">
+      <label>Praxis-IK (Absender) <input name="sender_ik" maxlength="9" inputmode="numeric" value="{{.Profile.SenderIK}}" placeholder="z. B. 260326822"></label>
+      <label>Datenannahmestellen-IK (Empfänger) <input name="recipient_ik" maxlength="9" inputmode="numeric" value="{{.Profile.RecipientIK}}" placeholder="9-stellig"></label>
+      <label>Kostenträger-IK <input name="insurer_ik" maxlength="9" inputmode="numeric" value="{{.Profile.InsurerIK}}" placeholder="9-stellig"></label>
+      <label>Ziel-E-Mail (nur .auf-Vorschau) <input name="recipient_email" type="email" value="{{.Profile.RecipientEmail}}" placeholder="optional"></label>
+    </div>
+  </fieldset>
+  <div class="actions">
+    <button type="submit">Verordnung, IK &amp; Hülle prüfen</button>
+    <button type="submit" name="download" value="edifact" class="secondary outline">EDIFACT-Prüfdatei laden</button>
+    <button type="submit" name="download" value="auf" class="secondary outline">.auf-Vorschau laden</button>
+  </div>
 </form>
+
 {{with .Result}}
-{{if .Problems}}<h2>Prüfhinweise</h2><ul>{{range .Problems}}<li>{{.}}</li>{{end}}</ul>{{else}}
-<h2>Segmentvorschau · nicht zum Versand</h2>
+{{if .Problems}}
+<h2>Prüfhinweise ({{len .Problems}})</h2>
+<ul>{{range .Problems}}<li>{{.}}</li>{{end}}</ul>
+{{else}}
+<h2>EDIFACT-Nachrichtenhülle (UNB..UNZ · TA {{.TAVersion}} · {{.BodyCount}} Nutzsegmente)</h2>
 <pre>{{range .Segments}}{{.}}
 {{end}}</pre>
+<h2>Lokale Auftragsdatei-Vorschau (.auf)</h2>
+<pre>{{.OrderText}}</pre>
 {{end}}{{end}}
-<p>Für echten Versand fehlen u. a. IK- und Empfängerzuordnung, vollständige Nachrichtenhülle, Kostenträgerdatei, Auftragsdatei, Zertifikate und Annahmetest. Die Prüfung ersetzt keine Vertrags- oder Abrechnungsprüfung.</p>
+<p class="muted small">Für den echten Versand fehlen u. a. ITSG-Zertifikat, PKCS#7/CMS-Signatur &amp; -Verschlüsselung, offizielle Kostenträgerdateien, Übertragung zur Datenannahmestelle und ein bestandener GKV-Annahmetest. Siehe <code>docs/dta-302.md</code>.</p>
 {{end}}

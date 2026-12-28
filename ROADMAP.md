@@ -23,10 +23,13 @@ Guiding principles for every decision:
       updates, supplementary/private price lists, versioned copayment rules,
       the `/abrechnung` invoice overview, opt-in daily/manual GKV tariff update
       detection (`internal/web/tariff_watch.go`, admin-only notifications), and
-      a local-only DTA preflight and segment preview (`/rezept/{id}/abrechnung/dta`,
-      TA 21 `EHE`/`ZHE`/`DIA`/`BES`, no transmission) are implemented;
-      still open: full GKV electronic billing submission (TA 22, IK/recipient
-      routing, message envelopes, certificates, acceptance testing).
+      a local-only DTA preflight & unsigned test-file generator
+      (`/rezept/{id}/abrechnung/dta`, TA 21/22 switch, § 293 SGB V IK check-digit
+      validation, `UNB`..`UNZ` EDIFACT envelope, `.auf` preview & download, see
+      [docs/dta-302.md](docs/dta-302.md)) are implemented; still open (external
+      prerequisites): ITSG X.509 certificates, PKCS#7/CMS signing & encryption,
+      official Kostenträgerdatei routing imports, live submission and GKV
+      acceptance testing.
 - [x] **SBOM & cryptographic inventory** *(P2)* – automated CycloneDX SBOM
       generation in CI (`.hearthforge-ci.toml`, Trivy 0.77.0, ASVS V15.1.2) and
       formal cryptographic inventory (`docs/crypto-inventory.json`, validated by
