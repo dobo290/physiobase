@@ -658,7 +658,7 @@ body.sidebar-collapsed .sidebar-toggle-form button { justify-content: center; }
   color: #b45309;
 }
 [data-theme="dark"] .dash-warn-pill { color: #fbbf24; }
-.dash-calwrap { max-height: 24rem; overflow-y: auto; }
+.dash-calwrap { max-height: min(72vh, 44rem); overflow-y: auto; }
 .patient-picker { display: grid; gap: .35rem; margin-bottom: .65rem; }
 .patient-picker-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .patient-picker-bar label { margin: 0; }

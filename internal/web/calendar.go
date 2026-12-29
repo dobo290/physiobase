@@ -22,7 +22,7 @@ import (
 // Karte pro Tag.
 
 const (
-	calWidth    = 1000.0 // viewBox-Breite; skaliert per CSS auf die Seitenbreite
+	calWidth    = 1320.0 // viewBox-Breite; verhindert übermäßiges Aufzoomen auf breiten Monitoren
 	calGutter   = 62.0   // Platz für die Uhrzeiten
 	calHeader   = 42.0   // Kopfzeile mit den Behandlern
 	calBottom   = 12.0
