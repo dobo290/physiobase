@@ -203,7 +203,7 @@
         <div class="quick-row">
           <label data-when="timed">{{$.Lang.T "Dauer (Minuten)"}} <input type="number" name="t.appt.0.duration" data-quick="duration" min="5" max="480" step="5"></label>
           <label>{{$.Lang.T "Behandler"}}
-            <select name="t.appt.0.therapist" data-quick="therapist"><option value="0">—</option></select>
+            <select name="t.appt.0.therapist" data-quick="therapist" data-first-label="{{$.Lang.T "— alle"}}"><option value="0">{{$.Lang.T "— alle"}}</option></select>
           </label>
         </div>
         <div class="quick-row">

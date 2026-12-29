@@ -353,7 +353,7 @@ func (s *Server) adminTherapistPage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	workGrid := buildWorkGrid(slots)
+	workGrid := buildWorkGrid(slots, requestLanguage(r))
 	calTok, _ := s.st.TherapistCalToken(ctx, id)
 	calURL, calPublic := s.therapistCalURL(r, calTok)
 	var certChoices, basicTypes []store.TreatmentType
@@ -419,7 +419,7 @@ func formatTotalMinutes(totalMin int) string {
 	return fmt.Sprintf("%d:%02d Std./Woche", h, m)
 }
 
-func buildWorkGrid(slots []store.WorkSlot) workGridData {
+func buildWorkGrid(slots []store.WorkSlot, lang uiLanguage) workGridData {
 	totalMin := 0
 	for _, sl := range slots {
 		totalMin += sl.EndMin - sl.StartMin
@@ -433,8 +433,15 @@ func buildWorkGrid(slots []store.WorkSlot) workGridData {
 		}
 		return false
 	}
+	days := []string{"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"}
+	switch lang {
+	case "en":
+		days = []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
+	case "nl":
+		days = []string{"Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"}
+	}
 	g := workGridData{
-		Days:       []string{"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"},
+		Days:       days,
 		HasAny:     len(slots) > 0,
 		TotalLabel: formatTotalMinutes(totalMin),
 	}
