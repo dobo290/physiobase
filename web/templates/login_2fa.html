@@ -1,12 +1,12 @@
 {{define "title"}}{{$.Lang.T "Zwei-Faktor-Anmeldung"}}{{end}}
 {{define "content"}}
-<p class="muted login-version">PhysioBase {{.Version}}</p>
+<p class="muted login-version">{{$.Lang.T "PhysioBase"}} {{.Version}}</p>
 <article class="narrow">
   <h2>{{$.Lang.T "Zwei-Faktor-Anmeldung"}}</h2>
   <p class="muted">{{$.Lang.T "Angemeldet als"}} <strong>{{.Username}}</strong>. {{$.Lang.T "Gib den sechsstelligen Code aus deiner Authenticator-App ein."}}</p>
   {{with .Error}}<p class="error" role="alert">{{$.Lang.T .}}</p>{{end}}
   <form method="post" action="/login/2fa">
-    <label>Code <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus></label>
+    <label>{{$.Lang.T "Code"}} <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus></label>
     <button type="submit">{{$.Lang.T "Anmelden"}}</button>
   </form>
   <details>

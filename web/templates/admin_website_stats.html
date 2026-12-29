@@ -1,31 +1,31 @@
-{{define "title"}}Website-Statistik{{end}}
+{{define "title"}}{{$.Lang.T "Website-Statistik"}}{{end}}
 {{define "content"}}
-<nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li><a href="/admin/website">Praxiswebsite</a></li><li>Statistik</li></ul></nav>
-<h2>Website-Statistik</h2>
-<p class="muted">Nur nach Einwilligung gemessen: tägliche Besucher und Seitenaufrufe, Seiten, Herkunftsdomains, 404-Adressen und Einwilligungen. Aufbewahrung 30 Tage, Besucher nur als täglich wechselnder Hash.</p>
-{{if .Disabled}}<p class="muted">Die Besucherstatistik ist in dieser Instanz ausgeschaltet (<code>PHYSIOBASE_SITE_STATS=off</code>). Bereits vorhandene Demo- oder Altdaten bleiben sichtbar.</p>{{end}}
-<p><a href="/admin/website">Zurück zur Praxiswebsite</a></p>
+<nav aria-label="breadcrumb"><ul><li><a href="/admin">{{$.Lang.T "Verwaltung"}}</a></li><li><a href="/admin/website">{{$.Lang.T "Praxiswebsite"}}</a></li><li>{{$.Lang.T "Statistik"}}</li></ul></nav>
+<h2>{{$.Lang.T "Website-Statistik"}}</h2>
+<p class="muted">{{$.Lang.T "Nur nach Einwilligung gemessen: tägliche Besucher und Seitenaufrufe, Seiten, Herkunftsdomains, 404-Adressen und Einwilligungen. Aufbewahrung 30 Tage, Besucher nur als täglich wechselnder Hash."}}</p>
+{{if .Disabled}}<p class="muted">{{$.Lang.T "Die Besucherstatistik ist in dieser Instanz ausgeschaltet ("}}<code>PHYSIOBASE_SITE_STATS=off</code>{{$.Lang.T "). Bereits vorhandene Demo- oder Altdaten bleiben sichtbar."}}</p>{{end}}
+<p><a href="/admin/website">{{$.Lang.T "Zurück zur Praxiswebsite"}}</a></p>
 <article>
-  <p><strong>{{.Stats.TotalVisitors}}</strong> Besucher und <strong>{{.Stats.TotalViews}}</strong> Seitenaufrufe in den letzten 30 Tagen. Einwilligungen: <strong>{{.ConsentPercent}} %</strong>{{if .Stats.ConsentTotal}} ({{.Stats.Accepted}} von {{.Stats.ConsentTotal}}){{else}} (noch keine Angaben){{end}}.</p>
+  <p><strong>{{.Stats.TotalVisitors}}</strong> {{$.Lang.T "Besucher und"}} <strong>{{.Stats.TotalViews}}</strong> {{$.Lang.T "Seitenaufrufe in den letzten 30 Tagen. Einwilligungen:"}} <strong>{{.ConsentPercent}} %</strong>{{if .Stats.ConsentTotal}} ({{.Stats.Accepted}} {{$.Lang.T "von"}} {{.Stats.ConsentTotal}}){{else}} {{$.Lang.T "(noch keine Angaben)"}}{{end}}.</p>
 </article>
 <article>
-  <h3>Besucher pro Tag</h3>
-  {{if .VisitChart}}{{.VisitChart}}{{else}}<p class="muted">Noch keine Messdaten.</p>{{end}}
+  <h3>{{$.Lang.T "Besucher pro Tag"}}</h3>
+  {{if .VisitChart}}{{.VisitChart}}{{else}}<p class="muted">{{$.Lang.T "Noch keine Messdaten."}}</p>{{end}}
 </article>
 <article>
-  <h3>Seitenaufrufe pro Tag</h3>
-  {{if .ViewChart}}{{.ViewChart}}{{else}}<p class="muted">Noch keine Messdaten.</p>{{end}}
+  <h3>{{$.Lang.T "Seitenaufrufe pro Tag"}}</h3>
+  {{if .ViewChart}}{{.ViewChart}}{{else}}<p class="muted">{{$.Lang.T "Noch keine Messdaten."}}</p>{{end}}
 </article>
 <article>
-  <h3>Meistbesuchte Seiten</h3>
-  {{if .Stats.TopPages}}<div class="tablewrap"><table class="list"><thead><tr><th>Seite</th><th>Aufrufe</th></tr></thead><tbody>{{range .Stats.TopPages}}<tr><td><code>{{.Path}}</code></td><td>{{.Count}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="muted">Noch keine Seitenaufrufe.</p>{{end}}
+  <h3>{{$.Lang.T "Meistbesuchte Seiten"}}</h3>
+  {{if .Stats.TopPages}}<div class="tablewrap"><table class="list"><thead><tr><th>{{$.Lang.T "Seite"}}</th><th>{{$.Lang.T "Aufrufe"}}</th></tr></thead><tbody>{{range .Stats.TopPages}}<tr><td><code>{{.Path}}</code></td><td>{{.Count}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="muted">{{$.Lang.T "Noch keine Seitenaufrufe."}}</p>{{end}}
 </article>
 <article>
-  <h3>Herkunftsdomains</h3>
-  {{if .Stats.Referrers}}<div class="tablewrap"><table class="list"><thead><tr><th>Domain</th><th>Aufrufe</th></tr></thead><tbody>{{range .Stats.Referrers}}<tr><td>{{.Path}}</td><td>{{.Count}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="muted">Noch keine Herkunftsdomains.</p>{{end}}
+  <h3>{{$.Lang.T "Herkunftsdomains"}}</h3>
+  {{if .Stats.Referrers}}<div class="tablewrap"><table class="list"><thead><tr><th>{{$.Lang.T "Domain"}}</th><th>{{$.Lang.T "Aufrufe"}}</th></tr></thead><tbody>{{range .Stats.Referrers}}<tr><td>{{.Path}}</td><td>{{.Count}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="muted">{{$.Lang.T "Noch keine Herkunftsdomains."}}</p>{{end}}
 </article>
 <article>
-  <h3>Nicht gefundene Adressen (404)</h3>
-  {{if .Stats.NotFound}}<div class="tablewrap"><table class="list"><thead><tr><th>Adresse</th><th>Aufrufe</th></tr></thead><tbody>{{range .Stats.NotFound}}<tr><td><code>{{.Path}}</code></td><td>{{.Count}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="muted">Keine 404-Adressen erfasst.</p>{{end}}
+  <h3>{{$.Lang.T "Nicht gefundene Adressen (404)"}}</h3>
+  {{if .Stats.NotFound}}<div class="tablewrap"><table class="list"><thead><tr><th>{{$.Lang.T "Adresse"}}</th><th>{{$.Lang.T "Aufrufe"}}</th></tr></thead><tbody>{{range .Stats.NotFound}}<tr><td><code>{{.Path}}</code></td><td>{{.Count}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="muted">{{$.Lang.T "Keine 404-Adressen erfasst."}}</p>{{end}}
 </article>
 {{end}}

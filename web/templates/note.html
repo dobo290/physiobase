@@ -1,40 +1,40 @@
-{{define "title"}}Notiz{{end}}
+{{define "title"}}{{$.Lang.T "Notiz"}}{{end}}
 {{define "content"}}
 {{$n := .N}}
-<nav aria-label="breadcrumb"><ul><li><a href="/kalender?tag={{ymd $n.Start}}">Kalender</a></li><li>{{day $n.Start}}</li></ul></nav>
+<nav aria-label="breadcrumb"><ul><li><a href="/kalender?tag={{ymd $n.Start}}">{{$.Lang.T "Kalender"}}</a></li><li>{{day $n.Start}}</li></ul></nav>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
-{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">{{$.Lang.T "Gespeichert."}}</p>{{end}}
 <article>
-  <h2>Notiz bearbeiten</h2>
-  <p class="muted">{{if $n.AllDay}}ganztägig {{day $n.Start}}{{if gt $n.AllDayDays 1}} – {{day $n.LastDay}}{{end}}{{else}}{{day $n.Start}}, {{hm $n.Start}}–{{hm $n.End}}{{end}}</p>
+  <h2>{{$.Lang.T "Notiz bearbeiten"}}</h2>
+  <p class="muted">{{if $n.AllDay}}{{$.Lang.T "ganztägig"}} {{day $n.Start}}{{if gt $n.AllDayDays 1}} – {{day $n.LastDay}}{{end}}{{else}}{{day $n.Start}}, {{hm $n.Start}}–{{hm $n.End}}{{end}}</p>
   <form method="post" action="/notiz/{{$n.ID}}">
     <div class="block-fields">
-      <label class="wide">Notiz <input name="note" value="{{$n.Note}}" placeholder="Was ist zu tun?" required></label>
-      <label>Titel <input name="title" value="{{if not .GeneratedTitle}}{{$n.Title}}{{end}}" placeholder="{{if .GeneratedTitle}}automatisch aus der ersten Notizzeile{{end}}"></label>
-      <label>Von <input type="date" name="date" value="{{ymd $n.Start}}" required></label>
-      <span data-when="allday" class="when-row"><label>Bis <input type="date" name="date_to" value="{{ymd $n.LastDay}}"></label></span>
-      <label class="consent wide"><input type="checkbox" name="allday" value="1" data-allday-toggle{{if $n.AllDay}} checked{{end}}> ganztägig – „Bis“ ist einschließlich</label>
+      <label class="wide">{{$.Lang.T "Notiz"}} <input name="note" value="{{$n.Note}}" placeholder="{{$.Lang.T "Was ist zu tun?"}}" required></label>
+      <label>{{$.Lang.T "Titel"}} <input name="title" value="{{if not .GeneratedTitle}}{{$n.Title}}{{end}}" placeholder="{{if .GeneratedTitle}}automatisch aus der ersten Notizzeile{{end}}"></label>
+      <label>{{$.Lang.T "Von"}} <input type="date" name="date" value="{{ymd $n.Start}}" required></label>
+      <span data-when="allday" class="when-row"><label>{{$.Lang.T "Bis"}} <input type="date" name="date_to" value="{{ymd $n.LastDay}}"></label></span>
+      <label class="consent wide"><input type="checkbox" name="allday" value="1" data-allday-toggle{{if $n.AllDay}} checked{{end}}> {{$.Lang.T "ganztägig – „Bis“ ist einschließlich"}}</label>
       <span data-when="timed" class="wide when-row">
-        <label>Uhrzeit <input type="time" name="time" value="{{hm $n.Start}}" step="300"></label>
-        <label>Dauer (Min.) <input type="number" name="duration" value="{{$n.Duration}}" min="5" max="480" step="5"></label>
+        <label>{{$.Lang.T "Uhrzeit"}} <input type="time" name="time" value="{{hm $n.Start}}" step="300"></label>
+        <label>{{$.Lang.T "Dauer (Min.)"}} <input type="number" name="duration" value="{{$n.Duration}}" min="5" max="480" step="5"></label>
       </span>
-      <label class="wide">Behandler (optional)
-        <select name="therapist"><option value="0">— alle</option>
-          {{range .Therapists}}<option value="{{.ID}}"{{if eq .ID $n.TherapistID}} selected{{end}}>{{.Name}}{{if not .Active}} (inaktiv){{end}}</option>{{end}}
+      <label class="wide">{{$.Lang.T "Behandler (optional)"}}
+        <select name="therapist"><option value="0">{{$.Lang.T "— alle"}}</option>
+          {{range .Therapists}}<option value="{{.ID}}"{{if eq .ID $n.TherapistID}} selected{{end}}>{{.Name}}{{if not .Active}} {{$.Lang.T "(inaktiv)"}}{{end}}</option>{{end}}
         </select>
       </label>
     </div>
     <div class="actions">
-      <button type="submit">Speichern</button>
-      <a role="button" class="secondary" href="/kalender?tag={{ymd $n.Start}}">Zurück zum Kalender</a>
+      <button type="submit">{{$.Lang.T "Speichern"}}</button>
+      <a role="button" class="secondary" href="/kalender?tag={{ymd $n.Start}}">{{$.Lang.T "Zurück zum Kalender"}}</a>
     </div>
   </form>
 </article>
 <details class="danger" id="loeschen">
-  <summary>Notiz löschen …</summary>
+  <summary>{{$.Lang.T "Notiz löschen …"}}</summary>
   <form method="post" action="/notiz/{{$n.ID}}/loeschen">
-    <p>Die Notiz wird endgültig gelöscht.</p>
-    <button type="submit" class="danger">Endgültig löschen</button>
+    <p>{{$.Lang.T "Die Notiz wird endgültig gelöscht."}}</p>
+    <button type="submit" class="danger">{{$.Lang.T "Endgültig löschen"}}</button>
   </form>
 </details>
 {{end}}

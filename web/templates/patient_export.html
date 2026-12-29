@@ -1,20 +1,18 @@
-{{define "title"}}Patientenexport{{end}}
+{{define "title"}}{{$.Lang.T "Patientenexport"}}{{end}}
 {{define "content"}}
 <nav aria-label="Breadcrumb"><ul>
-  <li><a href="/admin">Verwaltung</a></li>
-  <li><a href="/admin/patienten">Alle Patienten</a></li>
-  <li>Export</li>
+  <li><a href="/admin">{{$.Lang.T "Verwaltung"}}</a></li>
+  <li><a href="/admin/patienten">{{$.Lang.T "Alle Patienten"}}</a></li>
+  <li>{{$.Lang.T "Export"}}</li>
 </ul></nav>
-<h2>Patientenexport: {{.P.Name}}</h2>
-<p class="muted">Stellt die Dokumentation als ZIP-Datei zusammen – zur Auskunft nach
-Art. 15 DSGVO und zur Datenübertragbarkeit nach Art. 20 DSGVO.</p>
+<h2>{{$.Lang.T "Patientenexport:"}} {{.P.Name}}</h2>
+<p class="muted">{{$.Lang.T "Stellt die Dokumentation als ZIP-Datei zusammen – zur Auskunft nach Art. 15 DSGVO und zur Datenübertragbarkeit nach Art. 20 DSGVO."}}</p>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 
 <form method="post" action="/admin/patient/{{.P.ID}}/export">
   <fieldset>
-    <legend>Was soll exportiert werden?</legend>
-    <p class="muted">Alles auswählen, was für die Anfrage nötig ist. Je weniger Teile gewählt sind,
-    desto kleiner die Datei.</p>
+    <legend>{{$.Lang.T "Was soll exportiert werden?"}}</legend>
+    <p class="muted">{{$.Lang.T "Alles auswählen, was für die Anfrage nötig ist. Je weniger Teile gewählt sind, desto kleiner die Datei."}}</p>
     <div class="grid checkgrid">
       {{range .Sections}}
       <label class="checkline">
@@ -25,15 +23,14 @@ Art. 15 DSGVO und zur Datenübertragbarkeit nach Art. 20 DSGVO.</p>
     </div>
   </fieldset>
   <div class="actions">
-    <button type="submit">Export als ZIP herunterladen</button>
-    <a href="/admin/patienten">Abbrechen</a>
+    <button type="submit">{{$.Lang.T "Export als ZIP herunterladen"}}</button>
+    <a href="/admin/patienten">{{$.Lang.T "Abbrechen"}}</a>
   </div>
 </form>
 
 <article class="muted">
-  <h3>Hinweis zur Aufbewahrung</h3>
-  <p>Der Export ändert nichts an der Patientenakte. Die Aufbewahrungsfrist nach
-  § 630f Abs. 3 BGB läuft unabhängig davon weiter.</p>
-  <p>Jeder Export wird im Protokoll vermerkt.</p>
+  <h3>{{$.Lang.T "Hinweis zur Aufbewahrung"}}</h3>
+  <p>{{$.Lang.T "Der Export ändert nichts an der Patientenakte. Die Aufbewahrungsfrist nach § 630f Abs. 3 BGB läuft unabhängig davon weiter."}}</p>
+  <p>{{$.Lang.T "Jeder Export wird im Protokoll vermerkt."}}</p>
 </article>
 {{end}}

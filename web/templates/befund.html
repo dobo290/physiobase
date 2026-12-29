@@ -2,30 +2,30 @@
 {{define "content"}}
 {{$d := .D}}
 <nav aria-label="breadcrumb"><ul>
-  <li><a href="/patienten">Patienten</a></li>
+  <li><a href="/patienten">{{$.Lang.T "Patienten"}}</a></li>
   <li><a href="/patient/{{.P.ID}}">{{.P.Name}}</a></li>
   <li>{{.B.Title}} {{de .B.Date}}</li>
 </ul></nav>
-{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">{{$.Lang.T "Gespeichert."}}</p>{{end}}
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 
 <form method="post" action="/befund/{{.B.ID}}" id="befund-form" class="befund">
   <input type="hidden" name="version" value="{{.B.Version}}">
   <div class="befund-head">
     <div><strong>{{.P.Name}}</strong>{{with dobLabel .P}} · {{.}}{{end}}<br><small class="muted">{{.Form.Name}}</small></div>
-    <label>Titel <input name="title" value="{{.B.Title}}" list="dl-titles"></label>
-    <label>Datum <input type="date" name="date" value="{{.B.Date}}"></label>
+    <label>{{$.Lang.T "Titel"}} <input name="title" value="{{.B.Title}}" list="dl-titles"></label>
+    <label>{{$.Lang.T "Datum"}} <input type="date" name="date" value="{{.B.Date}}"></label>
   </div>
   <datalist id="dl-titles"><option value="Erstbefund"><option value="Wiederbefund"><option value="Zwischenbefund"><option value="Abschlussbefund"></datalist>
   <datalist id="dl-tests">{{range .Tests}}<option value="{{.Title}}">{{end}}</datalist>
   <datalist id="dl-measures">{{range .Measures}}<option value="{{.}}">{{end}}</datalist>
 
-  <nav class="toc" aria-label="Abschnitte – springen zu">
+  <nav class="toc" aria-label="{{$.Lang.T "Abschnitte – springen zu"}}">
     {{range .Sections}}<a href="#s-{{.ID}}"{{if $d.HasSection .}} class="filled"{{end}}>{{.Title}}</a>{{end}}
   </nav>
 
   {{range $s := .Sections}}
-  {{if $s.Specialty}}<details class="sec specialty" id="s-{{$s.ID}}"{{if $d.HasSection $s}} open{{end}}><summary>Fachbereich: {{$s.Title}}</summary>
+  {{if $s.Specialty}}<details class="sec specialty" id="s-{{$s.ID}}"{{if $d.HasSection $s}} open{{end}}><summary>{{$.Lang.T "Fachbereich:"}} {{$s.Title}}</summary>
   {{else}}<section class="sec" id="s-{{$s.ID}}"><h2>{{$s.Title}}</h2>{{end}}
 
     {{range $p := $s.Parts}}
@@ -34,38 +34,38 @@
 
       {{if $p.Questionnaires}}
       <div class="q-add js-only" data-befund="{{$.B.ID}}">
-        <label for="test-search">Test suchen und verknüpfen</label>
-        <input type="search" id="test-search" placeholder="Test suchen – z. B. Berg Balance" autocomplete="off">
+        <label for="test-search">{{$.Lang.T "Test suchen und verknüpfen"}}</label>
+        <input type="search" id="test-search" placeholder="{{$.Lang.T "Test suchen – z. B. Berg Balance"}}" autocomplete="off">
         <ul id="test-suggest" class="suggest" hidden></ul>
       </div>
-      {{if not $.Q}}<p class="muted">Noch kein Test verknüpft – oben suchen und auswählen (oder im Wissen als „Test“ mit Punktfragen anlegen).</p>
+      {{if not $.Q}}<p class="muted">{{$.Lang.T "Noch kein Test verknüpft – oben suchen und auswählen (oder im Wissen als „Test“ mit Punktfragen anlegen)."}}</p>
       {{else}}<div class="q-list">
         {{range $qe := $.Q}}{{$id := print $qe.ID}}{{$f := index $d.Q $id}}
         <details class="fragebogen" id="q-{{$id}}"{{if $f.Values}} open{{end}}>
           <summary>
             <strong>{{$qe.Title}}</strong>
-            {{if $f.Values}} · <span class="qsum">{{$f.Sum}} von {{maxTotal $qe.Q}}{{with dirLbl $qe.Q}} ({{.}}){{end}}</span>{{end}}
-            {{if and $f.Values (not (qcomplete $f $qe.Q))}} · <span class="error">unvollständig</span>{{end}}
+            {{if $f.Values}} · <span class="qsum">{{$f.Sum}} {{$.Lang.T "von"}} {{maxTotal $qe.Q}}{{with dirLbl $qe.Q}} ({{.}}){{end}}</span>{{end}}
+            {{if and $f.Values (not (qcomplete $f $qe.Q))}} · <span class="error">{{$.Lang.T "unvollständig"}}</span>{{end}}
           </summary>
-          <p class="muted">{{with dirLbl $qe.Q}}Richtung: {{.}} · {{end}}Punktwerte pro Frage von 0 bis zur jeweiligen Maximalpunktzahl. Ein Feld leer lassen ist erlaubt (→ unvollständig).</p>
-          {{with index $.PrevScores $qe.ID}}<p class="prev">Letzter Wert: {{.}}</p>{{end}}
+          <p class="muted">{{with dirLbl $qe.Q}}{{$.Lang.T "Richtung:"}} {{.}} · {{end}}{{$.Lang.T "Punktwerte pro Frage von 0 bis zur jeweiligen Maximalpunktzahl. Ein Feld leer lassen ist erlaubt (→ unvollständig)."}}</p>
+          {{with index $.PrevScores $qe.ID}}<p class="prev">{{$.Lang.T "Letzter Wert:"}} {{.}}</p>{{end}}
           <div class="q-items">
             {{range $i, $it := $qe.Q.Items}}
             <label class="q-item">{{$it.Q}}
               <input type="number" name="f.q.{{$id}}.{{$i}}" min="0" max="{{$it.Max}}" step="1" inputmode="numeric"
                      placeholder="0–{{$it.Max}}" value="{{qval $f $qe.Q $i}}">
-              <small class="muted">max. {{$it.Max}}</small>
+              <small class="muted">{{$.Lang.T "max."}} {{$it.Max}}</small>
             </label>
             {{end}}
           </div>
           <input type="hidden" name="f.q.{{$id}}.n" value="{{len $qe.Q.Items}}">
-          <label class="q-note">Anmerkung / Anpassung (z. B. Hilfsmittel)
-            <input name="f.q.{{$id}}.note" value="{{$f.Note}}" placeholder="z. B. mit Unterarmgehstützen, geänderte Position">
+          <label class="q-note">{{$.Lang.T "Anmerkung / Anpassung (z. B. Hilfsmittel)"}}
+            <input name="f.q.{{$id}}.note" value="{{$f.Note}}" placeholder="{{$.Lang.T "z. B. mit Unterarmgehstützen, geänderte Position"}}">
           </label>
           <p class="q-remove js-only">
             <button type="submit" class="secondary outline small" formmethod="post"
                     formaction="/befund/{{$.B.ID}}/test/{{$id}}/entfernen"
-                    onclick="return confirm('Diesen Test vom Patienten entfernen?')">Test entfernen</button>
+                    onclick="return confirm('Diesen Test vom Patienten entfernen?')">{{$.Lang.T "Test entfernen"}}</button>
           </p>
         </details>
         {{end}}
@@ -76,17 +76,17 @@
       {{if $p.Body}}
       <div class="body-tools js-only">
         <div class="mode-switch" role="group">
-          <button type="button" class="mode active" data-mode="stempel">Stempel</button>
-          <button type="button" class="mode" data-mode="schmerz">Schmerzquelle</button>
-          <button type="button" class="mode" data-mode="zeichnen">✏️ Zeichnen</button>
+          <button type="button" class="mode active" data-mode="stempel">{{$.Lang.T "Stempel"}}</button>
+          <button type="button" class="mode" data-mode="schmerz">{{$.Lang.T "Schmerzquelle"}}</button>
+          <button type="button" class="mode" data-mode="zeichnen">{{$.Lang.T "✏️ Zeichnen"}}</button>
         </div>
         <span class="tool-sep"></span>
         {{range $i, $y := $.Symbols}}<button type="button" class="sym{{if eq $i 0}} active{{end}}" data-sym="{{$y.Key}}" data-ch="{{$y.Char}}" title="{{$y.Name}}">{{$y.Char}}</button>{{end}}
-        <input type="color" id="stamp-color" value="#d32f2f" aria-label="Farbe">
-        <select id="stamp-size" aria-label="Größe"><option value="1">klein</option><option value="2" selected>mittel</option><option value="3">groß</option></select>
+        <input type="color" id="stamp-color" value="#d32f2f" aria-label="{{$.Lang.T "Farbe"}}">
+        <select id="stamp-size" aria-label="{{$.Lang.T "Größe"}}"><option value="1">{{$.Lang.T "klein"}}</option><option value="2" selected>{{$.Lang.T "mittel"}}</option><option value="3">{{$.Lang.T "groß"}}</option></select>
         <span class="tool-sep"></span>
-        <button type="button" id="btn-undo" class="arrow" title="Rückgängig" aria-label="Rückgängig"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg></button>
-        <button type="button" id="btn-redo" class="arrow" title="Wiederholen" aria-label="Wiederholen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M18.4 10.6C16.55 9 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg></button>
+        <button type="button" id="btn-undo" class="arrow" title="{{$.Lang.T "Rückgängig"}}" aria-label="{{$.Lang.T "Rückgängig"}}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg></button>
+        <button type="button" id="btn-redo" class="arrow" title="{{$.Lang.T "Wiederholen"}}" aria-label="{{$.Lang.T "Wiederholen"}}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M18.4 10.6C16.55 9 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg></button>
       </div>
       <div class="bodies">
         {{range $vi, $v := $.Views}}
@@ -124,21 +124,21 @@
       {{with $p.Table}}{{$t := .}}{{$rows := $d.FormRows $t}}{{$isPain := eq $t.Key "pain"}}
       <div class="tablewrap">
         <table class="etable" data-table="{{$t.Key}}">
-          <thead><tr>{{if $isPain}}<th>Nr</th>{{end}}{{range $t.Cols}}<th>{{.Label}}</th>{{end}}{{if $isPain}}<th></th>{{end}}</tr></thead>
+          <thead><tr>{{if $isPain}}<th>{{$.Lang.T "Nr"}}</th>{{end}}{{range $t.Cols}}<th>{{.Label}}</th>{{end}}{{if $isPain}}<th></th>{{end}}</tr></thead>
           <tbody>
           {{range $i, $row := $rows}}<tr{{if $isPain}} data-pain-row="{{add1 $i}}"{{end}}>{{if $isPain}}<td class="pain-nr">P{{add1 $i}}</td>{{end}}{{range $c := $t.Cols}}<td{{if $c.DependsOnCol}} class="subcell"{{if ne (index $row $c.DependsOnCol) $c.DependsValue}} hidden{{end}}{{end}}>
             {{if eq $c.Type "select"}}<select name="{{cell $t.Key $c.Key $i}}" aria-label="{{$c.Label}}"{{if $c.DependsOnCol}} data-depends-on-col="{{$c.DependsOnCol}}" data-depends-value="{{$c.DependsValue}}"{{end}}>{{range $c.Options}}<option{{if eq . (index $row $c.Key)}} selected{{end}}>{{.}}</option>{{end}}</select>
             {{else if eq $c.Type "number"}}<input name="{{cell $t.Key $c.Key $i}}" value="{{index $row $c.Key}}" type="number" step="any" inputmode="decimal" aria-label="{{$c.Label}}">
             {{else if eq $c.Type "date"}}<input name="{{cell $t.Key $c.Key $i}}" value="{{index $row $c.Key}}" type="date" aria-label="{{$c.Label}}">
             {{else}}<input name="{{cell $t.Key $c.Key $i}}" value="{{index $row $c.Key}}" placeholder="{{$c.Placeholder}}" aria-label="{{$c.Label}}"{{if $c.List}} list="{{$c.List}}"{{end}}>{{end}}
-          </td>{{end}}{{if $isPain}}<td class="pain-rm"><button type="button" class="link" title="Schmerzquelle entfernen" data-pain-rm>✕</button></td>{{end}}</tr>{{end}}
+          </td>{{end}}{{if $isPain}}<td class="pain-rm"><button type="button" class="link" title="{{$.Lang.T "Schmerzquelle entfernen"}}" data-pain-rm>✕</button></td>{{end}}</tr>{{end}}
           </tbody>
         </table>
       </div>
       <input type="hidden" name="t.{{$t.Key}}.n" value="{{len $rows}}">
-      <button type="button" class="addrow js-only secondary outline small" data-table="{{$t.Key}}">+ Zeile</button>
-      <small class="muted nojs-only">Für weitere Zeilen speichern.</small>
-      {{if $isPain}}<small class="muted">Im Körperschema (Modus „Schmerzquelle“) setzen oder hier + Zeile – beides bleibt synchron (P1, P2, …).</small>
+      <button type="button" class="addrow js-only secondary outline small" data-table="{{$t.Key}}">{{$.Lang.T "+ Zeile"}}</button>
+      <small class="muted nojs-only">{{$.Lang.T "Für weitere Zeilen speichern."}}</small>
+      {{if $isPain}}<small class="muted">{{$.Lang.T "Im Körperschema (Modus „Schmerzquelle“) setzen oder hier + Zeile – beides bleibt synchron (P1, P2, …)."}}</small>
       <template id="pain-row-template"><tr><td class="pain-nr">P</td>{{range $t.Cols}}<td>{{if eq .Type "select"}}<select name="t.pain.__i__.{{.Key}}" aria-label="{{.Label}}">{{range .Options}}<option>{{.}}</option>{{end}}</select>{{else if eq .Type "number"}}<input name="t.pain.__i__.{{.Key}}" type="number" step="any" inputmode="decimal" aria-label="{{.Label}}">{{else}}<input name="t.pain.__i__.{{.Key}}" placeholder="{{.Placeholder}}" aria-label="{{.Label}}">{{end}}</td>{{end}}<td class="pain-rm"><button type="button" class="link" data-pain-rm>✕</button></td></tr></template>{{end}}
       {{end}}
 
@@ -149,31 +149,30 @@
   {{end}}
 
   <div class="savebar">
-    <label class="change-reason">Änderungsgrund (optional)
-      <input name="change_reason" placeholder="z. B. Korrektur Messwert" autocomplete="off">
+    <label class="change-reason">{{$.Lang.T "Änderungsgrund (optional)"}}
+      <input name="change_reason" placeholder="{{$.Lang.T "z. B. Korrektur Messwert"}}" autocomplete="off">
     </label>
-    <button type="submit">Speichern</button>
-    <button type="submit" name="next" value="druck" class="secondary">Speichern &amp; Druck<span class="hide-sm">ansicht</span></button>
-    <a href="/patient/{{.P.ID}}" class="hide-sm">Zurück zum Patienten</a>
-    <small class="muted js-only hide-sm">Strg+S speichert</small>
+    <button type="submit">{{$.Lang.T "Speichern"}}</button>
+    <button type="submit" name="next" value="druck" class="secondary">{{$.Lang.T "Speichern & Druck"}}<span class="hide-sm">{{$.Lang.T "ansicht"}}</span></button>
+    <a href="/patient/{{.P.ID}}" class="hide-sm">{{$.Lang.T "Zurück zum Patienten"}}</a>
+    <small class="muted js-only hide-sm">{{$.Lang.T "Strg+S speichert"}}</small>
   </div>
 </form>
 
 {{with .Revisions}}
 <article>
-  <h2>Frühere Fassungen</h2>
-  <p class="muted">Jede Änderung wird mit dem bisherigen Inhalt aufbewahrt (§ 630f Abs. 2 BGB).
-  Die Fassungen sind unveränderlich.</p>
+  <h2>{{$.Lang.T "Frühere Fassungen"}}</h2>
+  <p class="muted">{{$.Lang.T "Jede Änderung wird mit dem bisherigen Inhalt aufbewahrt (§ 630f Abs. 2 BGB). Die Fassungen sind unveränderlich."}}</p>
   <div class="tablewrap"><table class="list">
-    <thead><tr><th>Fassung</th><th>Gespeichert am</th><th>Von</th><th>Grund</th><th>Titel</th><th></th></tr></thead>
+    <thead><tr><th>{{$.Lang.T "Fassung"}}</th><th>{{$.Lang.T "Gespeichert am"}}</th><th>{{$.Lang.T "Von"}}</th><th>{{$.Lang.T "Grund"}}</th><th>{{$.Lang.T "Titel"}}</th><th></th></tr></thead>
     <tbody>{{range .}}
       <tr>
-        <td>Revision {{.RevisionNo}}</td>
+        <td>{{$.Lang.T "Revision"}} {{.RevisionNo}}</td>
         <td>{{.Created.Format "02.01.2006 15:04"}}</td>
-        <td>{{if .AuthorName}}{{.AuthorName}}{{else}}<span class="muted">unbekannt</span>{{end}}</td>
+        <td>{{if .AuthorName}}{{.AuthorName}}{{else}}<span class="muted">{{$.Lang.T "unbekannt"}}</span>{{end}}</td>
         <td>{{if .Reason}}{{.Reason}}{{else}}<span class="muted">–</span>{{end}}</td>
         <td>{{.Title}} · {{de .Date}}</td>
-        <td><a href="/befund/{{.BefundID}}/version/{{.ID}}">Ansehen</a></td>
+        <td><a href="/befund/{{.BefundID}}/version/{{.ID}}">{{$.Lang.T "Ansehen"}}</a></td>
       </tr>
     {{end}}</tbody>
   </table></div>
@@ -181,10 +180,10 @@
 {{end}}
 
 <div class="actions spaced">
-  <a role="button" class="secondary outline" href="/befund/{{.B.ID}}/export">JSON exportieren</a>
+  <a role="button" class="secondary outline" href="/befund/{{.B.ID}}/export">{{$.Lang.T "JSON exportieren"}}</a>
   <details class="danger">
-    <summary>Befund löschen …</summary>
-    <form method="post" action="/befund/{{.B.ID}}/loeschen"><button type="submit" class="danger">Endgültig löschen</button></form>
+    <summary>{{$.Lang.T "Befund löschen …"}}</summary>
+    <form method="post" action="/befund/{{.B.ID}}/loeschen"><button type="submit" class="danger">{{$.Lang.T "Endgültig löschen"}}</button></form>
   </details>
 </div>
 <script src="/static/test-search.js?v={{.AssetVersion}}" defer></script>

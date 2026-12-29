@@ -1,19 +1,19 @@
-{{define "title"}}Neuigkeiten{{end}}
+{{define "title"}}{{$.Lang.T "Neuigkeiten"}}{{end}}
 {{define "content"}}
-<nav aria-label="breadcrumb"><ul><li><a href="/">Übersicht</a></li><li>Neuigkeiten</li></ul></nav>
-<h2>Neuigkeiten</h2>
-<p class="muted">{{if .Unread}}{{.Unread}} ungelesen{{else}}Alles gelesen{{end}}. Hinweise öffnen die zugehörige Seite und ändern von sich aus nichts.</p>
+<nav aria-label="breadcrumb"><ul><li><a href="/">{{$.Lang.T "Übersicht"}}</a></li><li>{{$.Lang.T "Neuigkeiten"}}</li></ul></nav>
+<h2>{{$.Lang.T "Neuigkeiten"}}</h2>
+<p class="muted">{{if .Unread}}{{.Unread}} {{$.Lang.T "ungelesen"}}{{else}}{{$.Lang.T "Alles gelesen"}}{{end}}{{$.Lang.T ". Hinweise öffnen die zugehörige Seite und ändern von sich aus nichts."}}</p>
 <div class="row news-tools">
   <form method="get" action="/hinweise" class="row">
-    <label>Quelle
+    <label>{{$.Lang.T "Quelle"}}
       <select name="quelle">
-        <option value="">Alle Quellen</option>
+        <option value="">{{$.Lang.T "Alle Quellen"}}</option>
         {{range .Sources}}<option value="{{.}}"{{if eq . $.SelectedSource}} selected{{end}}>{{.}}</option>{{end}}
       </select>
     </label>
-    <button type="submit" class="secondary">Filtern</button>
+    <button type="submit" class="secondary">{{$.Lang.T "Filtern"}}</button>
   </form>
-  {{if .Unread}}<form method="post" action="/hinweise/gelesen" class="inline"><button type="submit" class="secondary outline">Alle als gelesen markieren</button></form>{{end}}
+  {{if .Unread}}<form method="post" action="/hinweise/gelesen" class="inline"><button type="submit" class="secondary outline">{{$.Lang.T "Alle als gelesen markieren"}}</button></form>{{end}}
 </div>
 {{if .Groups}}
 {{range .Groups}}
@@ -25,9 +25,9 @@
       <small class="muted">{{with .Source}}{{.}}{{end}}{{if .Published}} · {{date .Published}}{{end}}</small>
       {{with .Body}}<p>{{.}}</p>{{end}}
     </div>
-    {{if not .Read}}<form method="post" action="/hinweise/{{.ID}}/gelesen"><button type="submit" class="link small-link">Als gelesen</button></form>{{end}}
+    {{if not .Read}}<form method="post" action="/hinweise/{{.ID}}/gelesen"><button type="submit" class="link small-link">{{$.Lang.T "Als gelesen"}}</button></form>{{end}}
   </li>{{end}}
 </ul>
 {{end}}
-{{else}}<p class="muted">{{if .SelectedSource}}Keine Neuigkeiten aus dieser Quelle.{{else}}Noch keine Neuigkeiten.{{end}}</p>{{end}}
+{{else}}<p class="muted">{{if .SelectedSource}}{{$.Lang.T "Keine Neuigkeiten aus dieser Quelle."}}{{else}}{{$.Lang.T "Noch keine Neuigkeiten."}}{{end}}</p>{{end}}
 {{end}}

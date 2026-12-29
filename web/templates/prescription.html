@@ -1,33 +1,33 @@
-{{define "title"}}{{if .New}}Neue Verordnung{{else}}Verordnung #{{.RX.ID}}{{end}}{{end}}
+{{define "title"}}{{if .New}}{{$.Lang.T "Neue Verordnung"}}{{else}}{{$.Lang.T "Verordnung #"}}{{.RX.ID}}{{end}}{{end}}
 {{define "content"}}
-<nav aria-label="breadcrumb"><ul><li><a href="/patienten">Patienten</a></li><li><a href="/patient/{{.P.ID}}">{{.P.Name}}</a></li><li><a href="/patient/{{.P.ID}}#verordnungen">Verordnungen</a></li><li>{{if .New}}Neu{{else}}#{{.RX.ID}}{{end}}</li></ul></nav>
+<nav aria-label="breadcrumb"><ul><li><a href="/patienten">{{$.Lang.T "Patienten"}}</a></li><li><a href="/patient/{{.P.ID}}">{{.P.Name}}</a></li><li><a href="/patient/{{.P.ID}}#verordnungen">{{$.Lang.T "Verordnungen"}}</a></li><li>{{if .New}}{{$.Lang.T "Neu"}}{{else}}#{{.RX.ID}}{{end}}</li></ul></nav>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
-{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
-<header><h1>{{if .New}}Neue Verordnung für {{.P.Name}}{{else}}Verordnung #{{.RX.ID}}{{end}}</h1>
-  <p class="muted">Berufsgruppe: <strong>{{profLabel .RX.Profession}}</strong></p></header>
+{{if .Saved}}<p class="ok" role="status">{{$.Lang.T "Gespeichert."}}</p>{{end}}
+<header><h1>{{if .New}}{{$.Lang.T "Neue Verordnung für"}} {{.P.Name}}{{else}}{{$.Lang.T "Verordnung #"}}{{.RX.ID}}{{end}}</h1>
+  <p class="muted">{{$.Lang.T "Berufsgruppe:"}} <strong>{{profLabel .RX.Profession}}</strong></p></header>
 {{if not .New}}
 <article class="prescription-summary">
-  <p><strong>{{if eq .RX.Kind "gkv"}}GKV-Heilmittelverordnung{{else if eq .RX.Kind "private"}}Privatverordnung{{else}}Freie Verordnung{{end}}</strong>
-    · {{if eq .RX.Status "open"}}<span class="ok">offen</span>{{else}}<span class="muted">abgeschlossen am {{date .RX.ClosedAt}}</span>{{end}}
-    · Ausgestellt {{de .RX.Date}}</p>
+  <p><strong>{{if eq .RX.Kind "gkv"}}{{$.Lang.T "GKV-Heilmittelverordnung"}}{{else if eq .RX.Kind "private"}}{{$.Lang.T "Privatverordnung"}}{{else}}{{$.Lang.T "Freie Verordnung"}}{{end}}</strong>
+    · {{if eq .RX.Status "open"}}<span class="ok">{{$.Lang.T "offen"}}</span>{{else}}<span class="muted">{{$.Lang.T "abgeschlossen am"}} {{date .RX.ClosedAt}}</span>{{end}}
+    {{$.Lang.T "· Ausgestellt"}} {{de .RX.Date}}</p>
   <div class="grid">
-    <p><strong>Verordnet:</strong> {{.RX.PrescribedUnits}} Einheiten</p>
-    <p><strong>Durchgeführt:</strong> {{.RX.CompletedUnits}} Einheiten</p>
-    <p><strong>Termine noch nicht durchgeführt:</strong> {{.RX.PlannedUnits}} Einheiten</p>
-    <p><strong>Noch offen:</strong> {{.RX.RemainingUnits}} Einheiten</p>
-    {{if eq .RX.Status "open"}}<p><strong>Noch nicht verplant:</strong> {{.RX.UnplannedUnits}} Einheiten</p>{{end}}
+    <p><strong>{{$.Lang.T "Verordnet:"}}</strong> {{.RX.PrescribedUnits}} {{$.Lang.T "Einheiten"}}</p>
+    <p><strong>{{$.Lang.T "Durchgeführt:"}}</strong> {{.RX.CompletedUnits}} {{$.Lang.T "Einheiten"}}</p>
+    <p><strong>{{$.Lang.T "Termine noch nicht durchgeführt:"}}</strong> {{.RX.PlannedUnits}} {{$.Lang.T "Einheiten"}}</p>
+    <p><strong>{{$.Lang.T "Noch offen:"}}</strong> {{.RX.RemainingUnits}} {{$.Lang.T "Einheiten"}}</p>
+    {{if eq .RX.Status "open"}}<p><strong>{{$.Lang.T "Noch nicht verplant:"}}</strong> {{.RX.UnplannedUnits}} {{$.Lang.T "Einheiten"}}</p>{{end}}
   </div>
-  {{if .RX.HasEstimatedValue}}<p><strong>Geschätzter Bruttowert der Maßnahmen:</strong> {{money .RX.EstimatedValueCents}}</p>
-    {{if eq .RX.Kind "gkv"}}{{if .RX.CopayExempt}}<p>Zuzahlung: befreit</p>{{else}}<p><strong>Geschätzte gesetzliche Zuzahlung inkl. Rezeptgebühr:</strong> {{money .RX.EstimatedCopayCents}}</p>{{end}}{{end}}
-  {{else}}{{if ne .RX.Kind "free"}}<p class="muted">Gesamtwert noch nicht berechenbar: Maßnahmenmengen oder aktuelle Einzelpreise fehlen. Hinterlegte Preise werden für spätere Abrechnungen gespeichert.</p>{{end}}{{end}}
-  {{if eq .RX.Kind "gkv"}}<p>Behandlungsbeginn spätestens bis <strong>{{de .StartBy}}</strong>{{if .RX.Urgent}} (dringlich, 14 Tage){{else}} (28 Tage){{end}}. Die Frist betrifft den Behandlungsbeginn.</p>
-  {{else if .RX.ValidUntil}}<p>Gültig bis {{de .RX.ValidUntil}}</p>{{end}}
-  {{if .RX.ClosureReason}}<p><strong>Abschlussgrund:</strong> {{.RX.ClosureReason}}</p>{{end}}
-  {{if .RX.PreviousID}}<p><a href="/rezept/{{.RX.PreviousID}}">Vorgängerverordnung #{{.RX.PreviousID}}</a></p>{{end}}
+  {{if .RX.HasEstimatedValue}}<p><strong>{{$.Lang.T "Geschätzter Bruttowert der Maßnahmen:"}}</strong> {{money .RX.EstimatedValueCents}}</p>
+    {{if eq .RX.Kind "gkv"}}{{if .RX.CopayExempt}}<p>{{$.Lang.T "Zuzahlung: befreit"}}</p>{{else}}<p><strong>{{$.Lang.T "Geschätzte gesetzliche Zuzahlung inkl. Rezeptgebühr:"}}</strong> {{money .RX.EstimatedCopayCents}}</p>{{end}}{{end}}
+  {{else}}{{if ne .RX.Kind "free"}}<p class="muted">{{$.Lang.T "Gesamtwert noch nicht berechenbar: Maßnahmenmengen oder aktuelle Einzelpreise fehlen. Hinterlegte Preise werden für spätere Abrechnungen gespeichert."}}</p>{{end}}{{end}}
+  {{if eq .RX.Kind "gkv"}}<p>{{$.Lang.T "Behandlungsbeginn spätestens bis"}} <strong>{{de .StartBy}}</strong>{{if .RX.Urgent}} {{$.Lang.T "(dringlich, 14 Tage)"}}{{else}} {{$.Lang.T "(28 Tage)"}}{{end}}{{$.Lang.T ". Die Frist betrifft den Behandlungsbeginn."}}</p>
+  {{else if .RX.ValidUntil}}<p>{{$.Lang.T "Gültig bis"}} {{de .RX.ValidUntil}}</p>{{end}}
+  {{if .RX.ClosureReason}}<p><strong>{{$.Lang.T "Abschlussgrund:"}}</strong> {{.RX.ClosureReason}}</p>{{end}}
+  {{if .RX.PreviousID}}<p><a href="/rezept/{{.RX.PreviousID}}">{{$.Lang.T "Vorgängerverordnung #"}}{{.RX.PreviousID}}</a></p>{{end}}
   <div class="actions">
-    {{if eq .RX.Status "open"}}<a role="button" class="secondary small" href="/patient/{{.P.ID}}?rezept={{.RX.ID}}#termine">Termine planen</a>{{end}}
-    <a role="button" class="outline small" href="#abrechnung">Abrechnung &amp; Rechnungen</a>
-    <a role="button" class="secondary outline small" href="/rezept/{{.RX.ID}}/abrechnung/druck" target="_blank" rel="noopener">Abrechnung drucken</a>
+    {{if eq .RX.Status "open"}}<a role="button" class="secondary small" href="/patient/{{.P.ID}}?rezept={{.RX.ID}}#termine">{{$.Lang.T "Termine planen"}}</a>{{end}}
+    <a role="button" class="outline small" href="#abrechnung">{{$.Lang.T "Abrechnung & Rechnungen"}}</a>
+    <a role="button" class="secondary outline small" href="/rezept/{{.RX.ID}}/abrechnung/druck" target="_blank" rel="noopener">{{$.Lang.T "Abrechnung drucken"}}</a>
   </div>
 </article>
 {{end}}
@@ -36,245 +36,245 @@
 <article>
   <form method="post" action="{{if .New}}/patient/{{.P.ID}}/rezept{{else}}/rezept/{{.RX.ID}}{{end}}" class="prescription-form">
     {{if not .New}}<input type="hidden" name="version" value="{{.RX.Version}}">{{end}}
-    <fieldset><legend>Art und Gültigkeit</legend>
+    <fieldset><legend>{{$.Lang.T "Art und Gültigkeit"}}</legend>
       <input type="hidden" name="profession" value="{{.RX.Profession}}">
       <div class="grid">
         {{if eq .RX.Kind "free"}}
         <input type="hidden" name="kind" value="free">
         {{else}}
-        <label>Verordnungsart
+        <label>{{$.Lang.T "Verordnungsart"}}
           <select name="kind" data-prescription-kind>
             <option value="gkv"{{if eq .RX.Kind "gkv"}} selected{{end}}>GKV</option>
-            <option value="private"{{if eq .RX.Kind "private"}} selected{{end}}>Privatverordnung</option>
+            <option value="private"{{if eq .RX.Kind "private"}} selected{{end}}>{{$.Lang.T "Privatverordnung"}}</option>
           </select>
         </label>
         {{end}}
-        <label>Ausstellungsdatum <input type="date" name="prescription_date" value="{{.RX.Date}}" required></label>
-        <label data-private-field>Privat: gültig bis <input type="date" name="valid_until" value="{{.RX.ValidUntil}}"></label>
+        <label>{{$.Lang.T "Ausstellungsdatum"}} <input type="date" name="prescription_date" value="{{.RX.Date}}" required></label>
+        <label data-private-field>{{$.Lang.T "Privat: gültig bis"}} <input type="date" name="valid_until" value="{{.RX.ValidUntil}}"></label>
       </div>
       <div class="grid">
-        <label data-blanko-field>Verordnete Behandlungseinheiten <input type="number" name="prescribed_units" value="{{.RX.PrescribedUnits}}" min="0" max="500"></label>
-        {{if ne .RX.Kind "free"}}<label data-gkv-field>Rezeptgebühr (EUR) <input name="prescription_fee" inputmode="decimal" value="{{moneyInput .RX.PrescriptionFeeCents}}" placeholder="10,00"></label>{{end}}
+        <label data-blanko-field>{{$.Lang.T "Verordnete Behandlungseinheiten"}} <input type="number" name="prescribed_units" value="{{.RX.PrescribedUnits}}" min="0" max="500"></label>
+        {{if ne .RX.Kind "free"}}<label data-gkv-field>{{$.Lang.T "Rezeptgebühr (EUR)"}} <input name="prescription_fee" inputmode="decimal" value="{{moneyInput .RX.PrescriptionFeeCents}}" placeholder="10,00"></label>{{end}}
       </div>
       {{/* Checkboxen stehen in einer eigenen Zeile: in einer Rasterzelle mit
            Eingabefeldern sitzen sie auf Höhe der Beschriftung statt des Feldes
            und wirken versetzt. */}}
       <div class="checkrow">
-        {{if or (eq .RX.Kind "free") (eq .RX.Profession "physiotherapy")}}<label data-blanko-toggle class="checkline"{{if ne .RX.Kind "free"}} data-gkv-field{{end}}><input type="checkbox" name="blanko" value="1"{{if .RX.Blanko}} checked{{end}} data-blanko> Blankoverordnung</label>{{end}}
-        <label data-gkv-field class="checkline"><input type="checkbox" name="urgent" value="1"{{if .RX.Urgent}} checked{{end}}> Behandlungsbeginn dringend (14 statt 28 Tage)</label>
-        {{if ne .RX.Kind "free"}}<label data-gkv-field class="checkline"><input type="checkbox" name="copay_exempt" value="1"{{if .RX.CopayExempt}} checked{{end}}> von Zuzahlung befreit</label>{{end}}
+        {{if or (eq .RX.Kind "free") (eq .RX.Profession "physiotherapy")}}<label data-blanko-toggle class="checkline"{{if ne .RX.Kind "free"}} data-gkv-field{{end}}><input type="checkbox" name="blanko" value="1"{{if .RX.Blanko}} checked{{end}} data-blanko> {{$.Lang.T "Blankoverordnung"}}</label>{{end}}
+        <label data-gkv-field class="checkline"><input type="checkbox" name="urgent" value="1"{{if .RX.Urgent}} checked{{end}}> {{$.Lang.T "Behandlungsbeginn dringend (14 statt 28 Tage)"}}</label>
+        {{if ne .RX.Kind "free"}}<label data-gkv-field class="checkline"><input type="checkbox" name="copay_exempt" value="1"{{if .RX.CopayExempt}} checked{{end}}> {{$.Lang.T "von Zuzahlung befreit"}}</label>{{end}}
       </div>
-      <label>Vorgängerverordnung (optional)
-        <select name="previous_id"><option value="0">Keine</option>{{range .Previous}}{{if ne .ID $.RX.ID}}<option value="{{.ID}}"{{if eq .ID $.RX.PreviousID}} selected{{end}}>#{{.ID}} · {{de .Date}} · {{if eq .Kind "gkv"}}GKV{{else}}Privat{{end}}</option>{{end}}{{end}}</select>
+      <label>{{$.Lang.T "Vorgängerverordnung (optional)"}}
+        <select name="previous_id"><option value="0">{{$.Lang.T "Keine"}}</option>{{range .Previous}}{{if ne .ID $.RX.ID}}<option value="{{.ID}}"{{if eq .ID $.RX.PreviousID}} selected{{end}}>#{{.ID}} · {{de .Date}} · {{if eq .Kind "gkv"}}GKV{{else}}{{$.Lang.T "Privat"}}{{end}}</option>{{end}}{{end}}</select>
       </label>
       {{if ne .RX.Kind "free"}}
-      <small class="muted" data-gkv-field>GKV-Frist: Behandlungsbeginn binnen 28 Kalendertagen, bei dringlichem Bedarf binnen 14 Tagen. Ein späterer Behandlungsabschluss hat keine pauschale Ablauf-Frist.</small>
-      <small class="muted" data-private-field>Bei Privatverordnungen ist die Gültigkeit nicht aus der GKV-Frist abgeleitet; trage eine abweichende Frist nur ein, wenn sie für diese Verordnung gilt.</small>
+      <small class="muted" data-gkv-field>{{$.Lang.T "GKV-Frist: Behandlungsbeginn binnen 28 Kalendertagen, bei dringlichem Bedarf binnen 14 Tagen. Ein späterer Behandlungsabschluss hat keine pauschale Ablauf-Frist."}}</small>
+      <small class="muted" data-private-field>{{$.Lang.T "Bei Privatverordnungen ist die Gültigkeit nicht aus der GKV-Frist abgeleitet; trage eine abweichende Frist nur ein, wenn sie für diese Verordnung gilt."}}</small>
       {{end}}
     </fieldset>
 
     {{if ne .RX.Kind "free"}}
-    <fieldset data-gkv-field><legend>GKV-Angaben</legend>
+    <fieldset data-gkv-field><legend>{{$.Lang.T "GKV-Angaben"}}</legend>
       <div class="grid">
-        <label>Krankenkasse / Kostenträger <input name="insurer_name" value="{{.RX.InsurerName}}"></label>
-        <label>Versichertennummer <input name="insured_number" value="{{.RX.InsuredNumber}}"></label>
-        <label>Versichertenstatus <input name="insured_status" value="{{.RX.InsuredStatus}}" placeholder="laut Verordnung"></label>
-        <label>Diagnosegruppe <input name="diagnosis_group" value="{{.RX.DiagnosisGroup}}"></label>
+        <label>{{$.Lang.T "Krankenkasse / Kostenträger"}} <input name="insurer_name" value="{{.RX.InsurerName}}"></label>
+        <label>{{$.Lang.T "Versichertennummer"}} <input name="insured_number" value="{{.RX.InsuredNumber}}"></label>
+        <label>{{$.Lang.T "Versichertenstatus"}} <input name="insured_status" value="{{.RX.InsuredStatus}}" placeholder="{{$.Lang.T "laut Verordnung"}}"></label>
+        <label>{{$.Lang.T "Diagnosegruppe"}} <input name="diagnosis_group" value="{{.RX.DiagnosisGroup}}"></label>
         <label>ICD-10 <input name="icd10" value="{{.RX.ICD10}}"></label>
-        <label>Leitsymptomatik <input name="leading_symptom" value="{{.RX.LeadingSymptom}}"></label>
-        <label>Therapiefrequenz (laut Verordnung) <input name="therapy_frequency" value="{{.RX.TherapyFrequency}}" placeholder="z. B. 1–3×/Woche"></label>
+        <label>{{$.Lang.T "Leitsymptomatik"}} <input name="leading_symptom" value="{{.RX.LeadingSymptom}}"></label>
+        <label>{{$.Lang.T "Therapiefrequenz (laut Verordnung)"}} <input name="therapy_frequency" value="{{.RX.TherapyFrequency}}" placeholder="{{$.Lang.T "z. B. 1–3×/Woche"}}"></label>
       </div>
       <div class="checkrow">
-        <label class="checkline"><input type="checkbox" name="house_visit" value="1"{{if .RX.HouseVisit}} checked{{end}}> Hausbesuch verordnet</label>
-        <label class="checkline"><input type="checkbox" name="report_requested" value="1"{{if .RX.ReportRequested}} checked{{end}}> Therapiebericht angefordert</label>
+        <label class="checkline"><input type="checkbox" name="house_visit" value="1"{{if .RX.HouseVisit}} checked{{end}}> {{$.Lang.T "Hausbesuch verordnet"}}</label>
+        <label class="checkline"><input type="checkbox" name="report_requested" value="1"{{if .RX.ReportRequested}} checked{{end}}> {{$.Lang.T "Therapiebericht angefordert"}}</label>
       </div>
     </fieldset>
 
     {{end}}
-    <fieldset><legend>Verschreibender Arzt / Ärztin</legend>
+    <fieldset><legend>{{$.Lang.T "Verschreibender Arzt / Ärztin"}}</legend>
       <div class="grid">
-        <label>Name <input name="doctor_name" value="{{.RX.DoctorName}}" autocomplete="off"></label>
-        <label>Praxis / Stempelangabe <input name="doctor_practice" value="{{.RX.DoctorPractice}}"></label>
+        <label>{{$.Lang.T "Name"}} <input name="doctor_name" value="{{.RX.DoctorName}}" autocomplete="off"></label>
+        <label>{{$.Lang.T "Praxis / Stempelangabe"}} <input name="doctor_practice" value="{{.RX.DoctorPractice}}"></label>
         <label data-gkv-field>LANR <input name="doctor_lanr" value="{{.RX.DoctorLANR}}"></label>
         <label data-gkv-field>BSNR <input name="doctor_bsnr" value="{{.RX.DoctorBSNR}}"></label>
       </div>
     </fieldset>
 
-    <fieldset><legend>Diagnose und Therapieziel</legend>
-      <label>Behandlungsrelevante Diagnose <input name="diagnosis" value="{{.RX.Diagnosis}}"></label>
-      <label>Therapieziel <textarea name="therapy_goal" rows="2">{{.RX.TherapyGoal}}</textarea></label>
-      <label>Weitere medizinische Befunde / Hinweise <textarea name="medical_notes" rows="3">{{.RX.MedicalNotes}}</textarea></label>
+    <fieldset><legend>{{$.Lang.T "Diagnose und Therapieziel"}}</legend>
+      <label>{{$.Lang.T "Behandlungsrelevante Diagnose"}} <input name="diagnosis" value="{{.RX.Diagnosis}}"></label>
+      <label>{{$.Lang.T "Therapieziel"}} <textarea name="therapy_goal" rows="2">{{.RX.TherapyGoal}}</textarea></label>
+      <label>{{$.Lang.T "Weitere medizinische Befunde / Hinweise"}} <textarea name="medical_notes" rows="3">{{.RX.MedicalNotes}}</textarea></label>
     </fieldset>
 
     {{if ne .RX.Kind "free"}}
-    <fieldset data-blanko-diagnostic><legend>Befundungsmaßnahmen / Physiotherapeutische Diagnostik (Blankoverordnung)</legend>
-      <p class="muted">Diese Maßnahmen dienen der Befunderhebung und sind bei einer Blankoverordnung gesondert abrechenbar. Auswahl aus dem GKV-Diagnostik-Katalog oder manuelle Eingabe.</p>
+    <fieldset data-blanko-diagnostic><legend>{{$.Lang.T "Befundungsmaßnahmen / Physiotherapeutische Diagnostik (Blankoverordnung)"}}</legend>
+      <p class="muted">{{$.Lang.T "Diese Maßnahmen dienen der Befunderhebung und sind bei einer Blankoverordnung gesondert abrechenbar. Auswahl aus dem GKV-Diagnostik-Katalog oder manuelle Eingabe."}}</p>
       <div class="prescription-measures" data-diag-measure-list>
         {{range .RX.DiagnosticMeasures}}
         <div class="prescription-measure">
-          <label>Diagnostik-Katalog
-            <select data-gkv-rate><option value="">Manuell</option>{{range $.Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
+          <label>{{$.Lang.T "Diagnostik-Katalog"}}
+            <select data-gkv-rate><option value="">{{$.Lang.T "Manuell"}}</option>{{range $.Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
           </label>
-          <label>Code <input name="diag_measure_code" value="{{.Code}}"></label>
-          <label>Maßnahme <input name="diag_measure_name" value="{{.Name}}"></label>
-          <label>Einheiten <input type="number" name="diag_measure_units" value="{{.Units}}" min="0" max="500"></label>
-          <label>Wert je Einheit (EUR) <input name="diag_measure_price" inputmode="decimal" value="{{moneyInput .UnitPriceCents}}"></label>
-          <label data-gkv-field data-copay-field>GKV-Zuzahlung je Einheit (EUR) <input name="diag_measure_copay" inputmode="decimal" value="{{moneyInput .CopayCents}}"></label>
-          <label>Befundungsgrund <textarea name="diag_measure_finding_notes" rows="2">{{.FindingNotes}}</textarea></label>
-          <label>Preisquelle <input name="diag_measure_source" value="{{.PriceSource}}"></label>
-          <label>Gültig ab <input type="date" name="diag_measure_valid_from" value="{{.PriceValidFrom}}"></label>
+          <label>{{$.Lang.T "Code"}} <input name="diag_measure_code" value="{{.Code}}"></label>
+          <label>{{$.Lang.T "Maßnahme"}} <input name="diag_measure_name" value="{{.Name}}"></label>
+          <label>{{$.Lang.T "Einheiten"}} <input type="number" name="diag_measure_units" value="{{.Units}}" min="0" max="500"></label>
+          <label>{{$.Lang.T "Wert je Einheit (EUR)"}} <input name="diag_measure_price" inputmode="decimal" value="{{moneyInput .UnitPriceCents}}"></label>
+          <label data-gkv-field data-copay-field>{{$.Lang.T "GKV-Zuzahlung je Einheit (EUR)"}} <input name="diag_measure_copay" inputmode="decimal" value="{{moneyInput .CopayCents}}"></label>
+          <label>{{$.Lang.T "Befundungsgrund"}} <textarea name="diag_measure_finding_notes" rows="2">{{.FindingNotes}}</textarea></label>
+          <label>{{$.Lang.T "Preisquelle"}} <input name="diag_measure_source" value="{{.PriceSource}}"></label>
+          <label>{{$.Lang.T "Gültig ab"}} <input type="date" name="diag_measure_valid_from" value="{{.PriceValidFrom}}"></label>
           <input type="hidden" name="diag_measure_id" value="{{.ID}}">
-          <button type="button" class="link small-link" data-remove-measure>Entfernen</button>
+          <button type="button" class="link small-link" data-remove-measure>{{$.Lang.T "Entfernen"}}</button>
         </div>
         {{end}}
       </div>
-      <button type="button" class="secondary outline small" data-add-diag-measure>+ Befundungsmaßnahme</button>
+      <button type="button" class="secondary outline small" data-add-diag-measure>{{$.Lang.T "+ Befundungsmaßnahme"}}</button>
       <template data-diag-measure-template><div class="prescription-measure">
-        <label>Diagnostik-Katalog
-          <select data-gkv-rate><option value="">Manuell</option>{{range .BefundCatalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
+        <label>{{$.Lang.T "Diagnostik-Katalog"}}
+          <select data-gkv-rate><option value="">{{$.Lang.T "Manuell"}}</option>{{range .BefundCatalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
         </label>
-        <label>Code <input name="diag_measure_code"></label>
-        <label>Maßnahme <input name="diag_measure_name"></label>
-        <label>Einheiten <input type="number" name="diag_measure_units" value="0" min="0" max="500"></label>
-        <label>Wert je Einheit (EUR) <input name="diag_measure_price" inputmode="decimal"></label>
-        <label data-gkv-field data-copay-field>GKV-Zuzahlung je Einheit (EUR) <input name="diag_measure_copay" inputmode="decimal"></label>
-        <label>Befundungsgrund <textarea name="diag_measure_finding_notes" rows="2"></textarea></label>
-        <label>Preisquelle <input name="diag_measure_source"></label>
-        <label>Gültig ab <input type="date" name="diag_measure_valid_from"></label>
+        <label>{{$.Lang.T "Code"}} <input name="diag_measure_code"></label>
+        <label>{{$.Lang.T "Maßnahme"}} <input name="diag_measure_name"></label>
+        <label>{{$.Lang.T "Einheiten"}} <input type="number" name="diag_measure_units" value="0" min="0" max="500"></label>
+        <label>{{$.Lang.T "Wert je Einheit (EUR)"}} <input name="diag_measure_price" inputmode="decimal"></label>
+        <label data-gkv-field data-copay-field>{{$.Lang.T "GKV-Zuzahlung je Einheit (EUR)"}} <input name="diag_measure_copay" inputmode="decimal"></label>
+        <label>{{$.Lang.T "Befundungsgrund"}} <textarea name="diag_measure_finding_notes" rows="2"></textarea></label>
+        <label>{{$.Lang.T "Preisquelle"}} <input name="diag_measure_source"></label>
+        <label>{{$.Lang.T "Gültig ab"}} <input type="date" name="diag_measure_valid_from"></label>
         <input type="hidden" name="diag_measure_id" value="0">
-        <button type="button" class="link small-link" data-remove-measure>Entfernen</button>
+        <button type="button" class="link small-link" data-remove-measure>{{$.Lang.T "Entfernen"}}</button>
       </div></template>
     </fieldset>
 
     {{end}}
     {{if eq .RX.Kind "free"}}
-    <fieldset><legend>Maßnahmen</legend>
-      <p class="muted">Freie Verordnung: Maßnahmen als Text, ohne Tarifkatalog, Preise oder Zuzahlung.</p>
+    <fieldset><legend>{{$.Lang.T "Maßnahmen"}}</legend>
+      <p class="muted">{{$.Lang.T "Freie Verordnung: Maßnahmen als Text, ohne Tarifkatalog, Preise oder Zuzahlung."}}</p>
       <div class="prescription-measures" data-measure-list>
         {{range .RX.Measures}}
         <div class="prescription-measure">
-          <label>Maßnahme <input name="measure_name" value="{{.Name}}" required></label>
+          <label>{{$.Lang.T "Maßnahme"}} <input name="measure_name" value="{{.Name}}" required></label>
           <input type="hidden" name="measure_id" value="{{.ID}}">
-          <button type="button" class="link small-link" data-remove-measure>Maßnahme entfernen</button>
+          <button type="button" class="link small-link" data-remove-measure>{{$.Lang.T "Maßnahme entfernen"}}</button>
         </div>
         {{else}}
         <div class="prescription-measure">
-          <label>Maßnahme <input name="measure_name" required></label>
+          <label>{{$.Lang.T "Maßnahme"}} <input name="measure_name" required></label>
           <input type="hidden" name="measure_id" value="0">
         </div>
         {{end}}
       </div>
-      <button type="button" class="secondary outline small" data-add-measure>+ Maßnahme</button>
+      <button type="button" class="secondary outline small" data-add-measure>{{$.Lang.T "+ Maßnahme"}}</button>
       <template data-measure-template><div class="prescription-measure">
-        <label>Maßnahme <input name="measure_name"></label>
+        <label>{{$.Lang.T "Maßnahme"}} <input name="measure_name"></label>
         <input type="hidden" name="measure_id" value="0">
-        <button type="button" class="link small-link" data-remove-measure>Maßnahme entfernen</button>
+        <button type="button" class="link small-link" data-remove-measure>{{$.Lang.T "Maßnahme entfernen"}}</button>
       </div></template>
     </fieldset>
     {{else}}
-    <fieldset><legend>Maßnahmen und Werte</legend>
-      <p class="muted">Einzelpreise werden in Cent gespeichert. Der GKV-Katalog für Heilmittelpositionen basiert auf <a href="{{.TariffURL}}" target="_blank" rel="noopener">{{.TariffSource}}</a>; Stand {{de .TariffValidFrom}}. Tarifwerte werden als Rezept-Snapshot gespeichert. Zusatzpositionen wie Hausbesuch und Berichte sowie Privatpreise bleiben manuell. Das ist noch keine Rechnungsstellung.</p>
+    <fieldset><legend>{{$.Lang.T "Maßnahmen und Werte"}}</legend>
+      <p class="muted">{{$.Lang.T "Einzelpreise werden in Cent gespeichert. Der GKV-Katalog für Heilmittelpositionen basiert auf"}} <a href="{{.TariffURL}}" target="_blank" rel="noopener">{{.TariffSource}}</a>{{$.Lang.T "; Stand"}} {{de .TariffValidFrom}}{{$.Lang.T ". Tarifwerte werden als Rezept-Snapshot gespeichert. Zusatzpositionen wie Hausbesuch und Berichte sowie Privatpreise bleiben manuell. Das ist noch keine Rechnungsstellung."}}</p>
       <div class="prescription-measures" data-measure-list>
         {{range .RX.Measures}}
         <div class="prescription-measure">
-          <label data-gkv-field>GKV-Tarifkatalog
-            <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range $.Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
+          <label data-gkv-field>{{$.Lang.T "GKV-Tarifkatalog"}}
+            <select data-gkv-rate><option value="">{{$.Lang.T "Manuell / Tarif auswählen"}}</option>{{range $.Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
           </label>
           {{if $.PrivateRates}}
-          <label data-private-field>Privatpreisliste ({{$.PrivateTariff.Version}})
-            <select data-private-rate><option value="">Manuell / Privatpreis wählen</option>{{range $.PrivateRates}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .UnitPriceCents}}" data-copay="0,00" data-source="{{$.PrivateTariff.Version}}" data-valid-from="{{$.PrivateTariff.ValidFrom}}">{{.Name}} ({{money .UnitPriceCents}})</option>{{end}}</select>
+          <label data-private-field>{{$.Lang.T "Privatpreisliste ("}}{{$.PrivateTariff.Version}})
+            <select data-private-rate><option value="">{{$.Lang.T "Manuell / Privatpreis wählen"}}</option>{{range $.PrivateRates}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .UnitPriceCents}}" data-copay="0,00" data-source="{{$.PrivateTariff.Version}}" data-valid-from="{{$.PrivateTariff.ValidFrom}}">{{.Name}} ({{money .UnitPriceCents}})</option>{{end}}</select>
           </label>
           {{end}}
-          <label>Positionscode <input name="measure_code" value="{{.Code}}"></label>
-          <label>Maßnahme <input name="measure_name" value="{{.Name}}" required></label>
-          <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="{{.Units}}" min="0" max="{{$.RX.PrescribedUnits}}"></label>
-          <label>Wert je Einheit (EUR) <input name="measure_price" inputmode="decimal" value="{{moneyInput .UnitPriceCents}}" placeholder="z. B. 29,63"></label>
-          <label data-gkv-field data-copay-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal" value="{{moneyInput .CopayCents}}" placeholder="optional"></label>
-          <label>Preisquelle / Tarifstand <input name="measure_source" value="{{.PriceSource}}" placeholder="GKV Anlage 2"></label>
-          <label>Gültig ab <input type="date" name="measure_valid_from" value="{{.PriceValidFrom}}"></label>
+          <label>{{$.Lang.T "Positionscode"}} <input name="measure_code" value="{{.Code}}"></label>
+          <label>{{$.Lang.T "Maßnahme"}} <input name="measure_name" value="{{.Name}}" required></label>
+          <label>{{$.Lang.T "Einheiten (0 = Gesamtmenge)"}} <input type="number" name="measure_units" value="{{.Units}}" min="0" max="{{$.RX.PrescribedUnits}}"></label>
+          <label>{{$.Lang.T "Wert je Einheit (EUR)"}} <input name="measure_price" inputmode="decimal" value="{{moneyInput .UnitPriceCents}}" placeholder="z. B. 29,63"></label>
+          <label data-gkv-field data-copay-field>{{$.Lang.T "GKV-Zuzahlung je Einheit (EUR)"}} <input name="measure_copay" inputmode="decimal" value="{{moneyInput .CopayCents}}" placeholder="{{$.Lang.T "optional"}}"></label>
+          <label>{{$.Lang.T "Preisquelle / Tarifstand"}} <input name="measure_source" value="{{.PriceSource}}" placeholder="{{$.Lang.T "GKV Anlage 2"}}"></label>
+          <label>{{$.Lang.T "Gültig ab"}} <input type="date" name="measure_valid_from" value="{{.PriceValidFrom}}"></label>
           <input type="hidden" name="measure_id" value="{{.ID}}">
         </div>
         {{else}}
         <div class="prescription-measure">
-          <label data-gkv-field>GKV-Tarifkatalog
-            <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range .Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
+          <label data-gkv-field>{{$.Lang.T "GKV-Tarifkatalog"}}
+            <select data-gkv-rate><option value="">{{$.Lang.T "Manuell / Tarif auswählen"}}</option>{{range .Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
           </label>
           {{if .PrivateRates}}
-          <label data-private-field>Privatpreisliste ({{.PrivateTariff.Version}})
-            <select data-private-rate><option value="">Manuell / Privatpreis wählen</option>{{range .PrivateRates}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .UnitPriceCents}}" data-copay="0,00" data-source="{{$.PrivateTariff.Version}}" data-valid-from="{{$.PrivateTariff.ValidFrom}}">{{.Name}} ({{money .UnitPriceCents}})</option>{{end}}</select>
+          <label data-private-field>{{$.Lang.T "Privatpreisliste ("}}{{.PrivateTariff.Version}})
+            <select data-private-rate><option value="">{{$.Lang.T "Manuell / Privatpreis wählen"}}</option>{{range .PrivateRates}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .UnitPriceCents}}" data-copay="0,00" data-source="{{$.PrivateTariff.Version}}" data-valid-from="{{$.PrivateTariff.ValidFrom}}">{{.Name}} ({{money .UnitPriceCents}})</option>{{end}}</select>
           </label>
           {{end}}
-          <label>Positionscode <input name="measure_code"></label>
-          <label>Maßnahme <input name="measure_name" required></label>
-          <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="0" min="0" max="{{.RX.PrescribedUnits}}"></label>
-          <label>Wert je Einheit (EUR) <input name="measure_price" inputmode="decimal" placeholder="z. B. 29,63"></label>
-          <label data-gkv-field data-copay-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal" placeholder="optional"></label>
-          <label>Preisquelle / Tarifstand <input name="measure_source" placeholder="GKV Anlage 2"></label>
-          <label>Gültig ab <input type="date" name="measure_valid_from"></label>
+          <label>{{$.Lang.T "Positionscode"}} <input name="measure_code"></label>
+          <label>{{$.Lang.T "Maßnahme"}} <input name="measure_name" required></label>
+          <label>{{$.Lang.T "Einheiten (0 = Gesamtmenge)"}} <input type="number" name="measure_units" value="0" min="0" max="{{.RX.PrescribedUnits}}"></label>
+          <label>{{$.Lang.T "Wert je Einheit (EUR)"}} <input name="measure_price" inputmode="decimal" placeholder="z. B. 29,63"></label>
+          <label data-gkv-field data-copay-field>{{$.Lang.T "GKV-Zuzahlung je Einheit (EUR)"}} <input name="measure_copay" inputmode="decimal" placeholder="{{$.Lang.T "optional"}}"></label>
+          <label>{{$.Lang.T "Preisquelle / Tarifstand"}} <input name="measure_source" placeholder="{{$.Lang.T "GKV Anlage 2"}}"></label>
+          <label>{{$.Lang.T "Gültig ab"}} <input type="date" name="measure_valid_from"></label>
           <input type="hidden" name="measure_id" value="0">
         </div>
         {{end}}
       </div>
-      <button type="button" class="secondary outline small" data-add-measure>+ Maßnahme</button>
+      <button type="button" class="secondary outline small" data-add-measure>{{$.Lang.T "+ Maßnahme"}}</button>
       <template data-measure-template><div class="prescription-measure">
-        <label data-gkv-field>GKV-Tarifkatalog
-          <select data-gkv-rate><option value="">Manuell / Tarif auswählen</option>{{range .Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
+        <label data-gkv-field>{{$.Lang.T "GKV-Tarifkatalog"}}
+          <select data-gkv-rate><option value="">{{$.Lang.T "Manuell / Tarif auswählen"}}</option>{{range .Catalog}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .PriceCents}}" data-copay="{{moneyInput .CopayCents}}" data-source="{{$.TariffSource}}" data-valid-from="{{$.TariffValidFrom}}">{{.Name}}</option>{{end}}</select>
         </label>
         {{if .PrivateRates}}
-        <label data-private-field>Privatpreisliste ({{.PrivateTariff.Version}})
-          <select data-private-rate><option value="">Manuell / Privatpreis wählen</option>{{range .PrivateRates}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .UnitPriceCents}}" data-copay="0,00" data-source="{{$.PrivateTariff.Version}}" data-valid-from="{{$.PrivateTariff.ValidFrom}}">{{.Name}} ({{money .UnitPriceCents}})</option>{{end}}</select>
+        <label data-private-field>{{$.Lang.T "Privatpreisliste ("}}{{.PrivateTariff.Version}})
+          <select data-private-rate><option value="">{{$.Lang.T "Manuell / Privatpreis wählen"}}</option>{{range .PrivateRates}}<option value="{{.Code}}" data-name="{{.Name}}" data-price="{{moneyInput .UnitPriceCents}}" data-copay="0,00" data-source="{{$.PrivateTariff.Version}}" data-valid-from="{{$.PrivateTariff.ValidFrom}}">{{.Name}} ({{money .UnitPriceCents}})</option>{{end}}</select>
         </label>
         {{end}}
-        <label>Positionscode <input name="measure_code"></label>
-        <label>Maßnahme <input name="measure_name"></label>
-        <label>Einheiten (0 = Gesamtmenge) <input type="number" name="measure_units" value="0" min="0" max="{{.RX.PrescribedUnits}}"></label>
-        <label>Wert je Einheit (EUR) <input name="measure_price" inputmode="decimal"></label>
-        <label data-gkv-field data-copay-field>GKV-Zuzahlung je Einheit (EUR) <input name="measure_copay" inputmode="decimal"></label>
-        <label>Preisquelle / Tarifstand <input name="measure_source"></label>
-        <label>Gültig ab <input type="date" name="measure_valid_from"></label>
+        <label>{{$.Lang.T "Positionscode"}} <input name="measure_code"></label>
+        <label>{{$.Lang.T "Maßnahme"}} <input name="measure_name"></label>
+        <label>{{$.Lang.T "Einheiten (0 = Gesamtmenge)"}} <input type="number" name="measure_units" value="0" min="0" max="{{.RX.PrescribedUnits}}"></label>
+        <label>{{$.Lang.T "Wert je Einheit (EUR)"}} <input name="measure_price" inputmode="decimal"></label>
+        <label data-gkv-field data-copay-field>{{$.Lang.T "GKV-Zuzahlung je Einheit (EUR)"}} <input name="measure_copay" inputmode="decimal"></label>
+        <label>{{$.Lang.T "Preisquelle / Tarifstand"}} <input name="measure_source"></label>
+        <label>{{$.Lang.T "Gültig ab"}} <input type="date" name="measure_valid_from"></label>
         <input type="hidden" name="measure_id" value="0">
-        <button type="button" class="link small-link" data-remove-measure>Maßnahme entfernen</button>
+        <button type="button" class="link small-link" data-remove-measure>{{$.Lang.T "Maßnahme entfernen"}}</button>
       </div></template>
     </fieldset>
     {{end}}
-    <div class="actions"><button type="submit">{{if .New}}Verordnung anlegen{{else}}Änderungen speichern{{end}}</button><a href="/patient/{{.P.ID}}#verordnungen">Zurück zum Patienten</a></div>
+    <div class="actions"><button type="submit">{{if .New}}{{$.Lang.T "Verordnung anlegen"}}{{else}}{{$.Lang.T "Änderungen speichern"}}{{end}}</button><a href="/patient/{{.P.ID}}#verordnungen">{{$.Lang.T "Zurück zum Patienten"}}</a></div>
   </form>
 </article>
 {{else}}
 <article>
-  <h2>Verordnungsdaten</h2>
+  <h2>{{$.Lang.T "Verordnungsdaten"}}</h2>
   <dl class="prescription-details">
-    <dt>Art</dt><dd>{{if eq .RX.Kind "gkv"}}GKV{{else}}Privat{{end}}</dd>
-    <dt>Behandlungseinheiten</dt><dd>{{.RX.PrescribedUnits}}</dd>
-    <dt>Diagnose</dt><dd>{{.RX.Diagnosis}}{{with .RX.ICD10}} · ICD-10 {{.}}{{end}}</dd>
-    <dt>Diagnosegruppe / Leitsymptomatik</dt><dd>{{.RX.DiagnosisGroup}} · {{.RX.LeadingSymptom}}</dd>
-    <dt>Therapiefrequenz</dt><dd>{{.RX.TherapyFrequency}}</dd>
-    <dt>Arzt / Ärztin</dt><dd>{{.RX.DoctorName}} {{.RX.DoctorPractice}}</dd>
-    <dt>Kostenträger</dt><dd>{{.RX.InsurerName}}</dd>
-    {{range .RX.Measures}}<dt>Maßnahme</dt><dd>{{.Name}}{{with .Code}} ({{.}}){{end}} · {{if .Units}}{{.Units}} Einheiten · {{end}}{{if gt .UnitPriceCents 0}}{{money .UnitPriceCents}} je Einheit{{else}}Wert offen{{end}}</dd>{{end}}
+    <dt>{{$.Lang.T "Art"}}</dt><dd>{{if eq .RX.Kind "gkv"}}GKV{{else}}{{$.Lang.T "Privat"}}{{end}}</dd>
+    <dt>{{$.Lang.T "Behandlungseinheiten"}}</dt><dd>{{.RX.PrescribedUnits}}</dd>
+    <dt>{{$.Lang.T "Diagnose"}}</dt><dd>{{.RX.Diagnosis}}{{with .RX.ICD10}} {{$.Lang.T "· ICD-10"}} {{.}}{{end}}</dd>
+    <dt>{{$.Lang.T "Diagnosegruppe / Leitsymptomatik"}}</dt><dd>{{.RX.DiagnosisGroup}} · {{.RX.LeadingSymptom}}</dd>
+    <dt>{{$.Lang.T "Therapiefrequenz"}}</dt><dd>{{.RX.TherapyFrequency}}</dd>
+    <dt>{{$.Lang.T "Arzt / Ärztin"}}</dt><dd>{{.RX.DoctorName}} {{.RX.DoctorPractice}}</dd>
+    <dt>{{$.Lang.T "Kostenträger"}}</dt><dd>{{.RX.InsurerName}}</dd>
+    {{range .RX.Measures}}<dt>{{$.Lang.T "Maßnahme"}}</dt><dd>{{.Name}}{{with .Code}} ({{.}}){{end}} · {{if .Units}}{{.Units}} {{$.Lang.T "Einheiten ·"}} {{end}}{{if gt .UnitPriceCents 0}}{{money .UnitPriceCents}} {{$.Lang.T "je Einheit"}}{{else}}{{$.Lang.T "Wert offen"}}{{end}}</dd>{{end}}
   </dl>
-  <p>Diese Verordnung wurde geschlossen. Sie kann nicht weiter bearbeitet oder für neue durchgeführte Termine verwendet werden.</p>
-  <a role="button" class="secondary outline" href="/patient/{{.P.ID}}#verordnungen">Zum Patienten</a>
+  <p>{{$.Lang.T "Diese Verordnung wurde geschlossen. Sie kann nicht weiter bearbeitet oder für neue durchgeführte Termine verwendet werden."}}</p>
+  <a role="button" class="secondary outline" href="/patient/{{.P.ID}}#verordnungen">{{$.Lang.T "Zum Patienten"}}</a>
 </article>
 {{end}}
 
 {{if not .New}}
 {{$b := .Billing}}
 <article id="abrechnung">
-  <h2>Abrechnung &amp; Rechnungen</h2>
+  <h2>{{$.Lang.T "Abrechnung & Rechnungen"}}</h2>
   <div class="grid">
-    <p><strong>Durchgeführte Termine:</strong> {{len $b.CompletedAppointments}}</p>
-    <p><strong>Erbrachte Leistungen (brutto):</strong> {{money $b.ActualGrossCents}}</p>
+    <p><strong>{{$.Lang.T "Durchgeführte Termine:"}}</strong> {{len $b.CompletedAppointments}}</p>
+    <p><strong>{{$.Lang.T "Erbrachte Leistungen (brutto):"}}</strong> {{money $b.ActualGrossCents}}</p>
     {{if eq .RX.Kind "gkv"}}
-      {{if .RX.CopayExempt}}<p><strong>Zuzahlung:</strong> befreit</p>
-      {{else}}<p><strong>Zuzahlung gesamt:</strong> {{money $b.TotalCopayCents}} <small class="muted">(inkl. {{money $b.FixedFeeCents}} Rezeptgebühr{{if $b.FirstTreatmentDate}} ab 1. Beh. {{de $b.FirstTreatmentDate}}{{end}})</small></p>{{end}}
+      {{if .RX.CopayExempt}}<p><strong>{{$.Lang.T "Zuzahlung:"}}</strong> {{$.Lang.T "befreit"}}</p>
+      {{else}}<p><strong>{{$.Lang.T "Zuzahlung gesamt:"}}</strong> {{money $b.TotalCopayCents}} <small class="muted">{{$.Lang.T "(inkl."}} {{money $b.FixedFeeCents}} {{$.Lang.T "Rezeptgebühr"}}{{if $b.FirstTreatmentDate}} {{$.Lang.T "ab 1. Beh."}} {{de $b.FirstTreatmentDate}}{{end}})</small></p>{{end}}
     {{end}}
-    <p><strong>Abrechnungsstatus:</strong> {{billingStatusLabel $b.BillingStatus}}</p>
+    <p><strong>{{$.Lang.T "Abrechnungsstatus:"}}</strong> {{billingStatusLabel $b.BillingStatus}}</p>
   </div>
   {{if $b.Invoices}}
   <div class="tablewrap">
   <table class="list">
-    <thead><tr><th>Rechnungsnr.</th><th>Datum</th><th>Kostenträger</th><th>Brutto</th><th>Zuzahlung</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>{{$.Lang.T "Rechnungsnr."}}</th><th>{{$.Lang.T "Datum"}}</th><th>{{$.Lang.T "Kostenträger"}}</th><th>{{$.Lang.T "Brutto"}}</th><th>{{$.Lang.T "Zuzahlung"}}</th><th>{{$.Lang.T "Status"}}</th><th></th></tr></thead>
     <tbody>
     {{range $b.Invoices}}
       <tr>
@@ -286,10 +286,10 @@
         <td>{{billingStatusLabel .Status}}{{with .PaidAt}} ({{de .}}){{end}}</td>
         <td class="nowrap">
           {{if eq .Status "billed"}}
-          <form method="post" action="/rechnung/{{.ID}}/bezahlt" class="inline"><button type="submit" class="link small-link">Als bezahlt</button></form>
+          <form method="post" action="/rechnung/{{.ID}}/bezahlt" class="inline"><button type="submit" class="link small-link">{{$.Lang.T "Als bezahlt"}}</button></form>
           {{end}}
           {{if ne .Status "cancelled"}}
-          <form method="post" action="/rechnung/{{.ID}}/storno" class="inline"><button type="submit" class="link small-link">Stornieren</button></form>
+          <form method="post" action="/rechnung/{{.ID}}/storno" class="inline"><button type="submit" class="link small-link">{{$.Lang.T "Stornieren"}}</button></form>
           {{end}}
         </td>
       </tr>
@@ -297,30 +297,30 @@
     </tbody>
   </table>
   </div>
-  {{else}}<p class="muted">Noch keine Rechnung für diese Verordnung erfasst.</p>{{end}}
+  {{else}}<p class="muted">{{$.Lang.T "Noch keine Rechnung für diese Verordnung erfasst."}}</p>{{end}}
   <details{{if not $b.Invoices}} open{{end}}>
-    <summary>+ Rechnung erfassen</summary>
+    <summary>{{$.Lang.T "+ Rechnung erfassen"}}</summary>
     <form method="post" action="/rezept/{{.RX.ID}}/rechnung">
       <div class="grid">
-        <label>Rechnungsnummer <input name="invoice_number" placeholder="z. B. RE-2026-001"></label>
-        <label>Rechnungsdatum <input type="date" name="invoice_date" value="{{.Today}}" required></label>
-        <label>Kostenträger <input name="payer" value="{{.DefaultPayer}}" placeholder="z. B. GKV / Privat"></label>
+        <label>{{$.Lang.T "Rechnungsnummer"}} <input name="invoice_number" placeholder="{{$.Lang.T "z. B. RE-2026-001"}}"></label>
+        <label>{{$.Lang.T "Rechnungsdatum"}} <input type="date" name="invoice_date" value="{{.Today}}" required></label>
+        <label>{{$.Lang.T "Kostenträger"}} <input name="payer" value="{{.DefaultPayer}}" placeholder="{{$.Lang.T "z. B. GKV / Privat"}}"></label>
       </div>
       <div class="grid">
-        <label>Bruttobetrag (EUR) <input name="gross" inputmode="decimal" value="{{moneyInput $b.ActualGrossCents}}" required></label>
-        <label>Zuzahlung (EUR) <input name="copay" inputmode="decimal" value="{{moneyInput $b.TotalCopayCents}}"></label>
-        <label>Status
+        <label>{{$.Lang.T "Bruttobetrag (EUR)"}} <input name="gross" inputmode="decimal" value="{{moneyInput $b.ActualGrossCents}}" required></label>
+        <label>{{$.Lang.T "Zuzahlung (EUR)"}} <input name="copay" inputmode="decimal" value="{{moneyInput $b.TotalCopayCents}}"></label>
+        <label>{{$.Lang.T "Status"}}
           <select name="status">
-            <option value="billed">abgerechnet (offen)</option>
-            <option value="paid">bezahlt</option>
-            <option value="open">Entwurf / offen</option>
+            <option value="billed">{{$.Lang.T "abgerechnet (offen)"}}</option>
+            <option value="paid">{{$.Lang.T "bezahlt"}}</option>
+            <option value="open">{{$.Lang.T "Entwurf / offen"}}</option>
           </select>
         </label>
       </div>
-      <label>Hinweis / externe Referenz (z. B. Firefly III, DTA-Batch) <input name="note" placeholder="optional"></label>
+      <label>{{$.Lang.T "Hinweis / externe Referenz (z. B. Firefly III, DTA-Batch)"}} <input name="note" placeholder="{{$.Lang.T "optional"}}"></label>
       <div class="actions">
-        <button type="submit">Rechnung speichern</button>
-        <a role="button" class="secondary outline" href="/rezept/{{.RX.ID}}/abrechnung/druck" target="_blank" rel="noopener">Abrechnungsübersicht drucken</a>
+        <button type="submit">{{$.Lang.T "Rechnung speichern"}}</button>
+        <a role="button" class="secondary outline" href="/rezept/{{.RX.ID}}/abrechnung/druck" target="_blank" rel="noopener">{{$.Lang.T "Abrechnungsübersicht drucken"}}</a>
       </div>
     </form>
   </details>
@@ -329,18 +329,18 @@
 
 {{if and (not .New) (eq .RX.Status "open")}}
 <article class="danger">
-  <h2>Verordnung abschließen</h2>
-  <p>Die Verordnung kann auch mit ungenutzten Einheiten abgeschlossen werden. Danach können keine weiteren Termine dafür als durchgeführt markiert werden.</p>
+  <h2>{{$.Lang.T "Verordnung abschließen"}}</h2>
+  <p>{{$.Lang.T "Die Verordnung kann auch mit ungenutzten Einheiten abgeschlossen werden. Danach können keine weiteren Termine dafür als durchgeführt markiert werden."}}</p>
   {{if gt .RX.RemainingUnits 0}}
   <form method="post" action="/rezept/{{.RX.ID}}/abschliessen">
-    <label>Abschlussgrund (bei ungenutzten Einheiten erforderlich) <input name="closure_reason" required placeholder="z. B. Behandlung beendet, Therapie gewechselt"></label>
-    {{if gt .RX.PlannedUnits 0}}<label class="checkline"><input type="checkbox" name="confirm_planned" value="1" required> Mir ist bewusst, dass {{.RX.PlannedUnits}} Einheiten in Terminen noch nicht als durchgeführt markiert sind und nach dem Abschluss nicht mehr über diese Verordnung laufen können.</label>{{end}}
-    <button type="submit" class="danger">Verordnung abschließen</button>
+    <label>{{$.Lang.T "Abschlussgrund (bei ungenutzten Einheiten erforderlich)"}} <input name="closure_reason" required placeholder="{{$.Lang.T "z. B. Behandlung beendet, Therapie gewechselt"}}"></label>
+    {{if gt .RX.PlannedUnits 0}}<label class="checkline"><input type="checkbox" name="confirm_planned" value="1" required> {{$.Lang.T "Mir ist bewusst, dass"}} {{.RX.PlannedUnits}} {{$.Lang.T "Einheiten in Terminen noch nicht als durchgeführt markiert sind und nach dem Abschluss nicht mehr über diese Verordnung laufen können."}}</label>{{end}}
+    <button type="submit" class="danger">{{$.Lang.T "Verordnung abschließen"}}</button>
   </form>
   {{else}}
   <form method="post" action="/rezept/{{.RX.ID}}/abschliessen">
-    {{if gt .RX.PlannedUnits 0}}<label class="checkline"><input type="checkbox" name="confirm_planned" value="1" required> Mir ist bewusst, dass {{.RX.PlannedUnits}} Einheiten in Terminen noch nicht als durchgeführt markiert sind und nach dem Abschluss nicht mehr über diese Verordnung laufen können.</label>{{end}}
-    <button type="submit" class="danger">Verordnung abschließen</button>
+    {{if gt .RX.PlannedUnits 0}}<label class="checkline"><input type="checkbox" name="confirm_planned" value="1" required> {{$.Lang.T "Mir ist bewusst, dass"}} {{.RX.PlannedUnits}} {{$.Lang.T "Einheiten in Terminen noch nicht als durchgeführt markiert sind und nach dem Abschluss nicht mehr über diese Verordnung laufen können."}}</label>{{end}}
+    <button type="submit" class="danger">{{$.Lang.T "Verordnung abschließen"}}</button>
   </form>
   {{end}}
 </article>

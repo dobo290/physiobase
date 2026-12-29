@@ -1,19 +1,19 @@
-{{define "title"}}Wissen{{end}}
+{{define "title"}}{{$.Lang.T "Wissen"}}{{end}}
 {{define "content"}}
 <form method="get" action="/wissen" role="search" class="search">
-  <input type="search" name="q" value="{{.Q}}" placeholder="Suchen: Knie, Sehne, Lachman …" aria-label="Suche" autofocus>
+  <input type="search" name="q" value="{{.Q}}" placeholder="{{$.Lang.T "Suchen: Knie, Sehne, Lachman …"}}" aria-label="{{$.Lang.T "Suche"}}" autofocus>
   {{if .Art}}<input type="hidden" name="art" value="{{.Art}}">{{end}}
   {{if .Region}}<input type="hidden" name="region" value="{{.Region}}">{{end}}
-  <button type="submit">Suchen</button>
+  <button type="submit">{{$.Lang.T "Suchen"}}</button>
 </form>
 
-<nav class="chips" aria-label="Art">
-  <a href="/wissen?q={{.Q}}&amp;region={{.Region}}" {{if not .Art}}aria-current="true"{{end}}>Alle <small>{{.Total}}</small></a>
+<nav class="chips" aria-label="{{$.Lang.T "Art"}}">
+  <a href="/wissen?q={{.Q}}&amp;region={{.Region}}" {{if not .Art}}aria-current="true"{{end}}>{{$.Lang.T "Alle"}} <small>{{.Total}}</small></a>
   {{range .Kinds}}<a href="/wissen?q={{$.Q}}&amp;art={{.Key}}&amp;region={{$.Region}}" {{if eq $.Art .Key}}aria-current="true"{{end}}>{{.Plural}} <small>{{index $.Counts .Key}}</small></a>{{end}}
 </nav>
 {{if .Regions}}
-<nav class="chips regions" aria-label="Körperregion">
-  <a href="/wissen?q={{.Q}}&amp;art={{.Art}}" {{if not .Region}}aria-current="true"{{end}}>Alle Regionen</a>
+<nav class="chips regions" aria-label="{{$.Lang.T "Körperregion"}}">
+  <a href="/wissen?q={{.Q}}&amp;art={{.Art}}" {{if not .Region}}aria-current="true"{{end}}>{{$.Lang.T "Alle Regionen"}}</a>
   {{range .Regions}}<a href="/wissen?q={{$.Q}}&amp;art={{$.Art}}&amp;region={{.}}" {{if eq $.Region .}}aria-current="true"{{end}}>{{.}}</a>{{end}}
 </nav>
 {{end}}
@@ -29,6 +29,6 @@
 {{end}}
 </div>
 {{else}}
-<p class="muted">Keine Einträge gefunden.{{if .Q}} <a href="/eintrag/neu?art={{if .Art}}{{.Art}}{{else}}krankheitsbild{{end}}">Neuen Eintrag anlegen?</a>{{end}}</p>
+<p class="muted">{{$.Lang.T "Keine Einträge gefunden."}}{{if .Q}} <a href="/eintrag/neu?art={{if .Art}}{{.Art}}{{else}}krankheitsbild{{end}}">{{$.Lang.T "Neuen Eintrag anlegen?"}}</a>{{end}}</p>
 {{end}}
 {{end}}

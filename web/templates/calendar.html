@@ -1,13 +1,13 @@
-{{define "title"}}Termine{{end}}
+{{define "title"}}{{$.Lang.T "Termine"}}{{end}}
 {{define "content"}}
 {{$c := .Cal}}
 {{$p := $c.Filter}}
 <header class="cal-toolbar">
   <div class="cal-toolbar-left">
-    <h1>Termine</h1>
-    <nav class="cal-nav" aria-label="Zeitraum">
+    <h1>{{$.Lang.T "Termine"}}</h1>
+    <nav class="cal-nav" aria-label="{{$.Lang.T "Zeitraum"}}">
       <a class="icon-btn cal-arrow" href="/kalender?tag={{$c.PrevDay}}&amp;ansicht={{$p.View}}{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}" aria-label="{{if eq $p.View "woche"}}Vorige Woche{{else}}Vortag{{end}}" title="{{if eq $p.View "woche"}}Vorige Woche{{else}}Vortag{{end}}">‹</a>
-      <a class="cal-today" href="/kalender?ansicht={{$p.View}}{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}">Heute</a>
+      <a class="cal-today" href="/kalender?ansicht={{$p.View}}{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}">{{$.Lang.T "Heute"}}</a>
       <a class="icon-btn cal-arrow" href="/kalender?tag={{$c.NextDay}}&amp;ansicht={{$p.View}}{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}" aria-label="{{if eq $p.View "woche"}}Nächste Woche{{else}}Folgetag{{end}}" title="{{if eq $p.View "woche"}}Nächste Woche{{else}}Folgetag{{end}}">›</a>
       <form method="get" action="/kalender" class="cal-jump">
         <input type="hidden" name="ansicht" value="{{$p.View}}">
@@ -15,26 +15,26 @@
         {{if $p.Therapist}}<input type="hidden" name="behandler" value="{{$p.Therapist}}">{{end}}
         {{if $p.Location}}<input type="hidden" name="ort" value="{{$p.Location}}">{{end}}
         {{if $p.Mine}}<input type="hidden" name="meine" value="1">{{end}}
-        <input type="date" name="tag" value="{{$p.Day.Format "2006-01-02"}}" aria-label="Datum wählen" class="cal-date" data-cal-autosubmit>
+        <input type="date" name="tag" value="{{$p.Day.Format "2006-01-02"}}" aria-label="{{$.Lang.T "Datum wählen"}}" class="cal-date" data-cal-autosubmit>
         {{if eq $p.View "woche"}}<span class="cal-week-range">{{$c.WeekLabel}}</span>{{end}}
       </form>
     </nav>
   </div>
   <div class="cal-tools">
-    <div class="seg" role="group" aria-label="Ansicht">
-      <a href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=tag{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}"{{if eq $p.View "tag"}} aria-current="page"{{end}}>Tag</a>
-      <a href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=woche{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}"{{if eq $p.View "woche"}} aria-current="page"{{end}}>Woche</a>
+    <div class="seg" role="group" aria-label="{{$.Lang.T "Ansicht"}}">
+      <a href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=tag{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}"{{if eq $p.View "tag"}} aria-current="page"{{end}}>{{$.Lang.T "Tag"}}</a>
+      <a href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=woche{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}"{{if eq $p.View "woche"}} aria-current="page"{{end}}>{{$.Lang.T "Woche"}}</a>
     </div>
     {{if eq $p.View "woche"}}
     <a class="cal-we-toggle{{if $c.ShowWeekend}} active{{end}}" href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=woche{{if not $c.ShowWeekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}" aria-pressed="{{if $c.ShowWeekend}}true{{else}}false{{end}}" title="Samstag und Sonntag ein-/ausblenden">Sa/So</a>
     {{end}}
-    <a role="button" class="secondary outline small" href="/kalender/druck?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=tag{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}" target="_blank" rel="noopener">Drucken</a>
-    <a role="button" class="small" href="/kalender#neu" data-quick="termin" data-quick-date="{{$c.QuickDay.Format "2006-01-02"}}"{{if $p.Therapist}} data-quick-therapist="{{$p.Therapist}}"{{end}}>+ Termin</a>
+    <a role="button" class="secondary outline small" href="/kalender/druck?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=tag{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}" target="_blank" rel="noopener">{{$.Lang.T "Drucken"}}</a>
+    <a role="button" class="small" href="/kalender#neu" data-quick="termin" data-quick-date="{{$c.QuickDay.Format "2006-01-02"}}"{{if $p.Therapist}} data-quick-therapist="{{$p.Therapist}}"{{end}}>{{$.Lang.T "+ Termin"}}</a>
   </div>
 </header>
 
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
-{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">{{$.Lang.T "Gespeichert."}}</p>{{end}}
 {{if $c.AbsentReminders}}
 <aside class="cal-absent-banner" role="alert">
   <strong>Erinnerung: {{len $c.AbsentReminders}} {{if eq (len $c.AbsentReminders) 1}}Termin liegt{{else}}Termine liegen{{end}} in einer Abwesenheit / Sperrzeit</strong>
@@ -49,23 +49,23 @@
     <input type="hidden" name="tag" value="{{$p.Day.Format "2006-01-02"}}">
     <input type="hidden" name="ansicht" value="{{$p.View}}">
     {{if $p.Weekend}}<input type="hidden" name="we" value="1">{{end}}
-    <select name="behandler" aria-label="Behandler" data-cal-autosubmit>
-      <option value="0">Alle Behandler</option>
-      {{range $c.Therapists}}<option value="{{.ID}}"{{if eq .ID $p.Therapist}} selected{{end}}>{{.Name}}{{if not .Active}} (inaktiv){{end}}</option>{{end}}
+    <select name="behandler" aria-label="{{$.Lang.T "Behandler"}}" data-cal-autosubmit>
+      <option value="0">{{$.Lang.T "Alle Behandler"}}</option>
+      {{range $c.Therapists}}<option value="{{.ID}}"{{if eq .ID $p.Therapist}} selected{{end}}>{{.Name}}{{if not .Active}} {{$.Lang.T "(inaktiv)"}}{{end}}</option>{{end}}
     </select>
     {{if $c.Locations}}
-    <select name="ort" aria-label="Ort" data-cal-autosubmit>
-      <option value="">Alle Orte</option>
+    <select name="ort" aria-label="{{$.Lang.T "Ort"}}" data-cal-autosubmit>
+      <option value="">{{$.Lang.T "Alle Orte"}}</option>
       {{range $c.Locations}}<option value="{{.}}"{{if eq . $p.Location}} selected{{end}}>{{.}}</option>{{end}}
     </select>
     {{end}}
-    {{if $c.MineOK}}<label class="consent"><input type="checkbox" name="meine" value="1"{{if $p.Mine}} checked{{end}} data-cal-autosubmit> nur meine Spalte</label>{{end}}
-    <button type="submit" class="secondary small cal-filter-submit">Anzeigen</button>
+    {{if $c.MineOK}}<label class="consent"><input type="checkbox" name="meine" value="1"{{if $p.Mine}} checked{{end}} data-cal-autosubmit> {{$.Lang.T "nur meine Spalte"}}</label>{{end}}
+    <button type="submit" class="secondary small cal-filter-submit">{{$.Lang.T "Anzeigen"}}</button>
   </form>
   {{if eq $p.View "tag"}}
   <p class="cal-legend-inline muted">
-    <span class="cal-dot cancelled"></span> abgesagt
-    <span class="cal-dot conflict"></span> Überschneidung
+    <span class="cal-dot cancelled"></span> {{$.Lang.T "abgesagt"}}
+    <span class="cal-dot conflict"></span> {{$.Lang.T "Überschneidung"}}
   </p>
   {{end}}
 </div>
@@ -78,19 +78,19 @@
   Klick öffnet den Termin, Ziehen verschiebt ihn, Ziehen an der Unterkante ändert die Dauer.
   Ohne JavaScript: Termin anklicken und im Formular ändern.
 </p>
-{{if not $c.Appts}}<p class="muted cal-empty-day">Keine Termine an diesem Tag. <a href="#neu" data-quick="termin" data-quick-date="{{$c.QuickDay.Format "2006-01-02"}}">Termin anlegen</a></p>{{end}}
+{{if not $c.Appts}}<p class="muted cal-empty-day">{{$.Lang.T "Keine Termine an diesem Tag."}} <a href="#neu" data-quick="termin" data-quick-date="{{$c.QuickDay.Format "2006-01-02"}}">{{$.Lang.T "Termin anlegen"}}</a></p>{{end}}
 
 {{with $c.Selected}}
 <aside class="cal-editor" id="editor">
-  <h2>Termin bearbeiten</h2>
+  <h2>{{$.Lang.T "Termin bearbeiten"}}</h2>
   {{$a := .}}
   <p class="muted">{{$a.PatientName}} · {{day $a.Start}}{{with $a.Payer}} · {{.}}{{end}}</p>
   <p class="cal-editor-links">
-    <a href="/patient/{{$a.PatientID}}">Patientenakte</a>
+    <a href="/patient/{{$a.PatientID}}">{{$.Lang.T "Patientenakte"}}</a>
     {{if not $c.IsReception}}
       {{$lb := index $c.LatestBefund $a.PatientID}}
-      {{if $lb.ID}} · <a href="/befund/{{$lb.ID}}">Aktueller Befund ({{de $lb.Date}})</a>{{else}} · <a href="/patient/{{$a.PatientID}}#befunde">Befunde</a>{{end}}
-      {{if gt $a.PrescriptionID 0}} · <a href="/rezept/{{$a.PrescriptionID}}">Verordnung #{{$a.PrescriptionID}}</a>{{end}}
+      {{if $lb.ID}} · <a href="/befund/{{$lb.ID}}">{{$.Lang.T "Aktueller Befund ("}}{{de $lb.Date}})</a>{{else}} · <a href="/patient/{{$a.PatientID}}#befunde">{{$.Lang.T "Befunde"}}</a>{{end}}
+      {{if gt $a.PrescriptionID 0}} · <a href="/rezept/{{$a.PrescriptionID}}">{{$.Lang.T "Verordnung #"}}{{$a.PrescriptionID}}</a>{{end}}
     {{end}}
   </p>
   <form method="post" action="/termin/{{.ID}}">
@@ -102,64 +102,64 @@
     <input type="hidden" name="behandler" value="{{$c.Filter.Therapist}}">
     <input type="hidden" name="ort" value="{{$c.Filter.Location}}">
     <div class="appt-fields">
-      <label>Datum <input type="date" name="date" value="{{ymd .Start}}" required></label>
-      <label>Uhrzeit <input type="time" name="time" value="{{hm .Start}}" step="300" required></label>
-      <label>Dauer (Min.) <input type="number" name="duration" value="{{.Duration}}" min="5" max="480" step="5"></label>
-      <label>Behandler
+      <label>{{$.Lang.T "Datum"}} <input type="date" name="date" value="{{ymd .Start}}" required></label>
+      <label>{{$.Lang.T "Uhrzeit"}} <input type="time" name="time" value="{{hm .Start}}" step="300" required></label>
+      <label>{{$.Lang.T "Dauer (Min.)"}} <input type="number" name="duration" value="{{.Duration}}" min="5" max="480" step="5"></label>
+      <label>{{$.Lang.T "Behandler"}}
         <select name="therapist"><option value="0">—</option>
           {{range $c.Therapists}}{{if or .Active (eq .ID $a.TherapistID)}}<option value="{{.ID}}"{{if eq .ID $a.TherapistID}} selected{{end}}>{{.Name}}</option>{{end}}{{end}}
         </select>
       </label>
-      <label>Art <input name="title" value="{{.Title}}"></label>
-      <label>Ort <input name="location" value="{{.Location}}"></label>
-      <label>Kostenträger <input name="payer" value="{{.Payer}}" placeholder="z. B. GKV, Privat, Selbstzahler"></label>
-      <label class="wide">Hinweis für den Patienten <input name="note" value="{{.Note}}"></label>
-      <label>Verordnung
-        <select name="prescription" data-rx-select><option value="0">Keine Verordnung</option>
-          {{range $c.SelectedPrescriptions}}<option value="{{.ID}}"{{if eq .ID $a.PrescriptionID}} selected{{end}}>{{profLabel .Profession}} · {{if eq .Kind "gkv"}}GKV{{else if eq .Kind "private"}}Privat{{else}}frei{{end}} #{{.ID}} · {{de .Date}} · {{if eq .Status "open"}}offen{{else}}abgeschlossen{{end}}</option>{{end}}
+      <label>{{$.Lang.T "Art"}} <input name="title" value="{{.Title}}"></label>
+      <label>{{$.Lang.T "Ort"}} <input name="location" value="{{.Location}}"></label>
+      <label>{{$.Lang.T "Kostenträger"}} <input name="payer" value="{{.Payer}}" placeholder="{{$.Lang.T "z. B. GKV, Privat, Selbstzahler"}}"></label>
+      <label class="wide">{{$.Lang.T "Hinweis für den Patienten"}} <input name="note" value="{{.Note}}"></label>
+      <label>{{$.Lang.T "Verordnung"}}
+        <select name="prescription" data-rx-select><option value="0">{{$.Lang.T "Keine Verordnung"}}</option>
+          {{range $c.SelectedPrescriptions}}<option value="{{.ID}}"{{if eq .ID $a.PrescriptionID}} selected{{end}}>{{profLabel .Profession}} · {{if eq .Kind "gkv"}}GKV{{else if eq .Kind "private"}}{{$.Lang.T "Privat"}}{{else}}{{$.Lang.T "frei"}}{{end}} #{{.ID}} · {{de .Date}} · {{if eq .Status "open"}}{{$.Lang.T "offen"}}{{else}}{{$.Lang.T "abgeschlossen"}}{{end}}</option>{{end}}
         </select>
       </label>
-      <div class="wide measure-picker" data-measure-picker><strong>Abrechenbare Maßnahmen</strong>
-        {{range $c.SelectedPrescriptions}}{{range .Measures}}<div class="measure-choice" data-prescription="{{.PrescriptionID}}"><label class="measure-choice-main"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $a.HasMeasure .ID}} checked{{end}}> <span>{{.Name}}{{if .Code}} · {{.Code}}{{end}} · Rezept #{{.PrescriptionID}}{{if .UnitPriceCents}} · {{money .UnitPriceCents}} je Einheit{{end}}</span></label><label class="measure-units-wrap"><span>Einh.</span><input type="number" name="measure_units_{{.ID}}" value="{{$a.MeasureUnits .ID}}" min="1" max="20" class="measure-units" data-measure-units aria-label="Einheiten für {{.Name}}"></label></div>{{end}}{{end}}
-        <small class="muted">Pro Maßnahme kann eine eigene Einheitenzahl angegeben werden (z. B. 2× KG + 1× Wärme). Die Verordnungs-Einheiten zählen das Kontingent der Verordnung.</small>
+      <div class="wide measure-picker" data-measure-picker><strong>{{$.Lang.T "Abrechenbare Maßnahmen"}}</strong>
+        {{range $c.SelectedPrescriptions}}{{range .Measures}}<div class="measure-choice" data-prescription="{{.PrescriptionID}}"><label class="measure-choice-main"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $a.HasMeasure .ID}} checked{{end}}> <span>{{.Name}}{{if .Code}} · {{.Code}}{{end}} {{$.Lang.T "· Rezept #"}}{{.PrescriptionID}}{{if .UnitPriceCents}} · {{money .UnitPriceCents}} {{$.Lang.T "je Einheit"}}{{end}}</span></label><label class="measure-units-wrap"><span>{{$.Lang.T "Einh."}}</span><input type="number" name="measure_units_{{.ID}}" value="{{$a.MeasureUnits .ID}}" min="1" max="20" class="measure-units" data-measure-units aria-label="Einheiten für {{.Name}}"></label></div>{{end}}{{end}}
+        <small class="muted">{{$.Lang.T "Pro Maßnahme kann eine eigene Einheitenzahl angegeben werden (z. B. 2× KG + 1× Wärme). Die Verordnungs-Einheiten zählen das Kontingent der Verordnung."}}</small>
       </div>
-      <label>Verordnungs-Einheiten <input type="number" name="treatment_units" value="{{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}}" min="1" max="20"></label>
+      <label>{{$.Lang.T "Verordnungs-Einheiten"}} <input type="number" name="treatment_units" value="{{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}}" min="1" max="20"></label>
     </div>
-    {{if not .CompletedAt.IsZero}}<p class="ok">Durchgeführt · brutto {{money .ChargeCents}}{{if gt .CopayChargeCents 0}} · Zuzahlung {{money .CopayChargeCents}}{{end}}</p>{{end}}
-    <label class="consent"><input type="checkbox" name="cancelled" value="1"{{if .Cancelled}} checked{{end}}{{if not .CompletedAt.IsZero}} disabled{{end}}> Abgesagt</label>
+    {{if not .CompletedAt.IsZero}}<p class="ok">{{$.Lang.T "Durchgeführt · brutto"}} {{money .ChargeCents}}{{if gt .CopayChargeCents 0}} {{$.Lang.T "· Zuzahlung"}} {{money .CopayChargeCents}}{{end}}</p>{{end}}
+    <label class="consent"><input type="checkbox" name="cancelled" value="1"{{if .Cancelled}} checked{{end}}{{if not .CompletedAt.IsZero}} disabled{{end}}> {{$.Lang.T "Abgesagt"}}</label>
     {{if $c.Conflicts}}
     <div class="confirm-box">
-      <strong>Überschneidung:</strong>
+      <strong>{{$.Lang.T "Überschneidung:"}}</strong>
       <ul>{{range $c.Conflicts}}<li>{{.}}</li>{{end}}</ul>
-      <label class="consent"><input type="checkbox" name="bestaetigen" value="1" required> Trotzdem speichern (bewusste Ausnahme)</label>
+      <label class="consent"><input type="checkbox" name="bestaetigen" value="1" required> {{$.Lang.T "Trotzdem speichern (bewusste Ausnahme)"}}</label>
     </div>
     {{end}}
     <div class="actions">
-      <button type="submit">Speichern</button>
-      <a href="/patient/{{.PatientID}}#termine" class="secondary">Patientenakte</a>
-      <a href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}&amp;ansicht={{$c.Filter.View}}" class="secondary outline">Schließen</a>
+      <button type="submit">{{$.Lang.T "Speichern"}}</button>
+      <a href="/patient/{{.PatientID}}#termine" class="secondary">{{$.Lang.T "Patientenakte"}}</a>
+      <a href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}&amp;ansicht={{$c.Filter.View}}" class="secondary outline">{{$.Lang.T "Schließen"}}</a>
     </div>
   </form>
   {{if and (not $a.Cancelled) ($a.CompletedAt.IsZero) (isPast $a.End)}}
   <form method="post" action="/termin/{{$a.ID}}/durchgefuehrt" class="cal-complete-form">
     <input type="hidden" name="complete" value="1">
     <input type="hidden" name="back" value="kalender">
-    <button type="submit" class="secondary small">Als durchgeführt markieren</button>
+    <button type="submit" class="secondary small">{{$.Lang.T "Als durchgeführt markieren"}}</button>
   </form>
   {{end}}
   <div class="cal-quick">
-    <form method="post" action="/termin/{{.ID}}/verschieben" class="inline"><input type="hidden" name="delta_min" value="-15"><button type="submit" class="secondary outline small">−15 Min</button></form>
-    <form method="post" action="/termin/{{.ID}}/verschieben" class="inline"><input type="hidden" name="delta_min" value="15"><button type="submit" class="secondary outline small">+15 Min</button></form>
-    <form method="post" action="/termin/{{.ID}}/verschieben" class="inline"><input type="hidden" name="delta_dur" value="-15"><button type="submit" class="secondary outline small">Dauer −15</button></form>
-    <form method="post" action="/termin/{{.ID}}/verschieben" class="inline"><input type="hidden" name="delta_dur" value="15"><button type="submit" class="secondary outline small">Dauer +15</button></form>
+    <form method="post" action="/termin/{{.ID}}/verschieben" class="inline"><input type="hidden" name="delta_min" value="-15"><button type="submit" class="secondary outline small">{{$.Lang.T "−15 Min"}}</button></form>
+    <form method="post" action="/termin/{{.ID}}/verschieben" class="inline"><input type="hidden" name="delta_min" value="15"><button type="submit" class="secondary outline small">{{$.Lang.T "+15 Min"}}</button></form>
+    <form method="post" action="/termin/{{.ID}}/verschieben" class="inline"><input type="hidden" name="delta_dur" value="-15"><button type="submit" class="secondary outline small">{{$.Lang.T "Dauer −15"}}</button></form>
+    <form method="post" action="/termin/{{.ID}}/verschieben" class="inline"><input type="hidden" name="delta_dur" value="15"><button type="submit" class="secondary outline small">{{$.Lang.T "Dauer +15"}}</button></form>
   </div>
   {{if $a.CompletedAt.IsZero}}
   <details class="danger">
-    <summary>Termin löschen …</summary>
+    <summary>{{$.Lang.T "Termin löschen …"}}</summary>
     <form method="post" action="/termin/{{.ID}}/loeschen">
       <input type="hidden" name="back" value="kalender">
       <input type="hidden" name="tag" value="{{$c.Filter.Day.Format "2006-01-02"}}">
-      <button type="submit" class="danger">Endgültig löschen</button>
+      <button type="submit" class="danger">{{$.Lang.T "Endgültig löschen"}}</button>
     </form>
   </details>
   {{end}}
@@ -173,14 +173,14 @@
     {{range .AllDay}}
     <div class="cal-card allday{{if eq .Kind "block"}} blocked{{end}}{{if eq .Kind "notiz"}} note{{end}}{{if .Cancelled}} cancelled{{end}}{{if index $c.AbsentApptIDs .ID}} absent-appt{{end}}">
       {{if eq .Kind "block"}}<a class="cal-card-body" href="/block/{{.ID}}">
-        <span class="cal-card-time">ganztägig</span><strong>{{.Title}}</strong>
-        <span class="muted">Sperrzeit{{with .TherapistName}} · {{.}}{{end}}{{with allDayspan .}} · {{.}}{{end}}</span>
+        <span class="cal-card-time">{{$.Lang.T "ganztägig"}}</span><strong>{{.Title}}</strong>
+        <span class="muted">{{$.Lang.T "Sperrzeit"}}{{with .TherapistName}} · {{.}}{{end}}{{with allDayspan .}} · {{.}}{{end}}</span>
       </a>{{else if eq .Kind "notiz"}}<a class="cal-card-body" href="/notiz/{{.ID}}">
-        <span class="cal-card-time">ganztägig</span><strong>{{.Title}}</strong>
-        <span class="muted">Notiz{{with .TherapistName}} · {{.}}{{end}}{{with allDayspan .}} · {{.}}{{end}}</span>
-        <span class="cal-card-edit">✎ Bearbeiten</span>
+        <span class="cal-card-time">{{$.Lang.T "ganztägig"}}</span><strong>{{.Title}}</strong>
+        <span class="muted">{{$.Lang.T "Notiz"}}{{with .TherapistName}} · {{.}}{{end}}{{with allDayspan .}} · {{.}}{{end}}</span>
+        <span class="cal-card-edit">{{$.Lang.T "✎ Bearbeiten"}}</span>
       </a>{{else}}<a class="cal-card-body" href="/kalender?tag={{ymd .Start}}&amp;ansicht=tag&amp;termin={{.ID}}">
-        <span class="cal-card-time">ganztägig</span><strong>{{.PatientName}}</strong>
+        <span class="cal-card-time">{{$.Lang.T "ganztägig"}}</span><strong>{{.PatientName}}</strong>
         <span class="muted">{{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{with allDayspan .}} · {{.}}{{end}}</span>
       </a>{{end}}
     </div>
@@ -191,14 +191,14 @@
       <a class="cal-card-body" href="/block/{{.ID}}">
         <span class="cal-card-time">{{hm .Start}}–{{hm .End}}</span>
         <strong>{{.Title}}</strong>
-        <span class="muted">Sperrzeit{{with .TherapistName}} · {{.}}{{end}}</span>
+        <span class="muted">{{$.Lang.T "Sperrzeit"}}{{with .TherapistName}} · {{.}}{{end}}</span>
       </a>
       {{else if eq .Kind "notiz"}}
       <a class="cal-card-body" href="/notiz/{{.ID}}">
         <span class="cal-card-time">{{hm .Start}}–{{hm .End}}</span>
         <strong>{{.Title}}</strong>
-        <span class="muted">Notiz{{with .TherapistName}} · {{.}}{{end}}</span>
-        <span class="cal-card-edit">✎ Bearbeiten</span>
+        <span class="muted">{{$.Lang.T "Notiz"}}{{with .TherapistName}} · {{.}}{{end}}</span>
+        <span class="cal-card-edit">{{$.Lang.T "✎ Bearbeiten"}}</span>
       </a>
       {{else}}
       <a class="cal-card-body" href="/kalender?tag={{ymd .Start}}&amp;ansicht=tag&amp;termin={{.ID}}">
@@ -227,17 +227,17 @@
     <input type="hidden" name="tag" value="{{$c.Filter.Day.Format "2006-01-02"}}">
     <div class="patient-picker" data-patient-picker>
       <div class="patient-picker-bar">
-        <input type="search" data-patient-search placeholder="Patient suchen (Name oder Geburtsdatum) …" aria-label="Patient suchen" autocomplete="off">
+        <input type="search" data-patient-search placeholder="Patient suchen (Name oder Geburtsdatum) …" aria-label="{{$.Lang.T "Patient suchen"}}" autocomplete="off">
         <span class="patient-picker-count muted" data-patient-count></span>
       </div>
-      <select name="patient" required aria-label="Patient"><option value="">Patient wählen …</option>
+      <select name="patient" required aria-label="{{$.Lang.T "Patient"}}"><option value="">{{$.Lang.T "Patient wählen …"}}</option>
         {{range $c.Patients}}<option value="{{.ID}}">{{.Name}}{{with dobLabel .}} ({{.}}){{end}}</option>{{end}}
       </select>
     </div>
     {{template "apptrows" $c}}
-    <button type="submit">Termine speichern</button>
+    <button type="submit">{{$.Lang.T "Termine speichern"}}</button>
   </form>
-  {{else}}<p class="muted">Zuerst einen <a href="/patienten">Patienten anlegen</a>.</p>{{end}}
+  {{else}}<p class="muted">{{$.Lang.T "Zuerst einen"}} <a href="/patienten">{{$.Lang.T "Patienten anlegen"}}</a>.</p>{{end}}
   </div>
 </details>
 
@@ -249,26 +249,26 @@
   {{if .Therapists}}
   <form method="post" action="/kalender/block">
     <div class="block-fields">
-      <label>Titel <input name="title" value="{{.Title}}" required></label>
-      <label>Von <input type="date" name="date" value="{{.Today}}" required></label>
-      <span data-when="allday" class="when-row"><label>Bis <input type="date" name="date_to" value="{{.DateTo}}"></label></span>
-      <label class="consent wide"><input type="checkbox" name="allday" value="1" data-allday-toggle> ganztägig (Urlaub, Fortbildung …) – „Bis“ ist einschließlich</label>
+      <label>{{$.Lang.T "Titel"}} <input name="title" value="{{.Title}}" required></label>
+      <label>{{$.Lang.T "Von"}} <input type="date" name="date" value="{{.Today}}" required></label>
+      <span data-when="allday" class="when-row"><label>{{$.Lang.T "Bis"}} <input type="date" name="date_to" value="{{.DateTo}}"></label></span>
+      <label class="consent wide"><input type="checkbox" name="allday" value="1" data-allday-toggle> {{$.Lang.T "ganztägig (Urlaub, Fortbildung …) – „Bis“ ist einschließlich"}}</label>
       <span data-when="timed" class="wide when-row">
-        <label>Uhrzeit <input type="time" name="time" value="{{.Time}}" step="300"></label>
-        <label>Dauer (Min.) <input type="number" name="duration" value="{{.Duration}}" min="5" max="480" step="5"></label>
+        <label>{{$.Lang.T "Uhrzeit"}} <input type="time" name="time" value="{{.Time}}" step="300"></label>
+        <label>{{$.Lang.T "Dauer (Min.)"}} <input type="number" name="duration" value="{{.Duration}}" min="5" max="480" step="5"></label>
       </span>
       <fieldset class="wide therapist-checklist">
-        <legend>Behandler</legend>
+        <legend>{{$.Lang.T "Behandler"}}</legend>
         <div class="therapist-options" data-shift-checklist>
           {{range .Therapists}}<label><input type="checkbox" name="therapists" value="{{.ID}}" checked> {{.Name}}</label>{{end}}
         </div>
       </fieldset>
-      <label class="wide">Hinweis <input name="note" placeholder="optional"></label>
+      <label class="wide">{{$.Lang.T "Hinweis"}} <input name="note" placeholder="{{$.Lang.T "optional"}}"></label>
     </div>
-    <p class="muted small">Per Häkchen auswählen; Umschalt-Klick markiert einen Bereich. Vorausgewählt sind alle aktiven Behandler.</p>
-    <button type="submit">Sperrzeit speichern</button>
+    <p class="muted small">{{$.Lang.T "Per Häkchen auswählen; Umschalt-Klick markiert einen Bereich. Vorausgewählt sind alle aktiven Behandler."}}</p>
+    <button type="submit">{{$.Lang.T "Sperrzeit speichern"}}</button>
   </form>
-  {{else}}<p class="muted">Zuerst einen <a href="/termine#behandler">Behandler anlegen</a>.</p>{{end}}
+  {{else}}<p class="muted">{{$.Lang.T "Zuerst einen"}} <a href="/termine#behandler">{{$.Lang.T "Behandler anlegen"}}</a>.</p>{{end}}
   {{end}}
   </div>
 </details>
@@ -279,21 +279,21 @@
   <p class="muted">Freier Merker („Rezept bestellen“, „Herr X anrufen“) – kein Patient, keine Sperre.</p>
   <form method="post" action="/kalender/notiz">
     <div class="block-fields">
-      <label class="wide">Notiz <input name="note" placeholder="Was ist zu tun?" required></label>
-      <label>Von <input type="date" name="date" value="{{with .NoteForm}}{{.Today}}{{end}}" required></label>
-      <span data-when="allday" class="when-row"><label>Bis <input type="date" name="date_to" value="{{with .NoteForm}}{{.DateTo}}{{end}}"></label></span>
-      <label class="consent wide"><input type="checkbox" name="allday" value="1" data-allday-toggle> ganztägig</label>
+      <label class="wide">{{$.Lang.T "Notiz"}} <input name="note" placeholder="{{$.Lang.T "Was ist zu tun?"}}" required></label>
+      <label>{{$.Lang.T "Von"}} <input type="date" name="date" value="{{with .NoteForm}}{{.Today}}{{end}}" required></label>
+      <span data-when="allday" class="when-row"><label>{{$.Lang.T "Bis"}} <input type="date" name="date_to" value="{{with .NoteForm}}{{.DateTo}}{{end}}"></label></span>
+      <label class="consent wide"><input type="checkbox" name="allday" value="1" data-allday-toggle> {{$.Lang.T "ganztägig"}}</label>
       <span data-when="timed" class="wide when-row">
-        <label>Uhrzeit <input type="time" name="time" value="{{with .NoteForm}}{{.Time}}{{end}}" step="300"></label>
-        <label>Dauer (Min.) <input type="number" name="duration" value="30" min="5" max="480" step="5"></label>
+        <label>{{$.Lang.T "Uhrzeit"}} <input type="time" name="time" value="{{with .NoteForm}}{{.Time}}{{end}}" step="300"></label>
+        <label>{{$.Lang.T "Dauer (Min.)"}} <input type="number" name="duration" value="30" min="5" max="480" step="5"></label>
       </span>
-      <label class="wide">Behandler (optional)
-        <select name="therapist"><option value="0">— alle</option>
+      <label class="wide">{{$.Lang.T "Behandler (optional)"}}
+        <select name="therapist"><option value="0">{{$.Lang.T "— alle"}}</option>
           {{range .NoteForm.Therapists}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
         </select>
       </label>
     </div>
-    <button type="submit">Notiz speichern</button>
+    <button type="submit">{{$.Lang.T "Notiz speichern"}}</button>
   </form>
   </div>
 </details>

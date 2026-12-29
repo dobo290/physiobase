@@ -1,42 +1,42 @@
-{{define "title"}}Verwaltung{{end}}
+{{define "title"}}{{$.Lang.T "Verwaltung"}}{{end}}
 {{define "content"}}
-<h2>Verwaltung</h2>
+<h2>{{$.Lang.T "Verwaltung"}}</h2>
 {{if .Me.IsAdmin}}
-<p class="muted">Nur für Admins. Wenn die starke Admin-Authentifizierung aktiviert ist, braucht es einen Passkey oder Zwei-Faktor-Code.</p>
+<p class="muted">{{$.Lang.T "Nur für Admins. Wenn die starke Admin-Authentifizierung aktiviert ist, braucht es einen Passkey oder Zwei-Faktor-Code."}}</p>
 <div class="cards">
-  <a class="card" href="/admin/patienten"><strong>Alle Patienten</strong>
-    <span class="summary">Vollständiges Patientenverzeichnis einschließlich Archiv</span></a>
-  <a class="card" href="/admin/protokoll"><strong>Protokoll</strong>
-    <span class="summary">Unveränderliches Protokoll der Änderungen und Löschungen</span></a>
-  <a class="card" href="/admin/benutzer"><strong>Benutzer &amp; Passkeys</strong>
-    <span class="summary">{{len .Users}} Benutzer · anlegen, Rollen, Passwörter, Einrichtungs-Links, Passkeys</span></a>
-  <a class="card" href="/admin/team"><strong>Team &amp; Qualifikationen</strong>
-    <span class="summary">Behandelnde, Stammdaten, Urlaubstage, Behandlungsarten &amp; Zertifikate</span></a>
-  <a class="card" href="/admin/einstellungen"><strong>Einstellungen</strong>
-    <span class="summary">Praxisname, Logo, alle Texte auf Ausdrucken und in E-Mails, Termin-Vorgaben</span></a>
-  <a class="card" href="/admin/website"><strong>Praxiswebsite</strong>
-    <span class="summary">Seiten, Praxisbilder, Design, Kontaktformular und Statistik</span></a>
-  <a class="card" href="/admin/website/aktuelles"><strong>Website-Schnellmeldungen</strong>
-    <span class="summary">Betriebsurlaub, geänderte Öffnungszeiten und Hinweise live schalten</span></a>
-  <a class="card" href="/admin/hinweise"><strong>Hinweise</strong>
-    <span class="summary">Meldungen der Praxis, Glocke für alle Benutzer und RSS-Quellen</span></a>
-  <a class="card" href="/admin/formulare"><strong>Befundbögen</strong>
-    <span class="summary">{{len .Forms}} installiert · Standardbogen, weitere Bögen installieren, entfernen</span></a>
-  <a class="card" href="/admin/tarife"><strong>Tarife &amp; Preise</strong>
-    <span class="summary">GKV-Tarifupdates, Zusatzpositionen, Privatpreislisten und Zuzahlungsregeln pflegen</span></a>
-  <a class="card" href="/admin/backup"><strong>Datensicherung</strong>
-    <span class="summary">SQLite-Snapshots prüfen, sofort sichern und herunterladen</span></a>
-  <a class="card" href="/admin/symbole"><strong>Symbole</strong>
-    <span class="summary">Mitgelieferte Symbole anpassen und eigene Stempel-Symbole verwalten</span></a>
+  <a class="card" href="/admin/patienten"><strong>{{$.Lang.T "Alle Patienten"}}</strong>
+    <span class="summary">{{$.Lang.T "Vollständiges Patientenverzeichnis einschließlich Archiv"}}</span></a>
+  <a class="card" href="/admin/protokoll"><strong>{{$.Lang.T "Protokoll"}}</strong>
+    <span class="summary">{{$.Lang.T "Unveränderliches Protokoll der Änderungen und Löschungen"}}</span></a>
+  <a class="card" href="/admin/benutzer"><strong>{{$.Lang.T "Benutzer & Passkeys"}}</strong>
+    <span class="summary">{{len .Users}} {{$.Lang.T "Benutzer · anlegen, Rollen, Passwörter, Einrichtungs-Links, Passkeys"}}</span></a>
+  <a class="card" href="/admin/team"><strong>{{$.Lang.T "Team & Qualifikationen"}}</strong>
+    <span class="summary">{{$.Lang.T "Behandelnde, Stammdaten, Urlaubstage, Behandlungsarten & Zertifikate"}}</span></a>
+  <a class="card" href="/admin/einstellungen"><strong>{{$.Lang.T "Einstellungen"}}</strong>
+    <span class="summary">{{$.Lang.T "Praxisname, Logo, alle Texte auf Ausdrucken und in E-Mails, Termin-Vorgaben"}}</span></a>
+  <a class="card" href="/admin/website"><strong>{{$.Lang.T "Praxiswebsite"}}</strong>
+    <span class="summary">{{$.Lang.T "Seiten, Praxisbilder, Design, Kontaktformular und Statistik"}}</span></a>
+  <a class="card" href="/admin/website/aktuelles"><strong>{{$.Lang.T "Website-Schnellmeldungen"}}</strong>
+    <span class="summary">{{$.Lang.T "Betriebsurlaub, geänderte Öffnungszeiten und Hinweise live schalten"}}</span></a>
+  <a class="card" href="/admin/hinweise"><strong>{{$.Lang.T "Hinweise"}}</strong>
+    <span class="summary">{{$.Lang.T "Meldungen der Praxis, Glocke für alle Benutzer und RSS-Quellen"}}</span></a>
+  <a class="card" href="/admin/formulare"><strong>{{$.Lang.T "Befundbögen"}}</strong>
+    <span class="summary">{{len .Forms}} {{$.Lang.T "installiert · Standardbogen, weitere Bögen installieren, entfernen"}}</span></a>
+  <a class="card" href="/admin/tarife"><strong>{{$.Lang.T "Tarife & Preise"}}</strong>
+    <span class="summary">{{$.Lang.T "GKV-Tarifupdates, Zusatzpositionen, Privatpreislisten und Zuzahlungsregeln pflegen"}}</span></a>
+  <a class="card" href="/admin/backup"><strong>{{$.Lang.T "Datensicherung"}}</strong>
+    <span class="summary">{{$.Lang.T "SQLite-Snapshots prüfen, sofort sichern und herunterladen"}}</span></a>
+  <a class="card" href="/admin/symbole"><strong>{{$.Lang.T "Symbole"}}</strong>
+    <span class="summary">{{$.Lang.T "Mitgelieferte Symbole anpassen und eigene Stempel-Symbole verwalten"}}</span></a>
 </div>
-{{if not .Passkeys}}<p class="error">Passkeys sind aus, weil keine HTTPS-Adresse eingestellt ist (PHYSIOBASE_BASE_URL).</p>{{end}}
+{{if not .Passkeys}}<p class="error">{{$.Lang.T "Passkeys sind aus, weil keine HTTPS-Adresse eingestellt ist (PHYSIOBASE_BASE_URL)."}}</p>{{end}}
 {{else}}
-<p class="muted">Freigegebene Verwaltungsbereiche für die Redaktionsrolle (ohne klinische Akten oder Systemeinstellungen).</p>
+<p class="muted">{{$.Lang.T "Freigegebene Verwaltungsbereiche für die Redaktionsrolle (ohne klinische Akten oder Systemeinstellungen)."}}</p>
 <div class="cards">
-  <a class="card" href="/admin/patienten"><strong>Alle Patienten</strong>
-    <span class="summary">Vollständiges Patientenverzeichnis einschließlich Archiv (Stammdaten)</span></a>
-  <a class="card" href="/admin/website/aktuelles"><strong>Website-Schnellmeldungen</strong>
-    <span class="summary">Betriebsurlaub, geänderte Öffnungszeiten und Hinweise live schalten</span></a>
+  <a class="card" href="/admin/patienten"><strong>{{$.Lang.T "Alle Patienten"}}</strong>
+    <span class="summary">{{$.Lang.T "Vollständiges Patientenverzeichnis einschließlich Archiv (Stammdaten)"}}</span></a>
+  <a class="card" href="/admin/website/aktuelles"><strong>{{$.Lang.T "Website-Schnellmeldungen"}}</strong>
+    <span class="summary">{{$.Lang.T "Betriebsurlaub, geänderte Öffnungszeiten und Hinweise live schalten"}}</span></a>
 </div>
 {{end}}
 {{end}}

@@ -1,66 +1,66 @@
-{{define "title"}}Termine{{end}}
+{{define "title"}}{{$.Lang.T "Termine"}}{{end}}
 {{define "content"}}
-<h2>Termine</h2>
+<h2>{{$.Lang.T "Termine"}}</h2>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 <form method="get" action="/termine" class="row appt-filter">
-  <input type="date" name="von" value="{{.From}}" aria-label="Ab Datum">
-  <select name="behandler" aria-label="Behandler">
-    <option value="0">Alle Behandler</option>
-    {{range .Therapists}}<option value="{{.ID}}"{{if eq .ID $.Therapist}} selected{{end}}>{{.Name}}{{if not .Active}} (inaktiv){{end}}</option>{{end}}
+  <input type="date" name="von" value="{{.From}}" aria-label="{{$.Lang.T "Ab Datum"}}">
+  <select name="behandler" aria-label="{{$.Lang.T "Behandler"}}">
+    <option value="0">{{$.Lang.T "Alle Behandler"}}</option>
+    {{range .Therapists}}<option value="{{.ID}}"{{if eq .ID $.Therapist}} selected{{end}}>{{.Name}}{{if not .Active}} {{$.Lang.T "(inaktiv)"}}{{end}}</option>{{end}}
   </select>
-  <button type="submit" class="secondary">Anzeigen</button>
+  <button type="submit" class="secondary">{{$.Lang.T "Anzeigen"}}</button>
 </form>
 <p class="appt-nav">
-  <a href="/termine?von={{.Prev}}&amp;behandler={{.Therapist}}">← früher</a>
-  <span class="muted">{{.Count}} Termin(e) bis {{day .To}}</span>
-  <a href="/termine?von={{.Next}}&amp;behandler={{.Therapist}}">später →</a>
+  <a href="/termine?von={{.Prev}}&amp;behandler={{.Therapist}}">{{$.Lang.T "← früher"}}</a>
+  <span class="muted">{{.Count}} {{$.Lang.T "Termin(e) bis"}} {{day .To}}</span>
+  <a href="/termine?von={{.Next}}&amp;behandler={{.Therapist}}">{{$.Lang.T "später →"}}</a>
 </p>
 
 {{range .Days}}
 <article class="appt-day{{if .Today}} today{{end}}">
-  <h4>{{.Label}}{{if .Today}} · heute{{end}}</h4>
+  <h4>{{.Label}}{{if .Today}} {{$.Lang.T "· heute"}}{{end}}</h4>
   {{range .Appts}}
   <div class="appt{{if .Cancelled}} cancelled{{end}}">
     <span class="appt-time">{{hm .Start}}–{{hm .End}}</span>
     <a href="/patient/{{.PatientID}}#termine"><strong>{{.PatientName}}</strong></a>
-    <span class="muted">{{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{if .Cancelled}} · abgesagt{{end}}{{if not .CompletedAt.IsZero}} · durchgeführt (brutto {{money .ChargeCents}}{{if gt .UnitCopayCents 0}}, Zuzahlung {{money .CopayChargeCents}}{{end}}){{end}}</span>
+    <span class="muted">{{.Title}}{{with .TherapistName}} · {{.}}{{end}}{{if .Cancelled}} {{$.Lang.T "· abgesagt"}}{{end}}{{if not .CompletedAt.IsZero}} {{$.Lang.T "· durchgeführt (brutto"}} {{money .ChargeCents}}{{if gt .UnitCopayCents 0}}{{$.Lang.T ", Zuzahlung"}} {{money .CopayChargeCents}}{{end}}){{end}}</span>
     <span class="appt-actions">
-      <a href="/termin/{{.ID}}" class="small-link">Bearbeiten</a>
+      <a href="/termin/{{.ID}}" class="small-link">{{$.Lang.T "Bearbeiten"}}</a>
       {{if .CompletedAt.IsZero}}<form method="post" action="/termin/{{.ID}}/absagen" class="inline"><input type="hidden" name="back" value="termine">
-        <button type="submit" class="link small-link">{{if .Cancelled}}Wieder zusagen{{else}}Absagen{{end}}</button></form>
-      <a href="/termin/{{.ID}}?loeschen=1#loeschen" class="small-link" title="Termin löschen">✕</a>{{end}}
+        <button type="submit" class="link small-link">{{if .Cancelled}}{{$.Lang.T "Wieder zusagen"}}{{else}}{{$.Lang.T "Absagen"}}{{end}}</button></form>
+      <a href="/termin/{{.ID}}?loeschen=1#loeschen" class="small-link" title="{{$.Lang.T "Termin löschen"}}">✕</a>{{end}}
     </span>
   </div>
   {{end}}
 </article>
-{{else}}<p class="muted">Keine Termine in diesem Zeitraum.</p>{{end}}
+{{else}}<p class="muted">{{$.Lang.T "Keine Termine in diesem Zeitraum."}}</p>{{end}}
 
 <article>
-  <h3>Neue Termine</h3>
+  <h3>{{$.Lang.T "Neue Termine"}}</h3>
   {{if .Patients}}
   <form method="post" action="/termine">
-    <select name="patient" required aria-label="Patient"><option value="">Patient wählen …</option>
+    <select name="patient" required aria-label="{{$.Lang.T "Patient"}}"><option value="">{{$.Lang.T "Patient wählen …"}}</option>
       {{range .Patients}}<option value="{{.ID}}">{{.Name}}{{with dobLabel .}} ({{.}}){{end}}</option>{{end}}
     </select>
     {{template "apptrows" .}}
-    <button type="submit">Alle Termine speichern</button>
+    <button type="submit">{{$.Lang.T "Alle Termine speichern"}}</button>
   </form>
-  {{else}}<p class="muted">Zuerst einen <a href="/patienten">Patienten anlegen</a>.</p>{{end}}
+  {{else}}<p class="muted">{{$.Lang.T "Zuerst einen"}} <a href="/patienten">{{$.Lang.T "Patienten anlegen"}}</a>.</p>{{end}}
 </article>
 
 <article id="behandler">
-  <h3>Behandler</h3>
+  <h3>{{$.Lang.T "Behandler"}}</h3>
   {{range .Therapists}}
   <form method="post" action="/behandler/{{.ID}}" class="row">
-    <input name="name" value="{{.Name}}" required aria-label="Name">
-    <label class="consent"><input type="checkbox" name="active" value="1"{{if .Active}} checked{{end}}> aktiv</label>
-    <button type="submit" class="secondary outline">Speichern</button>
+    <input name="name" value="{{.Name}}" required aria-label="{{$.Lang.T "Name"}}">
+    <label class="consent"><input type="checkbox" name="active" value="1"{{if .Active}} checked{{end}}> {{$.Lang.T "aktiv"}}</label>
+    <button type="submit" class="secondary outline">{{$.Lang.T "Speichern"}}</button>
   </form>
-  {{else}}<p class="muted">Noch keine Behandler eingetragen.</p>{{end}}
+  {{else}}<p class="muted">{{$.Lang.T "Noch keine Behandler eingetragen."}}</p>{{end}}
   <form method="post" action="/behandler" class="row">
-    <input name="name" placeholder="Name, z. B. Anna Schmidt" required aria-label="Neuer Behandler">
-    <button type="submit">+ Behandler</button>
+    <input name="name" placeholder="{{$.Lang.T "Name, z. B. Anna Schmidt"}}" required aria-label="{{$.Lang.T "Neuer Behandler"}}">
+    <button type="submit">{{$.Lang.T "+ Behandler"}}</button>
   </form>
-  <small class="muted">Inaktive Behandler bleiben an alten Terminen erhalten, stehen aber nicht mehr zur Auswahl.</small>
+  <small class="muted">{{$.Lang.T "Inaktive Behandler bleiben an alten Terminen erhalten, stehen aber nicht mehr zur Auswahl."}}</small>
 </article>
 {{end}}

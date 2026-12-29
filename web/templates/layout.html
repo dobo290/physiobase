@@ -66,7 +66,7 @@
     </details>
     <form method="post" action="/theme/umschalten" class="theme-toggle-form">
       <input type="hidden" name="zurueck" value="{{.Path}}">
-      <button type="submit" class="icon-btn" data-theme-toggle aria-label="Hell- oder Dunkelmodus" title="Hell-/Dunkelmodus umschalten">
+      <button type="submit" class="icon-btn" data-theme-toggle aria-label="{{$.Lang.T "Hell- oder Dunkelmodus"}}" title="{{$.Lang.T "Hell-/Dunkelmodus umschalten"}}">
         <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1111.2 3a6.5 6.5 0 009.8 9.8z"/></svg>
         <span class="sr-only">{{$.Lang.T "Hell-/Dunkelmodus"}}</span>
@@ -74,7 +74,7 @@
     </form>
     <form method="post" action="/sidebar/umschalten" class="sidebar-toggle-form topbar-menu">
       <input type="hidden" name="zurueck" value="{{.Path}}">
-      <button type="submit" class="icon-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="{{if .SidebarCollapsed}}false{{else}}true{{end}}" title="Navigation ein-/ausklappen">
+      <button type="submit" class="icon-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="{{if .SidebarCollapsed}}false{{else}}true{{end}}" title="{{$.Lang.T "Navigation ein-/ausklappen"}}">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         <span class="sr-only">{{$.Lang.T "Navigation"}}</span>
       </button>
@@ -87,7 +87,7 @@
       <span class="sidebar-title">{{$.Lang.T "Bereiche"}}</span>
       <form method="post" action="/sidebar/umschalten" class="sidebar-toggle-form">
         <input type="hidden" name="zurueck" value="{{.Path}}">
-        <button type="submit" class="icon-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="{{if .SidebarCollapsed}}false{{else}}true{{end}}" title="Navigation ein-/ausklappen">
+        <button type="submit" class="icon-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="{{if .SidebarCollapsed}}false{{else}}true{{end}}" title="{{$.Lang.T "Navigation ein-/ausklappen"}}">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           <span class="sr-only">{{$.Lang.T "Navigation"}}</span>
         </button>
@@ -145,7 +145,7 @@
     <div class="sidebar-foot">
       <a class="sidebar-admin" href="/admin"{{if eq .Area "admin"}} aria-current="page"{{end}}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
-        <span class="label">{{if .Me.IsAdmin}}Admin{{else}}{{$.Lang.T "Verwaltung"}}{{end}}</span>
+        <span class="label">{{if .Me.IsAdmin}}{{$.Lang.T "Admin"}}{{else}}{{$.Lang.T "Verwaltung"}}{{end}}</span>
       </a>
     </div>
     {{end}}
@@ -155,7 +155,7 @@
       {{template "content" .}}
     </main>
     <footer class="site-footer">
-      <span class="muted">PhysioBase {{.Version}}{{if .Demo}} · Demo{{end}}</span>
+      <span class="muted">{{$.Lang.T "PhysioBase"}} {{.Version}}{{if .Demo}} {{$.Lang.T "· Demo"}}{{end}}</span>
       {{with .Me}}<span class="muted">{{.Name}}</span> · <a href="/konto">{{$.Lang.T "Konto"}}</a> · {{end}}<form method="post" action="/logout" class="inline"><button type="submit" class="link">{{$.Lang.T "Abmelden"}}</button></form>
     </footer>
   </div>
@@ -164,16 +164,16 @@
 <dialog id="quick" class="quick" aria-labelledby="quick-title">
   <article class="quick-card">
     <header class="quick-head">
-      <h2 id="quick-title">Schnell anlegen</h2>
+      <h2 id="quick-title">{{$.Lang.T "Schnell anlegen"}}</h2>
       <form method="dialog" class="inline">
-        <button class="icon-btn" value="schliessen" aria-label="Schließen">
+        <button class="icon-btn" value="schliessen" aria-label="{{$.Lang.T "Schließen"}}">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </form>
     </header>
-    <div class="quick-tabs" role="tablist" aria-label="Art des Eintrags">
+    <div class="quick-tabs" role="tablist" aria-label="{{$.Lang.T "Art des Eintrags"}}">
       <button type="button" role="tab" data-quick-tab="termin" aria-selected="true">{{$.Lang.T "Termin"}}</button>
-      <button type="button" role="tab" data-quick-tab="block" aria-selected="false">Sperrzeit</button>
+      <button type="button" role="tab" data-quick-tab="block" aria-selected="false">{{$.Lang.T "Sperrzeit"}}</button>
       <button type="button" role="tab" data-quick-tab="notiz" aria-selected="false">{{$.Lang.T "Notiz"}}</button>
     </div>
     <p class="quick-hint" hidden role="alert"></p>
@@ -185,94 +185,94 @@
       <div class="quick-fields">
         <div class="patient-picker" data-patient-picker>
           <div class="patient-picker-bar">
-            <label for="quick-patient-search">Patient</label>
+            <label for="quick-patient-search">{{$.Lang.T "Patient"}}</label>
             <span class="patient-picker-count muted" data-patient-count></span>
           </div>
-          <input id="quick-patient-search" type="search" data-patient-search placeholder="Patient suchen …" aria-label="Patient suchen" autocomplete="off">
-          <select name="patient" data-quick="patients" aria-label="Patient" required><option value="">wird geladen …</option></select>
+          <input id="quick-patient-search" type="search" data-patient-search placeholder="Patient suchen …" aria-label="{{$.Lang.T "Patient suchen"}}" autocomplete="off">
+          <select name="patient" data-quick="patients" aria-label="{{$.Lang.T "Patient"}}" required><option value="">{{$.Lang.T "wird geladen …"}}</option></select>
         </div>
         <label class="quick-check">
           <input type="checkbox" name="t.appt.0.allday" value="1" data-allday-toggle>
-          <span>Ganztägiger Termin (z. B. Reha, Hausbesuchstag)</span>
+          <span>{{$.Lang.T "Ganztägiger Termin (z. B. Reha, Hausbesuchstag)"}}</span>
         </label>
         <div class="quick-row">
-          <label>Datum <input type="date" name="t.appt.0.date" data-quick="date" required></label>
-          <label data-when="allday">Bis (einschließlich) <input type="date" name="t.appt.0.date_to" data-quick="date_to"></label>
-          <label data-when="timed">Uhrzeit <input type="time" name="t.appt.0.time" data-quick="time" step="300"></label>
+          <label>{{$.Lang.T "Datum"}} <input type="date" name="t.appt.0.date" data-quick="date" required></label>
+          <label data-when="allday">{{$.Lang.T "Bis (einschließlich)"}} <input type="date" name="t.appt.0.date_to" data-quick="date_to"></label>
+          <label data-when="timed">{{$.Lang.T "Uhrzeit"}} <input type="time" name="t.appt.0.time" data-quick="time" step="300"></label>
         </div>
         <div class="quick-row">
-          <label data-when="timed">Dauer (Minuten) <input type="number" name="t.appt.0.duration" data-quick="duration" min="5" max="480" step="5"></label>
-          <label>Behandler
+          <label data-when="timed">{{$.Lang.T "Dauer (Minuten)"}} <input type="number" name="t.appt.0.duration" data-quick="duration" min="5" max="480" step="5"></label>
+          <label>{{$.Lang.T "Behandler"}}
             <select name="t.appt.0.therapist" data-quick="therapist"><option value="0">—</option></select>
           </label>
         </div>
         <div class="quick-row">
-          <label>Behandlungsart <input name="t.appt.0.title" data-quick="type" placeholder="z. B. Krankengymnastik, MT"></label>
-          <label>Kostenträger <input name="payer" placeholder="optional (z. B. GKV, Privat)"></label>
+          <label>{{$.Lang.T "Behandlungsart"}} <input name="t.appt.0.title" data-quick="type" placeholder="{{$.Lang.T "z. B. Krankengymnastik, MT"}}"></label>
+          <label>{{$.Lang.T "Kostenträger"}} <input name="payer" placeholder="{{$.Lang.T "optional (z. B. GKV, Privat)"}}"></label>
         </div>
-        <label>Hinweis für den Patienten <input name="t.appt.0.note" placeholder="optional"></label>
+        <label>{{$.Lang.T "Hinweis für den Patienten"}} <input name="t.appt.0.note" placeholder="{{$.Lang.T "optional"}}"></label>
       </div>
       <div class="quick-actions">
         <button type="button" class="secondary outline" data-quick-close>{{$.Lang.T "Abbrechen"}}</button>
-        <button type="submit" data-quick-submit disabled>Termin speichern</button>
+        <button type="submit" data-quick-submit disabled>{{$.Lang.T "Termin speichern"}}</button>
       </div>
     </form>
 
     {{/* Sperrzeit: geht an /kalender/block. */}}
     <form method="post" action="/kalender/block" data-quick-pane="block" class="quick-pane" hidden>
       <div class="quick-fields">
-        <label>Titel <input name="title" value="Urlaub" required></label>
+        <label>{{$.Lang.T "Titel"}} <input name="title" value="Urlaub" required></label>
         <label class="quick-check">
           <input type="checkbox" name="allday" value="1" data-allday-toggle checked>
-          <span>Ganztägig („Bis“ ist einschließlich)</span>
+          <span>{{$.Lang.T "Ganztägig („Bis“ ist einschließlich)"}}</span>
         </label>
         <div class="quick-row">
-          <label>Von <input type="date" name="date" data-quick="date" required></label>
-          <label data-when="allday">Bis <input type="date" name="date_to" data-quick="date_to"></label>
-          <label data-when="timed">Uhrzeit <input type="time" name="time" data-quick="time" step="300"></label>
+          <label>{{$.Lang.T "Von"}} <input type="date" name="date" data-quick="date" required></label>
+          <label data-when="allday">{{$.Lang.T "Bis"}} <input type="date" name="date_to" data-quick="date_to"></label>
+          <label data-when="timed">{{$.Lang.T "Uhrzeit"}} <input type="time" name="time" data-quick="time" step="300"></label>
         </div>
         <div class="quick-row" data-when="timed">
-          <label>Dauer (Minuten) <input type="number" name="duration" data-quick="duration" min="5" max="480" step="5"></label>
+          <label>{{$.Lang.T "Dauer (Minuten)"}} <input type="number" name="duration" data-quick="duration" min="5" max="480" step="5"></label>
         </div>
         <fieldset class="therapist-checklist">
-          <legend>Behandler</legend>
-          <div class="therapist-options" data-quick="therapists" data-shift-checklist aria-label="Behandler werden beim Öffnen geladen."></div>
-          <small class="muted">Per Häkchen auswählen; Umschalt-Klick markiert einen Bereich.</small>
+          <legend>{{$.Lang.T "Behandler"}}</legend>
+          <div class="therapist-options" data-quick="therapists" data-shift-checklist aria-label="{{$.Lang.T "Behandler werden beim Öffnen geladen."}}"></div>
+          <small class="muted">{{$.Lang.T "Per Häkchen auswählen; Umschalt-Klick markiert einen Bereich."}}</small>
         </fieldset>
-        <label>Hinweis <input name="note" placeholder="optional"></label>
+        <label>{{$.Lang.T "Hinweis"}} <input name="note" placeholder="{{$.Lang.T "optional"}}"></label>
       </div>
       <div class="quick-actions">
         <button type="button" class="secondary outline" data-quick-close>{{$.Lang.T "Abbrechen"}}</button>
-        <button type="submit" data-quick-submit disabled>Sperrzeit speichern</button>
+        <button type="submit" data-quick-submit disabled>{{$.Lang.T "Sperrzeit speichern"}}</button>
       </div>
     </form>
 
     {{/* Notiz: geht an /kalender/notiz. */}}
     <form method="post" action="/kalender/notiz" data-quick-pane="notiz" class="quick-pane" hidden>
       <div class="quick-fields">
-        <label>{{$.Lang.T "Notiz"}} <input name="note" placeholder="Was ist zu tun?" required></label>
+        <label>{{$.Lang.T "Notiz"}} <input name="note" placeholder="{{$.Lang.T "Was ist zu tun?"}}" required></label>
         <div class="quick-row">
-          <label>Titel <input name="title" placeholder="{{$.Lang.T "Notiz"}}"></label>
-          <label>Behandler (optional)
-            <select name="therapist" data-quick="therapist"><option value="0">— alle</option></select>
+          <label>{{$.Lang.T "Titel"}} <input name="title" placeholder="{{$.Lang.T "Notiz"}}"></label>
+          <label>{{$.Lang.T "Behandler (optional)"}}
+            <select name="therapist" data-quick="therapist"><option value="0">{{$.Lang.T "— alle"}}</option></select>
           </label>
         </div>
         <label class="quick-check">
           <input type="checkbox" name="allday" value="1" data-allday-toggle>
-          <span>Ganztägige Notiz</span>
+          <span>{{$.Lang.T "Ganztägige Notiz"}}</span>
         </label>
         <div class="quick-row">
-          <label>Von <input type="date" name="date" data-quick="date" required></label>
-          <label data-when="allday">Bis <input type="date" name="date_to" data-quick="date_to"></label>
-          <label data-when="timed">Uhrzeit <input type="time" name="time" data-quick="time" step="300"></label>
+          <label>{{$.Lang.T "Von"}} <input type="date" name="date" data-quick="date" required></label>
+          <label data-when="allday">{{$.Lang.T "Bis"}} <input type="date" name="date_to" data-quick="date_to"></label>
+          <label data-when="timed">{{$.Lang.T "Uhrzeit"}} <input type="time" name="time" data-quick="time" step="300"></label>
         </div>
         <div class="quick-row" data-when="timed">
-          <label>Dauer (Minuten) <input type="number" name="duration" data-quick="duration" min="5" max="480" step="5"></label>
+          <label>{{$.Lang.T "Dauer (Minuten)"}} <input type="number" name="duration" data-quick="duration" min="5" max="480" step="5"></label>
         </div>
       </div>
       <div class="quick-actions">
         <button type="button" class="secondary outline" data-quick-close>{{$.Lang.T "Abbrechen"}}</button>
-        <button type="submit" data-quick-submit disabled>Notiz speichern</button>
+        <button type="submit" data-quick-submit disabled>{{$.Lang.T "Notiz speichern"}}</button>
       </div>
     </form>
   </article>
@@ -286,12 +286,12 @@
 {{if .Demo}}
 <div id="demo-consent" class="demo-consent" hidden role="dialog" aria-live="polite">
   <div>
-    <strong>Diese Seite ist eine Demo.</strong>
-    <p>Sie nutzt nur zur <em>Statistik</em> (Anzahl der Besucher) ein Cookie und speichert eine anonymisierte IP. Es werden <strong>keine persönlichen Daten</strong> eingegeben – alle Angaben werden beim Abmelden gelöscht.</p>
+    <strong>{{$.Lang.T "Diese Seite ist eine Demo."}}</strong>
+    <p>{{$.Lang.T "Sie nutzt nur zur"}} <em>{{$.Lang.T "Statistik"}}</em> {{$.Lang.T "(Anzahl der Besucher) ein Cookie und speichert eine anonymisierte IP. Es werden"}} <strong>{{$.Lang.T "keine persönlichen Daten"}}</strong> {{$.Lang.T "eingegeben – alle Angaben werden beim Abmelden gelöscht."}}</p>
   </div>
   <div class="demo-consent-actions">
-    <button type="button" data-demo-consent-accept>Akzeptieren</button>
-    <button type="button" class="secondary outline" data-demo-consent-leave>Nein, zurück zu meiner Seite</button>
+    <button type="button" data-demo-consent-accept>{{$.Lang.T "Akzeptieren"}}</button>
+    <button type="button" class="secondary outline" data-demo-consent-leave>{{$.Lang.T "Nein, zurück zu meiner Seite"}}</button>
   </div>
 </div>
 {{end}}

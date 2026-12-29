@@ -1,73 +1,73 @@
-{{define "title"}}Termin bearbeiten{{end}}
+{{define "title"}}{{$.Lang.T "Termin bearbeiten"}}{{end}}
 {{define "content"}}
 {{$a := .A}}
-<nav aria-label="breadcrumb"><ul><li><a href="/termine">Termine</a></li><li><a href="/patient/{{$a.PatientID}}#termine">{{$a.PatientName}}</a></li><li>{{day $a.Start}}</li></ul></nav>
+<nav aria-label="breadcrumb"><ul><li><a href="/termine">{{$.Lang.T "Termine"}}</a></li><li><a href="/patient/{{$a.PatientID}}#termine">{{$a.PatientName}}</a></li><li>{{day $a.Start}}</li></ul></nav>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 {{with .Conflicts}}
 <div class="confirm-box" role="alert">
-  <strong>Überschneidung – bitte prüfen:</strong>
+  <strong>{{$.Lang.T "Überschneidung – bitte prüfen:"}}</strong>
   <ul>{{range .}}<li>{{.}}</li>{{end}}</ul>
-  <p class="muted">Bewusste Ausnahme? Häkchen unten setzen und erneut speichern.</p>
+  <p class="muted">{{$.Lang.T "Bewusste Ausnahme? Häkchen unten setzen und erneut speichern."}}</p>
 </div>
 {{end}}
 <article>
-  <h2>Termin bearbeiten</h2>
+  <h2>{{$.Lang.T "Termin bearbeiten"}}</h2>
   <form method="post" action="/termin/{{$a.ID}}">
     <input type="hidden" name="back" value="{{.Back}}">
     <input type="hidden" name="prescription_selection_present" value="1">
     <input type="hidden" name="measure_selection_present" value="1">
     <div class="appt-fields">
-      <label>Datum <input type="date" name="date" value="{{ymd $a.Start}}" required></label>
-      <span data-when="allday" class="when-row"><label>Bis <input type="date" name="date_to" value="{{ymd $a.LastDay}}"></label></span>
-      <label class="consent wide"><input type="checkbox" name="allday" value="1" data-allday-toggle{{if $a.AllDay}} checked{{end}}> ganztägig (Urlaub, Reha …) – „Bis“ ist einschließlich</label>
+      <label>{{$.Lang.T "Datum"}} <input type="date" name="date" value="{{ymd $a.Start}}" required></label>
+      <span data-when="allday" class="when-row"><label>{{$.Lang.T "Bis"}} <input type="date" name="date_to" value="{{ymd $a.LastDay}}"></label></span>
+      <label class="consent wide"><input type="checkbox" name="allday" value="1" data-allday-toggle{{if $a.AllDay}} checked{{end}}> {{$.Lang.T "ganztägig (Urlaub, Reha …) – „Bis“ ist einschließlich"}}</label>
       <span data-when="timed" class="wide when-row">
-        <label>Uhrzeit <input type="time" name="time" value="{{hm $a.Start}}" step="300"></label>
-        <label>Dauer (Min.) <input type="number" name="duration" value="{{$a.Duration}}" min="5" max="480" step="5"></label>
+        <label>{{$.Lang.T "Uhrzeit"}} <input type="time" name="time" value="{{hm $a.Start}}" step="300"></label>
+        <label>{{$.Lang.T "Dauer (Min.)"}} <input type="number" name="duration" value="{{$a.Duration}}" min="5" max="480" step="5"></label>
       </span>
-      <label>Behandler
+      <label>{{$.Lang.T "Behandler"}}
         <select name="therapist"><option value="0">—</option>
           {{range .Therapists}}{{if or .Active (eq .ID $a.TherapistID)}}<option value="{{.ID}}"{{if eq .ID $a.TherapistID}} selected{{end}}>{{.Name}}</option>{{end}}{{end}}
         </select>
       </label>
-      <label>Art <input name="title" value="{{$a.Title}}"></label>
-      <label>Ort <input name="location" value="{{$a.Location}}"></label>
-      <label>Kostenträger <input name="payer" value="{{$a.Payer}}" placeholder="z. B. GKV, Privat, Selbstzahler"></label>
-      <label class="wide">Hinweis für den Patienten <input name="note" value="{{$a.Note}}"></label>
-      <label>Verordnung
-        <select name="prescription" data-rx-select><option value="0">Keine Verordnung</option>
-          {{range .Prescriptions}}<option value="{{.ID}}"{{if eq .ID $a.PrescriptionID}} selected{{end}}>{{profLabel .Profession}} · {{if eq .Kind "gkv"}}GKV{{else if eq .Kind "private"}}Privat{{else}}frei{{end}} #{{.ID}} · {{de .Date}} · {{if eq .Status "open"}}offen{{else}}abgeschlossen{{end}}</option>{{end}}
+      <label>{{$.Lang.T "Art"}} <input name="title" value="{{$a.Title}}"></label>
+      <label>{{$.Lang.T "Ort"}} <input name="location" value="{{$a.Location}}"></label>
+      <label>{{$.Lang.T "Kostenträger"}} <input name="payer" value="{{$a.Payer}}" placeholder="{{$.Lang.T "z. B. GKV, Privat, Selbstzahler"}}"></label>
+      <label class="wide">{{$.Lang.T "Hinweis für den Patienten"}} <input name="note" value="{{$a.Note}}"></label>
+      <label>{{$.Lang.T "Verordnung"}}
+        <select name="prescription" data-rx-select><option value="0">{{$.Lang.T "Keine Verordnung"}}</option>
+          {{range .Prescriptions}}<option value="{{.ID}}"{{if eq .ID $a.PrescriptionID}} selected{{end}}>{{profLabel .Profession}} · {{if eq .Kind "gkv"}}GKV{{else if eq .Kind "private"}}{{$.Lang.T "Privat"}}{{else}}{{$.Lang.T "frei"}}{{end}} #{{.ID}} · {{de .Date}} · {{if eq .Status "open"}}{{$.Lang.T "offen"}}{{else}}{{$.Lang.T "abgeschlossen"}}{{end}}</option>{{end}}
         </select>
       </label>
-      <div class="wide measure-picker" data-measure-picker><strong>Abrechenbare Maßnahmen</strong>
-        {{range .Prescriptions}}{{range .Measures}}<div class="measure-choice" data-prescription="{{.PrescriptionID}}"><label class="measure-choice-main"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $a.HasMeasure .ID}} checked{{end}}> <span>{{.Name}}{{if .Code}} · {{.Code}}{{end}} · Rezept #{{.PrescriptionID}}{{if .UnitPriceCents}} · {{money .UnitPriceCents}} je Einheit{{end}}</span></label><label class="measure-units-wrap"><span>Einh.</span><input type="number" name="measure_units_{{.ID}}" value="{{$a.MeasureUnits .ID}}" min="1" max="20" class="measure-units" data-measure-units aria-label="Einheiten für {{.Name}}"></label></div>{{end}}{{end}}
-        <small class="muted">Pro Maßnahme kann eine eigene Einheitenzahl angegeben werden (z. B. 2× KG + 1× Wärme). Die Verordnungs-Einheiten zählen das Kontingent der Verordnung.</small>
+      <div class="wide measure-picker" data-measure-picker><strong>{{$.Lang.T "Abrechenbare Maßnahmen"}}</strong>
+        {{range .Prescriptions}}{{range .Measures}}<div class="measure-choice" data-prescription="{{.PrescriptionID}}"><label class="measure-choice-main"><input type="checkbox" name="measures" value="{{.ID}}" data-measure-choice{{if $a.HasMeasure .ID}} checked{{end}}> <span>{{.Name}}{{if .Code}} · {{.Code}}{{end}} {{$.Lang.T "· Rezept #"}}{{.PrescriptionID}}{{if .UnitPriceCents}} · {{money .UnitPriceCents}} {{$.Lang.T "je Einheit"}}{{end}}</span></label><label class="measure-units-wrap"><span>{{$.Lang.T "Einh."}}</span><input type="number" name="measure_units_{{.ID}}" value="{{$a.MeasureUnits .ID}}" min="1" max="20" class="measure-units" data-measure-units aria-label="Einheiten für {{.Name}}"></label></div>{{end}}{{end}}
+        <small class="muted">{{$.Lang.T "Pro Maßnahme kann eine eigene Einheitenzahl angegeben werden (z. B. 2× KG + 1× Wärme). Die Verordnungs-Einheiten zählen das Kontingent der Verordnung."}}</small>
       </div>
-      <label>Verordnungs-Einheiten <input type="number" name="treatment_units" value="{{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}}" min="1" max="20"></label>
+      <label>{{$.Lang.T "Verordnungs-Einheiten"}} <input type="number" name="treatment_units" value="{{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}}" min="1" max="20"></label>
     </div>
-    {{if not $a.CompletedAt.IsZero}}<p class="ok">Durchgeführt am {{date $a.CompletedAt}} · Wert-Snapshot {{money $a.ChargeCents}}</p>{{end}}
-    <label class="consent"><input type="checkbox" name="cancelled" value="1"{{if $a.Cancelled}} checked{{end}}{{if not $a.CompletedAt.IsZero}} disabled{{end}}> Abgesagt</label>
-    {{with .Conflicts}}<label class="consent"><input type="checkbox" name="bestaetigen" value="1" required> Überschneidung ist beabsichtigt</label>{{end}}
-    <div class="actions"><button type="submit">Speichern</button>
-      <a href="/patient/{{$a.PatientID}}#termine">Abbrechen</a>
-      <a href="/kalender?tag={{ymd $a.Start}}&amp;termin={{$a.ID}}">Im Kalender zeigen</a></div>
-    <small class="muted">Änderungen erscheinen im Kalender des Patienten beim nächsten Abgleich (meist innerhalb einer Stunde).</small>
+    {{if not $a.CompletedAt.IsZero}}<p class="ok">{{$.Lang.T "Durchgeführt am"}} {{date $a.CompletedAt}} {{$.Lang.T "· Wert-Snapshot"}} {{money $a.ChargeCents}}</p>{{end}}
+    <label class="consent"><input type="checkbox" name="cancelled" value="1"{{if $a.Cancelled}} checked{{end}}{{if not $a.CompletedAt.IsZero}} disabled{{end}}> {{$.Lang.T "Abgesagt"}}</label>
+    {{with .Conflicts}}<label class="consent"><input type="checkbox" name="bestaetigen" value="1" required> {{$.Lang.T "Überschneidung ist beabsichtigt"}}</label>{{end}}
+    <div class="actions"><button type="submit">{{$.Lang.T "Speichern"}}</button>
+      <a href="/patient/{{$a.PatientID}}#termine">{{$.Lang.T "Abbrechen"}}</a>
+      <a href="/kalender?tag={{ymd $a.Start}}&amp;termin={{$a.ID}}">{{$.Lang.T "Im Kalender zeigen"}}</a></div>
+    <small class="muted">{{$.Lang.T "Änderungen erscheinen im Kalender des Patienten beim nächsten Abgleich (meist innerhalb einer Stunde)."}}</small>
   </form>
 </article>
-{{if gt $a.PrescriptionID 0}}<p class="muted">Verordnung: <a href="/rezept/{{$a.PrescriptionID}}">#{{$a.PrescriptionID}}</a> · {{if $a.MeasureName}}{{$a.MeasureName}} · {{end}}Snapshot brutto {{money $a.UnitPriceCents}} je Einheit{{if gt $a.UnitCopayCents 0}} · Zuzahlung {{money $a.UnitCopayCents}} je Einheit{{end}}</p>{{end}}
+{{if gt $a.PrescriptionID 0}}<p class="muted">{{$.Lang.T "Verordnung:"}} <a href="/rezept/{{$a.PrescriptionID}}">#{{$a.PrescriptionID}}</a> · {{if $a.MeasureName}}{{$a.MeasureName}} · {{end}}{{$.Lang.T "Snapshot brutto"}} {{money $a.UnitPriceCents}} {{$.Lang.T "je Einheit"}}{{if gt $a.UnitCopayCents 0}} {{$.Lang.T "· Zuzahlung"}} {{money $a.UnitCopayCents}} {{$.Lang.T "je Einheit"}}{{end}}</p>{{end}}
 {{if and (not $a.Cancelled) ($a.CompletedAt.IsZero) (isPast $a.End)}}
 <article>
-  <h3>Behandlung dokumentieren</h3>
-  <p>{{if gt $a.PrescriptionID 0}}Diese Durchführung zählt {{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}} Einheit(en) auf Verordnung #{{$a.PrescriptionID}}.{{else}}Der Termin wird ohne Verordnungszuordnung als durchgeführt dokumentiert.{{end}}</p>
-  <form method="post" action="/termin/{{$a.ID}}/durchgefuehrt"><input type="hidden" name="complete" value="1"><button type="submit">Als durchgeführt markieren</button></form>
+  <h3>{{$.Lang.T "Behandlung dokumentieren"}}</h3>
+  <p>{{if gt $a.PrescriptionID 0}}{{$.Lang.T "Diese Durchführung zählt"}} {{if $a.TreatmentUnits}}{{$a.TreatmentUnits}}{{else}}1{{end}} {{$.Lang.T "Einheit(en) auf Verordnung #"}}{{$a.PrescriptionID}}.{{else}}{{$.Lang.T "Der Termin wird ohne Verordnungszuordnung als durchgeführt dokumentiert."}}{{end}}</p>
+  <form method="post" action="/termin/{{$a.ID}}/durchgefuehrt"><input type="hidden" name="complete" value="1"><button type="submit">{{$.Lang.T "Als durchgeführt markieren"}}</button></form>
 </article>
 {{end}}
 {{if $a.CompletedAt.IsZero}}
 <details class="danger" id="loeschen"{{if .AskDelete}} open{{end}}>
-  <summary>Termin löschen …</summary>
+  <summary>{{$.Lang.T "Termin löschen …"}}</summary>
   <form method="post" action="/termin/{{$a.ID}}/loeschen">
     <input type="hidden" name="back" value="{{.Back}}">
-    <p>Besser „Abgesagt“ anhaken – dann sieht der Patient die Absage im Kalender. Gelöschte Termine verschwinden einfach.</p>
-    <button type="submit" class="danger">Endgültig löschen</button>
+    <p>{{$.Lang.T "Besser „Abgesagt“ anhaken – dann sieht der Patient die Absage im Kalender. Gelöschte Termine verschwinden einfach."}}</p>
+    <button type="submit" class="danger">{{$.Lang.T "Endgültig löschen"}}</button>
   </form>
 </details>
 {{end}}

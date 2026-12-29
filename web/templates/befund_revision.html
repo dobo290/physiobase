@@ -1,24 +1,24 @@
-{{define "title"}}Frühere Fassung – {{.R.Title}}{{end}}
+{{define "title"}}{{$.Lang.T "Frühere Fassung –"}} {{.R.Title}}{{end}}
 {{define "content"}}
 {{$d := .D}}
 <nav aria-label="breadcrumb"><ul>
-  <li><a href="/patienten">Patienten</a></li>
+  <li><a href="/patienten">{{$.Lang.T "Patienten"}}</a></li>
   <li><a href="/patient/{{.P.ID}}">{{.P.Name}}</a></li>
   <li><a href="/befund/{{.R.BefundID}}">{{.R.Title}}</a></li>
-  <li>Revision {{.R.RevisionNo}}</li>
+  <li>{{$.Lang.T "Revision"}} {{.R.RevisionNo}}</li>
 </ul></nav>
 
 <article>
-  <h1>Frühere Fassung: {{.R.Title}}</h1>
-  <p class="muted">Unveränderlich gespeicherte Fassung vom <strong>{{.R.Created.Format "02.01.2006 15:04"}}</strong>.
-  {{if .R.AuthorName}}Bearbeitet von <strong>{{.R.AuthorName}}</strong>.{{else}}Bearbeiter unbekannt.{{end}}
-  {{if .R.Reason}}Grund: <strong>{{.R.Reason}}</strong>.{{end}}</p>
-  <p>Befunddatum: {{de .R.Date}}</p>
-  <p><a role="button" class="secondary outline" href="/befund/{{.R.BefundID}}">Zur aktuellen Fassung</a></p>
+  <h1>{{$.Lang.T "Frühere Fassung:"}} {{.R.Title}}</h1>
+  <p class="muted">{{$.Lang.T "Unveränderlich gespeicherte Fassung vom"}} <strong>{{.R.Created.Format "02.01.2006 15:04"}}</strong>.
+  {{if .R.AuthorName}}{{$.Lang.T "Bearbeitet von"}} <strong>{{.R.AuthorName}}</strong>.{{else}}{{$.Lang.T "Bearbeiter unbekannt."}}{{end}}
+  {{if .R.Reason}}{{$.Lang.T "Grund:"}} <strong>{{.R.Reason}}</strong>.{{end}}</p>
+  <p>{{$.Lang.T "Befunddatum:"}} {{de .R.Date}}</p>
+  <p><a role="button" class="secondary outline" href="/befund/{{.R.BefundID}}">{{$.Lang.T "Zur aktuellen Fassung"}}</a></p>
 </article>
 
 <article>
-  <h2>Inhalt dieser Fassung</h2>
+  <h2>{{$.Lang.T "Inhalt dieser Fassung"}}</h2>
   {{range $s := .Sections}}{{if $d.HasSection $s}}
   <section class="rev-section">
     <h3>{{$s.Title}}</h3>

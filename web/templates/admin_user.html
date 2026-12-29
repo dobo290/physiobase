@@ -1,83 +1,83 @@
 {{define "title"}}{{.U.Username}}{{end}}
 {{define "content"}}
 {{$u := .U}}
-<nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li><a href="/admin/benutzer">Benutzer</a></li><li>{{$u.Username}}</li></ul></nav>
+<nav aria-label="breadcrumb"><ul><li><a href="/admin">{{$.Lang.T "Verwaltung"}}</a></li><li><a href="/admin/benutzer">{{$.Lang.T "Benutzer"}}</a></li><li>{{$u.Username}}</li></ul></nav>
 <h2>{{$u.Name}} <small class="muted">@{{$u.Username}}</small></h2>
-{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">{{$.Lang.T "Gespeichert."}}</p>{{end}}
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 
 {{with .Link}}
 <article id="einrichten" class="setup-link">
-  <h3>Einrichtungs-Link</h3>
-  <p>Diesen Link an {{$u.Name}} schicken. Er gilt <strong>24 Stunden</strong> und funktioniert <strong>einmal</strong>. Er wird nur jetzt angezeigt.</p>
-  <input readonly value="{{.}}" class="mono" aria-label="Einrichtungs-Link">
+  <h3>{{$.Lang.T "Einrichtungs-Link"}}</h3>
+  <p>{{$.Lang.T "Diesen Link an"}} {{$u.Name}} {{$.Lang.T "schicken. Er gilt"}} <strong>{{$.Lang.T "24 Stunden"}}</strong> {{$.Lang.T "und funktioniert"}} <strong>{{$.Lang.T "einmal"}}</strong>{{$.Lang.T ". Er wird nur jetzt angezeigt."}}</p>
+  <input readonly value="{{.}}" class="mono" aria-label="{{$.Lang.T "Einrichtungs-Link"}}">
 </article>
 {{end}}
 
 <article>
-  <h3>Konto</h3>
+  <h3>{{$.Lang.T "Konto"}}</h3>
   <form method="post" action="/admin/benutzer/{{$u.ID}}">
     <div class="grid">
-      <label>Anzeigename <input name="display_name" value="{{$u.DisplayName}}"></label>
-      <label>Rolle <select name="role"><option value="user"{{if eq $u.Role "user"}} selected{{end}}>Benutzer</option><option value="reception"{{if $u.IsReception}} selected{{end}}>Empfang/Assistenz</option><option value="editor"{{if $u.IsEditor}} selected{{end}}>Redaktion</option><option value="admin"{{if $u.IsAdmin}} selected{{end}}>Admin</option></select></label>
+      <label>{{$.Lang.T "Anzeigename"}} <input name="display_name" value="{{$u.DisplayName}}"></label>
+      <label>{{$.Lang.T "Rolle"}} <select name="role"><option value="user"{{if eq $u.Role "user"}} selected{{end}}>{{$.Lang.T "Benutzer"}}</option><option value="reception"{{if $u.IsReception}} selected{{end}}>{{$.Lang.T "Empfang/Assistenz"}}</option><option value="editor"{{if $u.IsEditor}} selected{{end}}>{{$.Lang.T "Redaktion"}}</option><option value="admin"{{if $u.IsAdmin}} selected{{end}}>{{$.Lang.T "Admin"}}</option></select></label>
     </div>
-    <label>Behandler (für „nur meine Spalte“ im Kalender)
+    <label>{{$.Lang.T "Behandler (für „nur meine Spalte“ im Kalender)"}}
       <select name="therapist">
-        <option value="0">— kein Behandler —</option>
-        {{range .Therapists}}<option value="{{.ID}}"{{if eq .ID $u.TherapistID}} selected{{end}}>{{.Name}}{{if not .Active}} (inaktiv){{end}}</option>{{end}}
+        <option value="0">{{$.Lang.T "— kein Behandler —"}}</option>
+        {{range .Therapists}}<option value="{{.ID}}"{{if eq .ID $u.TherapistID}} selected{{end}}>{{.Name}}{{if not .Active}} {{$.Lang.T "(inaktiv)"}}{{end}}</option>{{end}}
       </select>
     </label>
-    <label class="consent"><input type="checkbox" name="active" value="1"{{if $u.Active}} checked{{end}}> Aktiv (deaktivieren beendet sofort alle Sitzungen)</label>
-    <button type="submit">Speichern</button>
+    <label class="consent"><input type="checkbox" name="active" value="1"{{if $u.Active}} checked{{end}}> {{$.Lang.T "Aktiv (deaktivieren beendet sofort alle Sitzungen)"}}</label>
+    <button type="submit">{{$.Lang.T "Speichern"}}</button>
   </form>
-  <p class="muted">Angelegt {{date $u.Created}} · letzte Anmeldung {{if $u.LastLogin.IsZero}}nie{{else}}{{date $u.LastLogin}}{{end}} · Passwort {{if $u.PasswordHash}}gesetzt{{else}}keins (nur Passkey){{end}}</p>
+  <p class="muted">{{$.Lang.T "Angelegt"}} {{date $u.Created}} {{$.Lang.T "· letzte Anmeldung"}} {{if $u.LastLogin.IsZero}}{{$.Lang.T "nie"}}{{else}}{{date $u.LastLogin}}{{end}} {{$.Lang.T "· Passwort"}} {{if $u.PasswordHash}}{{$.Lang.T "gesetzt"}}{{else}}{{$.Lang.T "keins (nur Passkey)"}}{{end}}</p>
 </article>
 
 <article id="passkeys">
-  <h3>Passkeys</h3>
+  <h3>{{$.Lang.T "Passkeys"}}</h3>
   {{if .PK}}
   <ul class="passkeys">{{range .PK}}
-    <li><strong>{{if .Name}}{{.Name}}{{else}}Passkey{{end}}</strong> <small class="muted">angelegt {{date .Created}} · zuletzt benutzt {{if .LastUsed.IsZero}}nie{{else}}{{date .LastUsed}}{{end}}</small>
-      <form method="post" action="/admin/passkey/{{.ID}}/loeschen" class="inline"><button type="submit" class="link" title="Passkey löschen">✕</button></form></li>
+    <li><strong>{{if .Name}}{{.Name}}{{else}}{{$.Lang.T "Passkey"}}{{end}}</strong> <small class="muted">{{$.Lang.T "angelegt"}} {{date .Created}} {{$.Lang.T "· zuletzt benutzt"}} {{if .LastUsed.IsZero}}{{$.Lang.T "nie"}}{{else}}{{date .LastUsed}}{{end}}</small>
+      <form method="post" action="/admin/passkey/{{.ID}}/loeschen" class="inline"><button type="submit" class="link" title="{{$.Lang.T "Passkey löschen"}}">✕</button></form></li>
   {{end}}</ul>
-  {{else}}<p class="muted">Noch keine Passkeys.</p>{{end}}
+  {{else}}<p class="muted">{{$.Lang.T "Noch keine Passkeys."}}</p>{{end}}
   {{if .PasskeysOn}}
-  <p class="muted">Ein Passkey entsteht auf dem Gerät der Person selbst. Dafür einen Einrichtungs-Link erzeugen{{if .Me}} – oder für dich selbst unter <a href="/konto">Konto</a>{{end}}.</p>
+  <p class="muted">{{$.Lang.T "Ein Passkey entsteht auf dem Gerät der Person selbst. Dafür einen Einrichtungs-Link erzeugen"}}{{if .Me}} {{$.Lang.T "– oder für dich selbst unter"}} <a href="/konto">{{$.Lang.T "Konto"}}</a>{{end}}.</p>
   {{end}}
   <form method="post" action="/admin/benutzer/{{$u.ID}}/link" class="inline">
-    <button type="submit" class="secondary">Einrichtungs-Link erzeugen</button>
+    <button type="submit" class="secondary">{{$.Lang.T "Einrichtungs-Link erzeugen"}}</button>
   </form>
-  {{if .HasLink}}<small class="muted">Ein Link ist gültig bis {{date .LinkExpires}} {{.LinkExpires.Format "15:04"}} – ein neuer ersetzt ihn.</small>{{end}}
+  {{if .HasLink}}<small class="muted">{{$.Lang.T "Ein Link ist gültig bis"}} {{date .LinkExpires}} {{.LinkExpires.Format "15:04"}} {{$.Lang.T "– ein neuer ersetzt ihn."}}</small>{{end}}
 </article>
 
 <article id="2fa">
-  <h3>Zwei-Faktor-Anmeldung</h3>
+  <h3>{{$.Lang.T "Zwei-Faktor-Anmeldung"}}</h3>
   {{if $u.TOTPEnabled}}
-  <p class="ok">Aktiv (Authenticator-App, TOTP).</p>
+  <p class="ok">{{$.Lang.T "Aktiv (Authenticator-App, TOTP)."}}</p>
   <form method="post" action="/admin/benutzer/{{$u.ID}}/2fa">
-    <p class="muted">Zurücksetzen, wenn Gerät oder Wiederherstellungscodes verloren sind. Die Person kann danach wieder nur mit Passwort anmelden und die Anmeldung neu einrichten.</p>
-    <button type="submit" class="danger">Zwei-Faktor-Anmeldung zurücksetzen</button>
+    <p class="muted">{{$.Lang.T "Zurücksetzen, wenn Gerät oder Wiederherstellungscodes verloren sind. Die Person kann danach wieder nur mit Passwort anmelden und die Anmeldung neu einrichten."}}</p>
+    <button type="submit" class="danger">{{$.Lang.T "Zwei-Faktor-Anmeldung zurücksetzen"}}</button>
   </form>
   {{else}}
-  <p class="muted">Nicht aktiv. Einrichten kann {{$u.Name}} selbst im eigenen Konto{{if .Me}} (<a href="/konto#2fa">/konto</a>){{end}}.</p>
+  <p class="muted">{{$.Lang.T "Nicht aktiv. Einrichten kann"}} {{$u.Name}} {{$.Lang.T "selbst im eigenen Konto"}}{{if .Me}} (<a href="/konto#2fa">/konto</a>){{end}}.</p>
   {{end}}
 </article>
 
 <article>
-  <h3>Passwort zurücksetzen</h3>
+  <h3>{{$.Lang.T "Passwort zurücksetzen"}}</h3>
   <form method="post" action="/admin/benutzer/{{$u.ID}}/passwort" class="row">
-    <input type="password" name="password" minlength="10" required autocomplete="new-password" placeholder="Neues Passwort (mind. 10 Zeichen)" aria-label="Neues Passwort">
-    <button type="submit" class="secondary">Setzen</button>
+    <input type="password" name="password" minlength="10" required autocomplete="new-password" placeholder="{{$.Lang.T "Neues Passwort (mind. 10 Zeichen)"}}" aria-label="{{$.Lang.T "Neues Passwort"}}">
+    <button type="submit" class="secondary">{{$.Lang.T "Setzen"}}</button>
   </form>
-  <small class="muted">Beendet alle Sitzungen des Benutzers.</small>
+  <small class="muted">{{$.Lang.T "Beendet alle Sitzungen des Benutzers."}}</small>
 </article>
 
 <div class="actions spaced">
-  <form method="post" action="/admin/benutzer/{{$u.ID}}/abmelden" class="inline"><button type="submit" class="secondary outline">Überall abmelden</button></form>
+  <form method="post" action="/admin/benutzer/{{$u.ID}}/abmelden" class="inline"><button type="submit" class="secondary outline">{{$.Lang.T "Überall abmelden"}}</button></form>
   {{if not .Me}}
   <details class="danger">
-    <summary>Benutzer löschen …</summary>
-    <form method="post" action="/admin/benutzer/{{$u.ID}}/loeschen"><p>{{$u.Username}} mit allen Passkeys endgültig löschen? Patientendaten bleiben erhalten.</p><button type="submit" class="danger">Endgültig löschen</button></form>
+    <summary>{{$.Lang.T "Benutzer löschen …"}}</summary>
+    <form method="post" action="/admin/benutzer/{{$u.ID}}/loeschen"><p>{{$u.Username}} {{$.Lang.T "mit allen Passkeys endgültig löschen? Patientendaten bleiben erhalten."}}</p><button type="submit" class="danger">{{$.Lang.T "Endgültig löschen"}}</button></form>
   </details>
   {{end}}
 </div>

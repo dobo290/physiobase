@@ -1,11 +1,11 @@
-{{define "title"}}Team &amp; Qualifikationen{{end}}
+{{define "title"}}{{$.Lang.T "Team & Qualifikationen"}}{{end}}
 {{define "content"}}
-<nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li>Team</li></ul></nav>
+<nav aria-label="breadcrumb"><ul><li><a href="/admin">{{$.Lang.T "Verwaltung"}}</a></li><li>{{$.Lang.T "Team"}}</li></ul></nav>
 <header class="cal-head">
-  <h1>Team, Urlaub &amp; Qualifikationen</h1>
+  <h1>{{$.Lang.T "Team, Urlaub & Qualifikationen"}}</h1>
   <div class="year-picker">
     <span class="muted small">Urlaubsjahr:</span>
-    <div class="seg" role="group" aria-label="Urlaubsjahr">
+    <div class="seg" role="group" aria-label="{{$.Lang.T "Urlaubsjahr"}}">
       <a href="/admin/team?jahr={{.PrevYear}}">← {{.PrevYear}}</a>
       <a href="/admin/team?jahr={{.Year}}" aria-current="page">{{.Year}}</a>
       <a href="/admin/team?jahr={{.NextYear}}">{{.NextYear}} →</a>
@@ -14,22 +14,22 @@
 </header>
 
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
-{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">{{$.Lang.T "Gespeichert."}}</p>{{end}}
 
 <article>
-  <h2>Behandelnde ({{len .Members}})</h2>
+  <h2>{{$.Lang.T "Behandelnde ("}}{{len .Members}})</h2>
   {{if .Members}}
   <div class="tablewrap">
   <table class="list">
     <thead>
       <tr>
-        <th>Name</th>
-        <th>Beruf / Funktion</th>
-        <th>Kontakt</th>
-        <th>Std./Woche</th>
+        <th>{{$.Lang.T "Name"}}</th>
+        <th>{{$.Lang.T "Beruf / Funktion"}}</th>
+        <th>{{$.Lang.T "Kontakt"}}</th>
+        <th>{{$.Lang.T "Std./Woche"}}</th>
         <th>Überstunden {{.Year}}</th>
-        <th>Urlaub {{.Year}}</th>
-        <th>Zertifikate</th>
+        <th>{{$.Lang.T "Urlaub"}} {{.Year}}</th>
+        <th>{{$.Lang.T "Zertifikate"}}</th>
         <th></th>
       </tr>
     </thead>
@@ -38,46 +38,46 @@
       <tr>
         <td>
           <a href="/admin/team/{{.Profile.ID}}?jahr={{$.Year}}"><strong>{{.Profile.Name}}</strong></a>{{with .Profile.AcademicTitle}} <small class="muted">({{.}})</small>{{end}}
-          {{if not .Profile.Active}}<br><small class="muted">inaktiv</small>{{end}}
+          {{if not .Profile.Active}}<br><small class="muted">{{$.Lang.T "inaktiv"}}</small>{{end}}
         </td>
         <td>{{if .Profile.DisplayProfession}}{{.Profile.DisplayProfession}}{{else}}<span class="muted">—</span>{{end}}</td>
         <td class="muted">{{.Profile.Email}}{{if and .Profile.Email .Profile.Phone}}<br>{{end}}{{.Profile.Phone}}</td>
         <td>{{if gt .Profile.WeeklyHours 0.0}}{{fmtNum .Profile.WeeklyHours}} h{{else}}—{{end}}</td>
         <td>{{if or .Overtime.HasSchedule (gt .Overtime.TakenHours 0.0)}}<span class="{{if gt .Overtime.NetHours 0.0}}ot-pos{{else if lt .Overtime.NetHours 0.0}}ot-neg{{end}}">{{if gt .Overtime.NetHours 0.0}}+{{end}}{{fmtNum .Overtime.NetHours}} h</span>{{else}}<span class="muted">—</span>{{end}}</td>
         <td>
-          <strong>{{fmtNum .Vacation.VacationUsed}}</strong> / {{.Vacation.Entitlement}} Tage<br>
-          <small class="muted">Rest: {{fmtNum .Vacation.TotalLeft}} T.{{if and (gt .Vacation.CarryoverDays 0.0) (not .Vacation.CarryoverExpired)}} (inkl. {{fmtNum .Vacation.CarryoverLeft}} aus {{.Vacation.PrevYear}}){{end}}{{if gt .Vacation.TrainingDays 0.0}} · Fortb. {{fmtNum .Vacation.TrainingDays}}{{end}}</small>
+          <strong>{{fmtNum .Vacation.VacationUsed}}</strong> / {{.Vacation.Entitlement}} {{$.Lang.T "Tage"}}<br>
+          <small class="muted">{{$.Lang.T "Rest:"}} {{fmtNum .Vacation.TotalLeft}} T.{{if and (gt .Vacation.CarryoverDays 0.0) (not .Vacation.CarryoverExpired)}} {{$.Lang.T "(inkl."}} {{fmtNum .Vacation.CarryoverLeft}} aus {{.Vacation.PrevYear}}){{end}}{{if gt .Vacation.TrainingDays 0.0}} {{$.Lang.T "· Fortb."}} {{fmtNum .Vacation.TrainingDays}}{{end}}</small>
         </td>
         <td>
-          {{.ValidCount}} gültig
-          {{if gt .ExpiringCount 0}}<br><small class="warn">{{.ExpiringCount}} läuft bald ab</small>{{end}}
-          {{if gt .ExpiredCount 0}}<br><small class="error">{{.ExpiredCount}} abgelaufen</small>{{end}}
+          {{.ValidCount}} {{$.Lang.T "gültig"}}
+          {{if gt .ExpiringCount 0}}<br><small class="warn">{{.ExpiringCount}} {{$.Lang.T "läuft bald ab"}}</small>{{end}}
+          {{if gt .ExpiredCount 0}}<br><small class="error">{{.ExpiredCount}} {{$.Lang.T "abgelaufen"}}</small>{{end}}
         </td>
-        <td class="nowrap"><a href="/admin/team/{{.Profile.ID}}?jahr={{$.Year}}">Profil öffnen</a></td>
+        <td class="nowrap"><a href="/admin/team/{{.Profile.ID}}?jahr={{$.Year}}">{{$.Lang.T "Profil öffnen"}}</a></td>
       </tr>
     {{end}}
     </tbody>
   </table>
   </div>
   {{else}}
-  <p class="muted">Noch keine Behandelnden angelegt.</p>
+  <p class="muted">{{$.Lang.T "Noch keine Behandelnden angelegt."}}</p>
   {{end}}
 
   <details{{if not .Members}} open{{end}}>
-    <summary>+ Teammitglied anlegen</summary>
+    <summary>{{$.Lang.T "+ Teammitglied anlegen"}}</summary>
     <form method="post" action="/admin/team">
       <div class="grid">
-        <label>Name <input name="name" required placeholder="z. B. Anna Schmidt"></label>
-        <label>Akad. Titel / Abschluss (optional)
-          <input name="academic_title" list="academic-titles" placeholder="z. B. B.Sc., B.A., M.Sc., Dr.">
+        <label>{{$.Lang.T "Name"}} <input name="name" required placeholder="{{$.Lang.T "z. B. Anna Schmidt"}}"></label>
+        <label>{{$.Lang.T "Akad. Titel / Abschluss (optional)"}}
+          <input name="academic_title" list="academic-titles" placeholder="{{$.Lang.T "z. B. B.Sc., B.A., M.Sc., Dr."}}">
         </label>
-        <label>Grundberuf
+        <label>{{$.Lang.T "Grundberuf"}}
           <select name="profession_key">
-            <option value="">— bitte wählen —</option>
+            <option value="">{{$.Lang.T "— bitte wählen —"}}</option>
             {{range .TeamProfessions}}<option value="{{.Key}}">{{.Label}}</option>{{end}}
           </select>
         </label>
-        <label>Funktion / Zusatz (optional) <input name="profession" placeholder="z. B. Praxisleitung, Sekt. HP"></label>
+        <label>{{$.Lang.T "Funktion / Zusatz (optional)"}} <input name="profession" placeholder="{{$.Lang.T "z. B. Praxisleitung, Sekt. HP"}}"></label>
       </div>
       <datalist id="academic-titles">
         <option value="B.Sc."><option value="B.A."><option value="M.Sc."><option value="M.A.">
@@ -87,29 +87,29 @@
         <option value="Dipl.-Med.päd.">
       </datalist>
       <div class="grid">
-        <label>Eintrittsdatum <input type="date" name="hired_at"></label>
-        <label>E-Mail <input type="email" name="email" placeholder="optional"></label>
-        <label>Telefon <input name="phone" placeholder="optional"></label>
-        <label>Wochenstunden <input name="weekly_hours" inputmode="decimal" placeholder="z. B. 38,5"></label>
-        <label>Urlaubsanspruch (Tage/Jahr) <input type="number" name="annual_vacation_days" value="30" min="0" max="365"></label>
+        <label>{{$.Lang.T "Eintrittsdatum"}} <input type="date" name="hired_at"></label>
+        <label>{{$.Lang.T "E-Mail"}} <input type="email" name="email" placeholder="{{$.Lang.T "optional"}}"></label>
+        <label>{{$.Lang.T "Telefon"}} <input name="phone" placeholder="{{$.Lang.T "optional"}}"></label>
+        <label>{{$.Lang.T "Wochenstunden"}} <input name="weekly_hours" inputmode="decimal" placeholder="z. B. 38,5"></label>
+        <label>{{$.Lang.T "Urlaubsanspruch (Tage/Jahr)"}} <input type="number" name="annual_vacation_days" value="30" min="0" max="365"></label>
       </div>
-      <label>Adresse <input name="address" placeholder="optional"></label>
-      <label>Notizen <textarea name="notes" rows="2" placeholder="intern, optional"></textarea></label>
-      <button type="submit">Teammitglied anlegen</button>
+      <label>{{$.Lang.T "Adresse"}} <input name="address" placeholder="{{$.Lang.T "optional"}}"></label>
+      <label>{{$.Lang.T "Notizen"}} <textarea name="notes" rows="2" placeholder="{{$.Lang.T "intern, optional"}}"></textarea></label>
+      <button type="submit">{{$.Lang.T "Teammitglied anlegen"}}</button>
     </form>
   </details>
 </article>
 
 {{if and .Members .CertTypes}}
 <article id="matrix">
-  <h2>Zertifikats-Matrix (GKV-Anlage 7 &amp; eigene Zertifikatspositionen)</h2>
-  <p class="muted">Zeigt gültige (✓), bald ablaufende (⚠), abgelaufene (abgel.) sowie für den jeweiligen Grundberuf nicht zulässige (n. z.) Zertifikatspositionen. Grundausbildungs-Leistungen (z. B. KG, KG-AT/Muko, KMT, BGM, Wärme, Elektro) benötigen kein GKV-Zertifikat.</p>
+  <h2>{{$.Lang.T "Zertifikats-Matrix (GKV-Anlage 7 & eigene Zertifikatspositionen)"}}</h2>
+  <p class="muted">{{$.Lang.T "Zeigt gültige (✓), bald ablaufende (⚠), abgelaufene (abgel.) sowie für den jeweiligen Grundberuf nicht zulässige (n. z.) Zertifikatspositionen. Grundausbildungs-Leistungen (z. B. KG, KG-AT/Muko, KMT, BGM, Wärme, Elektro) benötigen kein GKV-Zertifikat."}}</p>
   <div class="tablewrap">
   <table class="list matrix-table">
     <thead>
       <tr>
-        <th>Behandelnde</th>
-        <th>Grundberuf</th>
+        <th>{{$.Lang.T "Behandelnde"}}</th>
+        <th>{{$.Lang.T "Grundberuf"}}</th>
         {{range .CertTypes}}<th title="{{.Name}} ({{.AllowedProfessionsLabel}})">{{if .Abbr}}{{.Abbr}}{{else}}{{.Name}}{{end}}*</th>{{end}}
       </tr>
     </thead>
@@ -134,55 +134,55 @@
 {{end}}
 
 <article id="kostentraeger">
-  <h2>Zertifikatspflicht je Kostenträger</h2>
-  <p class="muted">Bei Kostenträgern mit Zertifikatspflicht werden beim Buchen zertifikatspflichtiger Behandlungsarten nur Behandelnde mit gültiger (nicht abgelaufener) Qualifikation angeboten.</p>
+  <h2>{{$.Lang.T "Zertifikatspflicht je Kostenträger"}}</h2>
+  <p class="muted">{{$.Lang.T "Bei Kostenträgern mit Zertifikatspflicht werden beim Buchen zertifikatspflichtiger Behandlungsarten nur Behandelnde mit gültiger (nicht abgelaufener) Qualifikation angeboten."}}</p>
   <form method="post" action="/admin/kostentraeger">
     <div class="tablewrap">
     <table class="list">
-      <thead><tr><th>Kostenträger</th><th>Zertifikat erforderlich?</th><th>Grundlage</th></tr></thead>
+      <thead><tr><th>{{$.Lang.T "Kostenträger"}}</th><th>{{$.Lang.T "Zertifikat erforderlich?"}}</th><th>{{$.Lang.T "Grundlage"}}</th></tr></thead>
       <tbody>
       {{range .PayerRules}}
         <tr>
           <td><strong>{{.Label}}</strong></td>
-          <td><label class="checkline"><input type="checkbox" name="payer_{{.PayerKind}}" value="1"{{if .LicenceRequired}} checked{{end}}> Pflicht</label></td>
+          <td><label class="checkline"><input type="checkbox" name="payer_{{.PayerKind}}" value="1"{{if .LicenceRequired}} checked{{end}}> {{$.Lang.T "Pflicht"}}</label></td>
           <td class="muted">{{.Basis}}</td>
         </tr>
       {{end}}
       </tbody>
     </table>
     </div>
-    <button type="submit" class="secondary">Kostenträger-Regeln speichern</button>
+    <button type="submit" class="secondary">{{$.Lang.T "Kostenträger-Regeln speichern"}}</button>
   </form>
 </article>
 
 <article id="behandlungsarten">
-  <h2>Behandlungsarten &amp; GKV-Zertifikatspositionen verwalten</h2>
-  <p class="muted">Voreingestellt gemäß <strong>Anlage 7 &amp; Anlage 1 (§ 125 Abs. 1 SGB V)</strong>: Zertifikatspflichtig sind in der GKV ausschließlich MT, MLD/KPE (Physiotherapeut*in &amp; Masseur*in / med. Bademeister*in), KG-Gerät sowie getrennt KG-ZNS nach Bobath (Erw./Kinder), Vojta (Erw./Kinder) und PNF (Erw.). Weitere Praxis- oder Privatleistungen (z. B. Osteopathie) können frei ergänzt werden.</p>
+  <h2>{{$.Lang.T "Behandlungsarten & GKV-Zertifikatspositionen verwalten"}}</h2>
+  <p class="muted">{{$.Lang.T "Voreingestellt gemäß"}} <strong>{{$.Lang.T "Anlage 7 & Anlage 1 (§ 125 Abs. 1 SGB V)"}}</strong>{{$.Lang.T ": Zertifikatspflichtig sind in der GKV ausschließlich MT, MLD/KPE (Physiotherapeut*in & Masseur*in / med. Bademeister*in), KG-Gerät sowie getrennt KG-ZNS nach Bobath (Erw./Kinder), Vojta (Erw./Kinder) und PNF (Erw.). Weitere Praxis- oder Privatleistungen (z. B. Osteopathie) können frei ergänzt werden."}}</p>
   <div class="tablewrap">
   <table class="list">
-    <thead><tr><th>Bezeichnung</th><th>Kürzel</th><th>Zulässige Berufe</th><th>Zertifikat</th><th>Gruppe</th><th>Dauer (Min.)</th><th></th></tr></thead>
+    <thead><tr><th>{{$.Lang.T "Bezeichnung"}}</th><th>{{$.Lang.T "Kürzel"}}</th><th>{{$.Lang.T "Zulässige Berufe"}}</th><th>{{$.Lang.T "Zertifikat"}}</th><th>{{$.Lang.T "Gruppe"}}</th><th>{{$.Lang.T "Dauer (Min.)"}}</th><th></th></tr></thead>
     <tbody>
     {{range .Types}}
       {{$tt := .}}
       <tr>
         <td>
           <form method="post" action="/admin/behandlungsarten/{{.ID}}" id="tt-{{.ID}}" class="inline">
-            <input name="name" value="{{.Name}}" aria-label="Bezeichnung" required>
+            <input name="name" value="{{.Name}}" aria-label="{{$.Lang.T "Bezeichnung"}}" required>
           </form>
         </td>
-        <td><input name="abbr" value="{{.Abbr}}" form="tt-{{.ID}}" aria-label="Kürzel" class="abbr-input"></td>
+        <td><input name="abbr" value="{{.Abbr}}" form="tt-{{.ID}}" aria-label="{{$.Lang.T "Kürzel"}}" class="abbr-input"></td>
         <td>
-          <select name="allowed_professions" form="tt-{{.ID}}" aria-label="Zulässige Berufe">
+          <select name="allowed_professions" form="tt-{{.ID}}" aria-label="{{$.Lang.T "Zulässige Berufe"}}">
             {{range $.AllowedProfessionChoices}}<option value="{{.Value}}"{{if eq $tt.AllowedProfessions .Value}} selected{{end}}>{{.Label}}</option>{{end}}
           </select>
         </td>
-        <td><label class="checkline"><input type="checkbox" name="licence_required" value="1" form="tt-{{.ID}}"{{if .LicenceRequired}} checked{{end}}> Pflicht</label></td>
-        <td><label class="checkline"><input type="checkbox" name="is_group" value="1" form="tt-{{.ID}}"{{if .IsGroup}} checked{{end}}> Gruppe</label></td>
-        <td><input type="number" name="default_duration" value="{{.DefaultDuration}}" form="tt-{{.ID}}" min="0" max="480" class="num" aria-label="Standarddauer"></td>
+        <td><label class="checkline"><input type="checkbox" name="licence_required" value="1" form="tt-{{.ID}}"{{if .LicenceRequired}} checked{{end}}> {{$.Lang.T "Pflicht"}}</label></td>
+        <td><label class="checkline"><input type="checkbox" name="is_group" value="1" form="tt-{{.ID}}"{{if .IsGroup}} checked{{end}}> {{$.Lang.T "Gruppe"}}</label></td>
+        <td><input type="number" name="default_duration" value="{{.DefaultDuration}}" form="tt-{{.ID}}" min="0" max="480" class="num" aria-label="{{$.Lang.T "Standarddauer"}}"></td>
         <td class="nowrap">
-          <button type="submit" form="tt-{{.ID}}" class="secondary outline small">Speichern</button>
+          <button type="submit" form="tt-{{.ID}}" class="secondary outline small">{{$.Lang.T "Speichern"}}</button>
           <form method="post" action="/admin/behandlungsarten/{{.ID}}/loeschen" class="inline">
-            <button type="submit" class="link small-link" title="Löschen">✕</button>
+            <button type="submit" class="link small-link" title="{{$.Lang.T "Löschen"}}">✕</button>
           </form>
         </td>
       </tr>
@@ -192,20 +192,20 @@
   </div>
   <form method="post" action="/admin/behandlungsarten">
     <div class="grid">
-      <label>Neue Behandlungsart <input name="name" required placeholder="z. B. Osteopathie oder Sportphysiotherapie"></label>
-      <label>Kürzel <input name="abbr" placeholder="z. B. OST"></label>
-      <label>Zulässige Berufe
+      <label>{{$.Lang.T "Neue Behandlungsart"}} <input name="name" required placeholder="{{$.Lang.T "z. B. Osteopathie oder Sportphysiotherapie"}}"></label>
+      <label>{{$.Lang.T "Kürzel"}} <input name="abbr" placeholder="{{$.Lang.T "z. B. OST"}}"></label>
+      <label>{{$.Lang.T "Zulässige Berufe"}}
         <select name="allowed_professions">
           {{range .AllowedProfessionChoices}}<option value="{{.Value}}">{{.Label}}</option>{{end}}
         </select>
       </label>
-      <label>Standarddauer (Min.) <input type="number" name="default_duration" value="30" min="0" max="480"></label>
+      <label>{{$.Lang.T "Standarddauer (Min.)"}} <input type="number" name="default_duration" value="30" min="0" max="480"></label>
     </div>
     <div class="checkrow">
-      <label class="checkline"><input type="checkbox" name="licence_required" value="1"> Zertifikat erforderlich (bei zertifikatspflichtigen Kostenträgern)</label>
-      <label class="checkline"><input type="checkbox" name="is_group" value="1"> Gruppentherapie</label>
+      <label class="checkline"><input type="checkbox" name="licence_required" value="1"> {{$.Lang.T "Zertifikat erforderlich (bei zertifikatspflichtigen Kostenträgern)"}}</label>
+      <label class="checkline"><input type="checkbox" name="is_group" value="1"> {{$.Lang.T "Gruppentherapie"}}</label>
     </div>
-    <button type="submit" class="secondary">+ Behandlungsart anlegen</button>
+    <button type="submit" class="secondary">{{$.Lang.T "+ Behandlungsart anlegen"}}</button>
   </form>
 </article>
 {{end}}

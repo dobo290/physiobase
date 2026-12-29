@@ -1,71 +1,71 @@
-{{define "title"}}{{if .New}}Neu: {{kindLabel .E.Kind}}{{else}}{{.E.Title}} bearbeiten{{end}}{{end}}
+{{define "title"}}{{if .New}}{{$.Lang.T "Neu:"}} {{kindLabel .E.Kind}}{{else}}{{.E.Title}} {{$.Lang.T "bearbeiten"}}{{end}}{{end}}
 {{define "content"}}
 {{$e := .E}}
 <article>
-  <h2>{{if .New}}Neu: {{kindLabel $e.Kind}}{{else}}Bearbeiten{{end}}</h2>
+  <h2>{{if .New}}{{$.Lang.T "Neu:"}} {{kindLabel $e.Kind}}{{else}}{{$.Lang.T "Bearbeiten"}}{{end}}</h2>
   {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
   <form method="post" action="{{if .New}}/eintrag/neu{{else}}/eintrag/{{$e.ID}}/bearbeiten{{end}}">
     {{if .LinkFrom}}<input type="hidden" name="link_from" value="{{.LinkFrom}}">{{end}}
     <div class="grid">
-      <label>Art
+      <label>{{$.Lang.T "Art"}}
         <select name="kind">
           {{range .Kinds}}<option value="{{.Key}}"{{if eq .Key $e.Kind}} selected{{end}}>{{.Label}}</option>{{end}}
         </select>
       </label>
-      <label>Körperregion
-        <input name="region" value="{{$e.Region}}" list="regions" placeholder="z. B. Knie, LWS, Schulter">
+      <label>{{$.Lang.T "Körperregion"}}
+        <input name="region" value="{{$e.Region}}" list="regions" placeholder="{{$.Lang.T "z. B. Knie, LWS, Schulter"}}">
         <datalist id="regions">{{range .Regions}}<option value="{{.}}">{{end}}</datalist>
       </label>
     </div>
-    <label>Titel <input name="title" value="{{$e.Title}}" required{{if .New}} autofocus{{end}}></label>
-    <label>Kurzbeschreibung <textarea name="summary" rows="2" placeholder="Ein, zwei Sätze – erscheint in der Übersicht">{{$e.Summary}}</textarea></label>
-    <label>Schlagworte <input name="tags" value="{{$e.Tags}}" placeholder="durch Komma getrennt: Sehne, Sport, Überlastung"></label>
-    <label>Inhalt
+    <label>{{$.Lang.T "Titel"}} <input name="title" value="{{$e.Title}}" required{{if .New}} autofocus{{end}}></label>
+    <label>{{$.Lang.T "Kurzbeschreibung"}} <textarea name="summary" rows="2" placeholder="{{$.Lang.T "Ein, zwei Sätze – erscheint in der Übersicht"}}">{{$e.Summary}}</textarea></label>
+    <label>{{$.Lang.T "Schlagworte"}} <input name="tags" value="{{$e.Tags}}" placeholder="{{$.Lang.T "durch Komma getrennt: Sehne, Sport, Überlastung"}}"></label>
+    <label>{{$.Lang.T "Inhalt"}}
       <textarea name="body" rows="16" class="mono" placeholder="## Befund&#10;- …&#10;&#10;## Behandlung&#10;1. …">{{$e.Body}}</textarea>
-      <small>Markdown: <code>## Überschrift</code>, <code>- Liste</code>, <code>**fett**</code>, Tabellen mit <code>| a | b |</code></small>
+      <small>{{$.Lang.T "Markdown:"}} <code>## Überschrift</code>, <code>- Liste</code>, <code>**fett**</code>{{$.Lang.T ", Tabellen mit"}} <code>| a | b |</code></small>
     </label>
 
     {{if eq $e.Kind "test"}}
     <fieldset class="fragebogen-editor">
-      <legend>Fragebogen (Punkteskala) – optional</legend>
-      <label class="consent"><input type="checkbox" name="fragebogen_an" value="1"{{if .E.Schema}} checked{{end}}> Dieser Test ist ein Fragebogen mit Punkten</label>
+      <legend>{{$.Lang.T "Fragebogen (Punkteskala) – optional"}}</legend>
+      <label class="consent"><input type="checkbox" name="fragebogen_an" value="1"{{if .E.Schema}} checked{{end}}> {{$.Lang.T "Dieser Test ist ein Fragebogen mit Punkten"}}</label>
       <div id="_fq" {{if not .E.Schema}}hidden{{end}}>
-        <label>Auswertung
+        <label>{{$.Lang.T "Auswertung"}}
           <select name="fragebogen_richtung">
-            <option value="">(keine Richtung)</option>
-            <option value="lower"{{if eq .FRichtung "lower"}} selected{{end}}>niedriger ist besser</option>
-            <option value="higher"{{if eq .FRichtung "higher"}} selected{{end}}>höher ist besser</option>
+            <option value="">{{$.Lang.T "(keine Richtung)"}}</option>
+            <option value="lower"{{if eq .FRichtung "lower"}} selected{{end}}>{{$.Lang.T "niedriger ist besser"}}</option>
+            <option value="higher"{{if eq .FRichtung "higher"}} selected{{end}}>{{$.Lang.T "höher ist besser"}}</option>
           </select>
         </label>
         <div class="tablewrap">
           <table class="etable qdef" data-table="qdef">
-            <thead><tr><th>Frage</th><th>Max. Punkte</th></tr></thead>
+            <thead><tr><th>{{$.Lang.T "Frage"}}</th><th>{{$.Lang.T "Max. Punkte"}}</th></tr></thead>
             <tbody>
             {{range $i, $it := .FItems}}<tr>
-              <td><input name="d.{{$i}}.q" value="{{$it.Q}}" aria-label="Frage" required></td>
-              <td><input name="d.{{$i}}.max" type="number" min="1" step="1" value="{{$it.Max}}" aria-label="Maximale Punkte" class="num" required></td>
+              <td><input name="d.{{$i}}.q" value="{{$it.Q}}" aria-label="{{$.Lang.T "Frage"}}" required></td>
+              <td><input name="d.{{$i}}.max" type="number" min="1" step="1" value="{{$it.Max}}" aria-label="{{$.Lang.T "Maximale Punkte"}}" class="num" required></td>
             </tr>{{end}}
             </tbody>
           </table>
         </div>
         <input type="hidden" name="d.n" value="{{len .FItems}}">
-        <button type="button" class="addrow js-only secondary outline small" data-table="qdef">+ Frage</button>
-        <small class="muted">Jede Frage wird mit 0 bis zur Maximalpunktzahl beantwortet; die Punkte werden aufsummiert.</small>
+        <button type="button" class="addrow js-only secondary outline small" data-table="qdef">{{$.Lang.T "+ Frage"}}</button>
+        <small class="muted">{{$.Lang.T "Jede Frage wird mit 0 bis zur Maximalpunktzahl beantwortet; die Punkte werden aufsummiert."}}</small>
       </div>
     </fieldset>
     {{end}}
 
     <fieldset class="exercise">
-      <legend>Nur für Übungen</legend>
-      <label>Standard-Dosierung <input name="dosage" value="{{$e.Dosage}}" placeholder="z. B. 3 × 12 Wdh., 2× täglich"></label>
-      <label>Anleitung für Patienten (Handout)
-        <textarea name="patient_text" rows="6" placeholder="Einfache Sprache, Sie-Form. Wird im Handout gedruckt.">{{$e.PatientText}}</textarea>
+      <legend>{{$.Lang.T "Nur für Übungen"}}</legend>
+      <label>{{$.Lang.T "Standard-Dosierung"}} <input name="dosage" value="{{$e.Dosage}}" placeholder="{{$.Lang.T "z. B. 3 × 12 Wdh., 2× täglich"}}"></label>
+      <label>{{$.Lang.T "Anleitung für Patienten (Handout)"}}
+        <textarea name="patient_text" rows="6" placeholder="{{$.Lang.T "Einfache Sprache, Sie-Form. Wird im Handout gedruckt."}}">{{$e.PatientText}}</textarea>
       </label>
     </fieldset>
 
     <div class="actions">
-      <button type="submit">Speichern</button>
-      <a role="button" class="secondary outline" href="{{if .New}}/{{else}}/eintrag/{{$e.ID}}{{end}}">Abbrechen</a>
+      <button type="submit">{{$.Lang.T "Speichern"}}</button>
+      <a role="button" class="secondary outline" href="{{if .New}}/{{else}}/eintrag/{{$e.ID}}{{end}}">{{$.Lang.T "Abbrechen"}}</a>
     </div>
   </form>
 </article>

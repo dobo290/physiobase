@@ -2,14 +2,14 @@
 {{define "content"}}
 {{if .Demo}}
 <article class="demo-box">
-  <h2>Demo-Vorschau</h2>
-  <p>Anmelden mit <strong>admin</strong> / <strong>demo1234</strong>. Alle Änderungen werden <strong>beim Abmelden gelöscht</strong>.</p>
-  <p class="muted">Besucher: heute {{.DemoInfo.Today}} · letzte 7 Tage {{.DemoInfo.Week}} · gesamt {{.DemoInfo.Total}} (nur nach Einwilligung).</p>
-  <form method="post" action="/demo/reset" class="inline"><button type="submit" class="secondary outline small">Demo zurücksetzen</button></form>
-  <p class="muted"><a href="https://feedback.gpl-nas.de/feedback" target="_blank" rel="noopener">Feedback &amp; Wünsche</a></p>
+  <h2>{{$.Lang.T "Demo-Vorschau"}}</h2>
+  <p>{{$.Lang.T "Anmelden mit"}} <strong>admin</strong> / <strong>{{$.Lang.T "demo1234"}}</strong>{{$.Lang.T ". Alle Änderungen werden"}} <strong>{{$.Lang.T "beim Abmelden gelöscht"}}</strong>.</p>
+  <p class="muted">{{$.Lang.T "Besucher: heute"}} {{.DemoInfo.Today}} {{$.Lang.T "· letzte 7 Tage"}} {{.DemoInfo.Week}} {{$.Lang.T "· gesamt"}} {{.DemoInfo.Total}} {{$.Lang.T "(nur nach Einwilligung)."}}</p>
+  <form method="post" action="/demo/reset" class="inline"><button type="submit" class="secondary outline small">{{$.Lang.T "Demo zurücksetzen"}}</button></form>
+  <p class="muted"><a href="https://feedback.gpl-nas.de/feedback" target="_blank" rel="noopener">{{$.Lang.T "Feedback & Wünsche"}}</a></p>
 </article>
 {{end}}
-<p class="muted login-version">PhysioBase {{.Version}}</p>
+<p class="muted login-version">{{$.Lang.T "PhysioBase"}} {{.Version}}</p>
 <article class="narrow">
   <h2>{{$.Lang.T "Anmelden"}}</h2>
   {{with .Error}}<p class="error" role="alert">{{$.Lang.T .}}</p>{{end}}

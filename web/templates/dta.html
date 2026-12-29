@@ -1,12 +1,12 @@
 {{define "title"}}GKV-Vorprüfung{{end}}
 {{define "content"}}
-<nav aria-label="breadcrumb"><ul><li><a href="/abrechnung">Abrechnung</a></li><li><a href="/rezept/{{.RX.ID}}#abrechnung">Verordnung #{{.RX.ID}}</a></li><li>GKV-Vorprüfung</li></ul></nav>
+<nav aria-label="breadcrumb"><ul><li><a href="/abrechnung">{{$.Lang.T "Abrechnung"}}</a></li><li><a href="/rezept/{{.RX.ID}}#abrechnung">{{$.Lang.T "Verordnung #"}}{{.RX.ID}}</a></li><li>GKV-Vorprüfung</li></ul></nav>
 <h1>GKV-Vorprüfung · § 302 SGB V</h1>
 <article class="cal-absent-banner">
   <strong>Nur lokale Prüfdatei &amp; Nachrichtenvorschau — nicht versandfähig!</strong>
   <p>Keine Signatur, keine Verschlüsselung (PKCS#7/CMS), kein Versand und keine Änderung des Rechnungsstatus. Für echten Live-Versand sind weiterhin ein ITSG-Zertifikat, offizielle Kostenträgerdateien und ein bestandener GKV-Annahmetest erforderlich (<a href="/admin/einstellungen">Standard-IKs in den Einstellungen hinterlegen</a>).</p>
 </article>
-<p>{{profLabel .RX.Profession}} · {{len .Billing.CompletedAppointments}} durchgeführte Termine · Brutto {{money .Billing.ActualGrossCents}} · Zuzahlung {{money .Billing.TotalCopayCents}}</p>
+<p>{{profLabel .RX.Profession}} · {{len .Billing.CompletedAppointments}} durchgeführte Termine · Brutto {{money .Billing.ActualGrossCents}} {{$.Lang.T "· Zuzahlung"}} {{money .Billing.TotalCopayCents}}</p>
 <p class="muted small">Angaben aus der Originalverordnung und der Vergütungsvereinbarung übernehmen. Formulareingaben werden nicht dauerhaft gespeichert.</p>
 <form method="post" action="/rezept/{{.RX.ID}}/abrechnung/dta">
   <div class="grid">
@@ -18,7 +18,7 @@
     </label>
     <label>Abrechnungscode <input name="gruppe" maxlength="2" value="{{.Profile.Group}}" placeholder="22"><small class="muted">22 Physio · 23–25 Sprache · 26 Ergo</small></label>
     <label>Tarifkennzeichen <input name="tarif" maxlength="5" value="{{.Profile.Tariff}}" placeholder="z. B. 22000"></label>
-    <label>Verordnungsart <input name="art" maxlength="2" placeholder="03 oder 04" value="{{.Profile.Kind}}"></label>
+    <label>{{$.Lang.T "Verordnungsart"}} <input name="art" maxlength="2" placeholder="03 oder 04" value="{{.Profile.Kind}}"></label>
   </div>
   <div class="grid">
     <label>Leitsymptomatik (a/b/c/individuell) <input name="symptome" maxlength="4" placeholder="z. B. 1010" value="{{.Profile.Symptoms}}"></label>
@@ -30,7 +30,7 @@
       <label>Praxis-IK (Absender) <input name="sender_ik" maxlength="9" inputmode="numeric" value="{{.Profile.SenderIK}}" placeholder="z. B. 260326822"></label>
       <label>Datenannahmestellen-IK (Empfänger) <input name="recipient_ik" maxlength="9" inputmode="numeric" value="{{.Profile.RecipientIK}}" placeholder="9-stellig"></label>
       <label>Kostenträger-IK <input name="insurer_ik" maxlength="9" inputmode="numeric" value="{{.Profile.InsurerIK}}" placeholder="9-stellig"></label>
-      <label>Ziel-E-Mail (nur .auf-Vorschau) <input name="recipient_email" type="email" value="{{.Profile.RecipientEmail}}" placeholder="optional"></label>
+      <label>Ziel-E-Mail (nur .auf-Vorschau) <input name="recipient_email" type="email" value="{{.Profile.RecipientEmail}}" placeholder="{{$.Lang.T "optional"}}"></label>
     </div>
   </fieldset>
   <div class="actions">

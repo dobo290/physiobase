@@ -1,76 +1,76 @@
-{{define "title"}}Benutzer{{end}}
+{{define "title"}}{{$.Lang.T "Benutzer"}}{{end}}
 {{define "content"}}
-<nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li>Benutzer</li></ul></nav>
-<h2>Benutzer</h2>
-{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+<nav aria-label="breadcrumb"><ul><li><a href="/admin">{{$.Lang.T "Verwaltung"}}</a></li><li>{{$.Lang.T "Benutzer"}}</li></ul></nav>
+<h2>{{$.Lang.T "Benutzer"}}</h2>
+{{if .Saved}}<p class="ok" role="status">{{$.Lang.T "Gespeichert."}}</p>{{end}}
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 <div class="tablewrap"><table class="list">
-  <thead><tr><th>Benutzer</th><th>Rolle</th><th>2FA / Passkeys</th><th>Passwort</th><th class="hide-sm">Letzte Anmeldung</th></tr></thead>
+  <thead><tr><th>{{$.Lang.T "Benutzer"}}</th><th>{{$.Lang.T "Rolle"}}</th><th>{{$.Lang.T "2FA / Passkeys"}}</th><th>{{$.Lang.T "Passwort"}}</th><th class="hide-sm">{{$.Lang.T "Letzte Anmeldung"}}</th></tr></thead>
   <tbody>{{range .Users}}
     <tr{{if not .Active}} class="inactive"{{end}}>
-      <td><a href="/admin/benutzer/{{.ID}}"><strong>{{.Username}}</strong></a>{{with .DisplayName}} <small class="muted">{{.}}</small>{{end}}{{if not .Active}} <small class="muted">(deaktiviert)</small>{{end}}</td>
-      <td>{{if .IsAdmin}}Admin{{else if .IsReception}}Empfang/Assistenz{{else if .IsEditor}}Redaktion{{else}}Benutzer{{end}}</td>
-      <td>{{if .TOTPEnabled}}TOTP{{if gt .Passkeys 0}} · {{end}}{{end}}{{if gt .Passkeys 0}}{{.Passkeys}} Passkey(s){{end}}{{if and (not .TOTPEnabled) (eq .Passkeys 0)}}<span class="muted">kein 2FA</span>{{end}}</td>
+      <td><a href="/admin/benutzer/{{.ID}}"><strong>{{.Username}}</strong></a>{{with .DisplayName}} <small class="muted">{{.}}</small>{{end}}{{if not .Active}} <small class="muted">{{$.Lang.T "(deaktiviert)"}}</small>{{end}}</td>
+      <td>{{if .IsAdmin}}{{$.Lang.T "Admin"}}{{else if .IsReception}}{{$.Lang.T "Empfang/Assistenz"}}{{else if .IsEditor}}{{$.Lang.T "Redaktion"}}{{else}}{{$.Lang.T "Benutzer"}}{{end}}</td>
+      <td>{{if .TOTPEnabled}}TOTP{{if gt .Passkeys 0}} · {{end}}{{end}}{{if gt .Passkeys 0}}{{.Passkeys}} {{$.Lang.T "Passkey(s)"}}{{end}}{{if and (not .TOTPEnabled) (eq .Passkeys 0)}}<span class="muted">{{$.Lang.T "kein 2FA"}}</span>{{end}}</td>
       <td>{{if .PasswordHash}}✓{{else}}—{{end}}</td>
-      <td class="hide-sm">{{if .LastLogin.IsZero}}nie{{else}}{{date .LastLogin}}{{end}}</td>
+      <td class="hide-sm">{{if .LastLogin.IsZero}}{{$.Lang.T "nie"}}{{else}}{{date .LastLogin}}{{end}}</td>
     </tr>{{end}}
   </tbody>
 </table></div>
 
 <article id="vertretungen">
-  <h3>Team-Vertretungen (Locum-Modus)</h3>
-  <p class="muted small">Bei aktiven <a href="/admin/einstellungen#zugriffsrechte">patientenbezogenen Zugriffsrechten</a> darf die Vertreter*in im angegebenen Zeitraum die zugewiesenen Patientenakten der vertretenen Person öffnen.{{if not .AccessScoped}} (Derzeit ist der offene Modus aktiv.){{end}}</p>
+  <h3>{{$.Lang.T "Team-Vertretungen (Locum-Modus)"}}</h3>
+  <p class="muted small">{{$.Lang.T "Bei aktiven"}} <a href="/admin/einstellungen#zugriffsrechte">{{$.Lang.T "patientenbezogenen Zugriffsrechten"}}</a> {{$.Lang.T "darf die Vertreter*in im angegebenen Zeitraum die zugewiesenen Patientenakten der vertretenen Person öffnen."}}{{if not .AccessScoped}} {{$.Lang.T "(Derzeit ist der offene Modus aktiv.)"}}{{end}}</p>
   {{if .Substitutions}}
   <div class="tablewrap"><table class="list">
-    <thead><tr><th>Vertreter*in</th><th>Vertritt</th><th>Zeitraum</th><th class="hide-sm">Hinweis</th><th></th></tr></thead>
+    <thead><tr><th>{{$.Lang.T "Vertreter*in"}}</th><th>{{$.Lang.T "Vertritt"}}</th><th>{{$.Lang.T "Zeitraum"}}</th><th class="hide-sm">{{$.Lang.T "Hinweis"}}</th><th></th></tr></thead>
     <tbody>{{range .Substitutions}}
       <tr>
         <td><strong>{{.SubstituteName}}</strong></td>
         <td>{{.PrincipalName}}</td>
-        <td>{{de .DateFrom}} – {{de .DateTo}}{{if .ActiveOn $.Today}} <span class="ok">(aktiv)</span>{{end}}</td>
+        <td>{{de .DateFrom}} – {{de .DateTo}}{{if .ActiveOn $.Today}} <span class="ok">{{$.Lang.T "(aktiv)"}}</span>{{end}}</td>
         <td class="hide-sm">{{.Note}}</td>
-        <td class="actions"><form method="post" action="/admin/vertretung/{{.ID}}/loeschen" class="inline"><button type="submit" class="link small-link">Beenden</button></form></td>
+        <td class="actions"><form method="post" action="/admin/vertretung/{{.ID}}/loeschen" class="inline"><button type="submit" class="link small-link">{{$.Lang.T "Beenden"}}</button></form></td>
       </tr>
     {{end}}</tbody>
   </table></div>
-  {{else}}<p class="muted">Keine Vertretungen hinterlegt.</p>{{end}}
+  {{else}}<p class="muted">{{$.Lang.T "Keine Vertretungen hinterlegt."}}</p>{{end}}
   {{if gt (len .TherapistUsers) 1}}
   <form method="post" action="/admin/vertretung">
     <div class="grid">
-      <label>Vertreter*in
+      <label>{{$.Lang.T "Vertreter*in"}}
         <select name="substitute_user_id" required>
-          <option value="">Wählen …</option>
+          <option value="">{{$.Lang.T "Wählen …"}}</option>
           {{range .TherapistUsers}}<option value="{{.ID}}">{{.Name}} ({{.Username}})</option>{{end}}
         </select>
       </label>
-      <label>Vertritt
+      <label>{{$.Lang.T "Vertritt"}}
         <select name="principal_user_id" required>
-          <option value="">Wählen …</option>
+          <option value="">{{$.Lang.T "Wählen …"}}</option>
           {{range .TherapistUsers}}<option value="{{.ID}}">{{.Name}} ({{.Username}})</option>{{end}}
         </select>
       </label>
     </div>
     <div class="grid">
-      <label>Von <input type="date" name="date_from" value="{{.Today}}" required></label>
-      <label>Bis <input type="date" name="date_to" value="{{.Today}}" required></label>
-      <label>Hinweis (optional) <input name="note" placeholder="z. B. Urlaub / Krankheit"></label>
+      <label>{{$.Lang.T "Von"}} <input type="date" name="date_from" value="{{.Today}}" required></label>
+      <label>{{$.Lang.T "Bis"}} <input type="date" name="date_to" value="{{.Today}}" required></label>
+      <label>{{$.Lang.T "Hinweis (optional)"}} <input name="note" placeholder="{{$.Lang.T "z. B. Urlaub / Krankheit"}}"></label>
     </div>
-    <button type="submit" class="secondary">Vertretung anlegen</button>
+    <button type="submit" class="secondary">{{$.Lang.T "Vertretung anlegen"}}</button>
   </form>
   {{end}}
 </article>
 
 <article>
-  <h3>Neuer Benutzer</h3>
+  <h3>{{$.Lang.T "Neuer Benutzer"}}</h3>
   <form method="post" action="/admin/benutzer">
     <div class="grid">
-      <label>Benutzername <input name="username" required pattern="[A-Za-z0-9._\-]{2,40}" autocomplete="off" placeholder="z. B. anna"></label>
-      <label>Anzeigename <input name="display_name" placeholder="z. B. Anna Schmidt"></label>
-      <label>Rolle <select name="role"><option value="user">Benutzer</option><option value="reception">Empfang/Assistenz</option><option value="editor">Redaktion</option><option value="admin">Admin</option></select></label>
+      <label>{{$.Lang.T "Benutzername"}} <input name="username" required pattern="[A-Za-z0-9._\-]{2,40}" autocomplete="off" placeholder="{{$.Lang.T "z. B. anna"}}"></label>
+      <label>{{$.Lang.T "Anzeigename"}} <input name="display_name" placeholder="{{$.Lang.T "z. B. Anna Schmidt"}}"></label>
+      <label>{{$.Lang.T "Rolle"}} <select name="role"><option value="user">{{$.Lang.T "Benutzer"}}</option><option value="reception">{{$.Lang.T "Empfang/Assistenz"}}</option><option value="editor">{{$.Lang.T "Redaktion"}}</option><option value="admin">{{$.Lang.T "Admin"}}</option></select></label>
     </div>
-    <label>Startpasswort (optional) <input type="password" name="password" minlength="10" autocomplete="new-password"></label>
-    <small class="muted">Leer lassen empfohlen: Dann entsteht ein Einrichtungs-Link (24 h gültig, einmalig). Die Person öffnet ihn auf ihrem eigenen Gerät und legt dort Passkey oder Passwort selbst fest.</small>
-    <button type="submit">Anlegen</button>
+    <label>{{$.Lang.T "Startpasswort (optional)"}} <input type="password" name="password" minlength="10" autocomplete="new-password"></label>
+    <small class="muted">{{$.Lang.T "Leer lassen empfohlen: Dann entsteht ein Einrichtungs-Link (24 h gültig, einmalig). Die Person öffnet ihn auf ihrem eigenen Gerät und legt dort Passkey oder Passwort selbst fest."}}</small>
+    <button type="submit">{{$.Lang.T "Anlegen"}}</button>
   </form>
 </article>
 {{end}}

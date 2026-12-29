@@ -1,81 +1,78 @@
-{{define "title"}}Konto{{end}}
+{{define "title"}}{{$.Lang.T "Konto"}}{{end}}
 {{define "content"}}
 {{$u := .U}}
-<h2>Mein Konto <small class="muted">@{{$u.Username}}</small></h2>
+<h2>{{$.Lang.T "Mein Konto"}} <small class="muted">@{{$u.Username}}</small></h2>
 {{if .MFAMissing}}
-<p class="error" role="alert"><strong>Zwei-Faktor-Anmeldung erforderlich:</strong> Für diese Installation ist ein zweiter Faktor (Authenticator-App / TOTP oder Passkey) verpflichtend. Bitte richte jetzt mindestens einen Faktor ein, um die Anwendung nutzen zu können.</p>
+<p class="error" role="alert"><strong>{{$.Lang.T "Zwei-Faktor-Anmeldung erforderlich:"}}</strong> {{$.Lang.T "Für diese Installation ist ein zweiter Faktor (Authenticator-App / TOTP oder Passkey) verpflichtend. Bitte richte jetzt mindestens einen Faktor ein, um die Anwendung nutzen zu können."}}</p>
 {{end}}
-{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">{{$.Lang.T "Gespeichert."}}</p>{{end}}
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 
 <article id="passkeys">
-  <h3>Passkeys</h3>
+  <h3>{{$.Lang.T "Passkeys"}}</h3>
   {{if .PK}}
   <ul class="passkeys">{{range .PK}}
-    <li><strong>{{if .Name}}{{.Name}}{{else}}Passkey{{end}}</strong> <small class="muted">angelegt {{date .Created}} · zuletzt benutzt {{if .LastUsed.IsZero}}nie{{else}}{{date .LastUsed}}{{end}}</small>
-      <form method="post" action="/konto/passkey/{{.ID}}/loeschen" class="inline"><button type="submit" class="link" title="Passkey löschen">✕</button></form></li>
+    <li><strong>{{if .Name}}{{.Name}}{{else}}{{$.Lang.T "Passkey"}}{{end}}</strong> <small class="muted">{{$.Lang.T "angelegt"}} {{date .Created}} {{$.Lang.T "· zuletzt benutzt"}} {{if .LastUsed.IsZero}}{{$.Lang.T "nie"}}{{else}}{{date .LastUsed}}{{end}}</small>
+      <form method="post" action="/konto/passkey/{{.ID}}/loeschen" class="inline"><button type="submit" class="link" title="{{$.Lang.T "Passkey löschen"}}">✕</button></form></li>
   {{end}}</ul>
-  {{else}}<p class="muted">Noch keine Passkeys. Mit einem Passkey meldest du dich per Fingerabdruck, Gesicht oder Geräte-PIN an – ohne Passwort.</p>{{end}}
+  {{else}}<p class="muted">{{$.Lang.T "Noch keine Passkeys. Mit einem Passkey meldest du dich per Fingerabdruck, Gesicht oder Geräte-PIN an – ohne Passwort."}}</p>{{end}}
   {{if .PasskeysOn}}
   <div class="row js-only">
-    <input data-passkey-name placeholder="Name, z. B. iPhone oder Laptop" aria-label="Name des Passkeys">
-    <button type="button" data-passkey-register>🔑 Passkey auf diesem Gerät anlegen</button>
+    <input data-passkey-name placeholder="{{$.Lang.T "Name, z. B. iPhone oder Laptop"}}" aria-label="{{$.Lang.T "Name des Passkeys"}}">
+    <button type="button" data-passkey-register>{{$.Lang.T "🔑 Passkey auf diesem Gerät anlegen"}}</button>
   </div>
   <p data-passkey-msg hidden></p>
-  {{else}}<p class="muted">Passkeys gehen nur über die HTTPS-Adresse der Praxis.</p>{{end}}
+  {{else}}<p class="muted">{{$.Lang.T "Passkeys gehen nur über die HTTPS-Adresse der Praxis."}}</p>{{end}}
 </article>
 
 <article id="2fa">
-  <h3>Zwei-Faktor-Anmeldung</h3>
+  <h3>{{$.Lang.T "Zwei-Faktor-Anmeldung"}}</h3>
   {{if .TOTPEnabled}}
-  <p class="ok">Aktiv. Bei der Anmeldung mit Passwort wird zusätzlich ein Code aus deiner Authenticator-App verlangt.</p>
-  <p class="muted">Noch nutzbare Wiederherstellungscodes: {{.CodesLeft}}</p>
+  <p class="ok">{{$.Lang.T "Aktiv. Bei der Anmeldung mit Passwort wird zusätzlich ein Code aus deiner Authenticator-App verlangt."}}</p>
+  <p class="muted">{{$.Lang.T "Noch nutzbare Wiederherstellungscodes:"}} {{.CodesLeft}}</p>
   <form method="post" action="/konto/2fa/loeschen">
-    {{if $u.PasswordHash}}<label>Aktuelles Passwort <input type="password" name="current" required autocomplete="current-password"></label>{{end}}
-    <button type="submit" class="danger">Zwei-Faktor-Anmeldung abschalten</button>
+    {{if $u.PasswordHash}}<label>{{$.Lang.T "Aktuelles Passwort"}} <input type="password" name="current" required autocomplete="current-password"></label>{{end}}
+    <button type="submit" class="danger">{{$.Lang.T "Zwei-Faktor-Anmeldung abschalten"}}</button>
   </form>
-  <small class="muted">Die Anmeldung mit Passkey braucht keinen Code – Fingerabdruck, Gesicht oder Geräte-PIN sind schon ein zweiter Faktor.</small>
+  <small class="muted">{{$.Lang.T "Die Anmeldung mit Passkey braucht keinen Code – Fingerabdruck, Gesicht oder Geräte-PIN sind schon ein zweiter Faktor."}}</small>
   {{else if .TOTPSecret}}
-  <p>Scanne den QR-Code mit einer Authenticator-App (Google Authenticator, Aegis, 1Password, Bitwarden/Vaultwarden …)
-     und gib danach den angezeigten sechsstelligen Code ein.</p>
+  <p>{{$.Lang.T "Scanne den QR-Code mit einer Authenticator-App (Google Authenticator, Aegis, 1Password, Bitwarden/Vaultwarden …) und gib danach den angezeigten sechsstelligen Code ein."}}</p>
   <div class="tosetup">
     <img class="qr" src="/konto/2fa/qr.svg" alt="QR-Code für die Authenticator-App" width="220" height="220">
     <div>
-      <p class="muted">Kein QR-Code zur Hand? Dann das Geheimnis in der App eintippen:</p>
+      <p class="muted">{{$.Lang.T "Kein QR-Code zur Hand? Dann das Geheimnis in der App eintippen:"}}</p>
       <p class="mono secret">{{.TOTPSecret}}</p>
-      <p class="muted">Konto: <strong>{{$u.Username}}</strong></p>
+      <p class="muted">{{$.Lang.T "Konto:"}} <strong>{{$u.Username}}</strong></p>
     </div>
   </div>
   <form method="post" action="/konto/2fa/bestaetigen">
-    <label>Code aus der App <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus></label>
-    <button type="submit">Aktivieren</button>
+    <label>{{$.Lang.T "Code aus der App"}} <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus></label>
+    <button type="submit">{{$.Lang.T "Aktivieren"}}</button>
   </form>
-  <form method="post" action="/konto/2fa/abbrechen" class="inline"><button type="submit" class="link">Einrichtung verwerfen</button></form>
+  <form method="post" action="/konto/2fa/abbrechen" class="inline"><button type="submit" class="link">{{$.Lang.T "Einrichtung verwerfen"}}</button></form>
   {{else}}
-  <p class="muted">Optional: Anmeldung mit Passwort <em>und</em> einem sechsstelligen Code aus einer Authenticator-App
-     (zeitbasiert, TOTP – Standard RFC 6238). Schützt auch dann, wenn das Passwort bekannt wird.</p>
-  <form method="post" action="/konto/2fa/start"><button type="submit" class="secondary">Zwei-Faktor-Anmeldung einrichten</button></form>
+  <p class="muted">{{$.Lang.T "Optional: Anmeldung mit Passwort"}} <em>{{$.Lang.T "und"}}</em> {{$.Lang.T "einem sechsstelligen Code aus einer Authenticator-App (zeitbasiert, TOTP – Standard RFC 6238). Schützt auch dann, wenn das Passwort bekannt wird."}}</p>
+  <form method="post" action="/konto/2fa/start"><button type="submit" class="secondary">{{$.Lang.T "Zwei-Faktor-Anmeldung einrichten"}}</button></form>
   {{end}}
   {{if .Codes}}
   <div class="ok-block">
-    <h4>Wiederherstellungscodes</h4>
-    <p>Jeder Code gilt <strong>genau einmal</strong> – für den Fall, dass das Gerät verloren geht.
-       Jetzt notieren oder ausdrucken: sie werden nicht wieder angezeigt.</p>
+    <h4>{{$.Lang.T "Wiederherstellungscodes"}}</h4>
+    <p>{{$.Lang.T "Jeder Code gilt"}} <strong>{{$.Lang.T "genau einmal"}}</strong> {{$.Lang.T "– für den Fall, dass das Gerät verloren geht. Jetzt notieren oder ausdrucken: sie werden nicht wieder angezeigt."}}</p>
     <ul class="codes">{{range .Codes}}<li class="mono">{{.}}</li>{{end}}</ul>
   </div>
   {{end}}
 </article>
 
 <article>
-  <h3>{{if $u.PasswordHash}}Passwort ändern{{else}}Passwort festlegen{{end}}</h3>
+  <h3>{{if $u.PasswordHash}}{{$.Lang.T "Passwort ändern"}}{{else}}{{$.Lang.T "Passwort festlegen"}}{{end}}</h3>
   <form method="post" action="/konto/passwort">
-    {{if $u.PasswordHash}}<label>Aktuelles Passwort <input type="password" name="current" required autocomplete="current-password"></label>{{end}}
+    {{if $u.PasswordHash}}<label>{{$.Lang.T "Aktuelles Passwort"}} <input type="password" name="current" required autocomplete="current-password"></label>{{end}}
     <div class="grid">
-      <label>Neues Passwort <input type="password" name="password" minlength="10" required autocomplete="new-password"></label>
-      <label>Wiederholen <input type="password" name="password2" minlength="10" required autocomplete="new-password"></label>
+      <label>{{$.Lang.T "Neues Passwort"}} <input type="password" name="password" minlength="10" required autocomplete="new-password"></label>
+      <label>{{$.Lang.T "Wiederholen"}} <input type="password" name="password2" minlength="10" required autocomplete="new-password"></label>
     </div>
-    <button type="submit" class="secondary">Speichern</button>
-    <small class="muted">Meldet dich auf allen anderen Geräten ab.</small>
+    <button type="submit" class="secondary">{{$.Lang.T "Speichern"}}</button>
+    <small class="muted">{{$.Lang.T "Meldet dich auf allen anderen Geräten ab."}}</small>
   </form>
 </article>
 {{end}}

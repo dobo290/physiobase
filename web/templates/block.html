@@ -1,57 +1,57 @@
-{{define "title"}}Sperrzeit{{end}}
+{{define "title"}}{{$.Lang.T "Sperrzeit"}}{{end}}
 {{define "content"}}
 {{$b := .B}}
-<nav aria-label="breadcrumb"><ul><li><a href="/kalender?tag={{ymd $b.Start}}">Kalender</a></li><li>{{day $b.Start}}</li></ul></nav>
+<nav aria-label="breadcrumb"><ul><li><a href="/kalender?tag={{ymd $b.Start}}">{{$.Lang.T "Kalender"}}</a></li><li>{{day $b.Start}}</li></ul></nav>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
-{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">{{$.Lang.T "Gespeichert."}}</p>{{end}}
 <article>
-  <h2>Sperrzeit bearbeiten</h2>
-  <p class="muted">{{if $b.AllDay}}ganztägig {{day $b.Start}}{{if gt $b.AllDayDays 1}} – {{day $b.LastDay}}{{end}}{{else}}{{day $b.Start}}, {{hm $b.Start}}–{{hm $b.End}}{{end}} · {{len .Group}} Behandler</p>
+  <h2>{{$.Lang.T "Sperrzeit bearbeiten"}}</h2>
+  <p class="muted">{{if $b.AllDay}}{{$.Lang.T "ganztägig"}} {{day $b.Start}}{{if gt $b.AllDayDays 1}} – {{day $b.LastDay}}{{end}}{{else}}{{day $b.Start}}, {{hm $b.Start}}–{{hm $b.End}}{{end}} · {{len .Group}} {{$.Lang.T "Behandler"}}</p>
   <form method="post" action="/block/{{$b.ID}}">
     <div class="block-fields">
-      <label>Titel <input name="title" value="{{$b.Title}}" required></label>
-      <label>Von <input type="date" name="date" value="{{ymd $b.Start}}" required></label>
-      <span data-when="allday" class="when-row"><label>Bis <input type="date" name="date_to" value="{{ymd $b.LastDay}}"></label></span>
-      <label class="consent wide"><input type="checkbox" name="allday" value="1" data-allday-toggle{{if $b.AllDay}} checked{{end}}> ganztägig (Urlaub, Fortbildung …) – „Bis“ ist einschließlich</label>
+      <label>{{$.Lang.T "Titel"}} <input name="title" value="{{$b.Title}}" required></label>
+      <label>{{$.Lang.T "Von"}} <input type="date" name="date" value="{{ymd $b.Start}}" required></label>
+      <span data-when="allday" class="when-row"><label>{{$.Lang.T "Bis"}} <input type="date" name="date_to" value="{{ymd $b.LastDay}}"></label></span>
+      <label class="consent wide"><input type="checkbox" name="allday" value="1" data-allday-toggle{{if $b.AllDay}} checked{{end}}> {{$.Lang.T "ganztägig (Urlaub, Fortbildung …) – „Bis“ ist einschließlich"}}</label>
       <span data-when="timed" class="wide when-row">
-        <label>Uhrzeit <input type="time" name="time" value="{{hm $b.Start}}" step="300"></label>
-        <label>Dauer (Min.) <input type="number" name="duration" value="{{$b.Duration}}" min="5" max="480" step="5"></label>
+        <label>{{$.Lang.T "Uhrzeit"}} <input type="time" name="time" value="{{hm $b.Start}}" step="300"></label>
+        <label>{{$.Lang.T "Dauer (Min.)"}} <input type="number" name="duration" value="{{$b.Duration}}" min="5" max="480" step="5"></label>
       </span>
       <fieldset class="wide therapist-checklist">
-        <legend>Behandler</legend>
+        <legend>{{$.Lang.T "Behandler"}}</legend>
         <div class="therapist-options" data-shift-checklist>
-          {{range .Therapists}}<label><input type="checkbox" name="therapists" value="{{.ID}}"{{if index $.Selected .ID}} checked{{end}}> {{.Name}}{{if not .Active}} (inaktiv){{end}}</label>{{end}}
+          {{range .Therapists}}<label><input type="checkbox" name="therapists" value="{{.ID}}"{{if index $.Selected .ID}} checked{{end}}> {{.Name}}{{if not .Active}} {{$.Lang.T "(inaktiv)"}}{{end}}</label>{{end}}
         </div>
       </fieldset>
-      <label class="wide">Hinweis <input name="note" value="{{$b.Note}}" placeholder="optional"></label>
+      <label class="wide">{{$.Lang.T "Hinweis"}} <input name="note" value="{{$b.Note}}" placeholder="{{$.Lang.T "optional"}}"></label>
     </div>
-    <p class="muted small">Per Häkchen auswählen; Umschalt-Klick markiert einen Bereich.</p>
+    <p class="muted small">{{$.Lang.T "Per Häkchen auswählen; Umschalt-Klick markiert einen Bereich."}}</p>
     <div class="actions">
-      <button type="submit">Speichern</button>
-      <a role="button" class="secondary" href="/kalender?tag={{ymd $b.Start}}">Zurück zum Kalender</a>
+      <button type="submit">{{$.Lang.T "Speichern"}}</button>
+      <a role="button" class="secondary" href="/kalender?tag={{ymd $b.Start}}">{{$.Lang.T "Zurück zum Kalender"}}</a>
     </div>
   </form>
 </article>
 <article id="behandler">
-  <h3>Behandler dieser Sperrzeit</h3>
+  <h3>{{$.Lang.T "Behandler dieser Sperrzeit"}}</h3>
   <ul class="plain">
     {{range .Group}}
     <li>{{.TherapistName}}
       <form method="post" action="/block/{{.ID}}/loeschen" class="inline">
         <input type="hidden" name="back" value="editor">
-        <button type="submit" class="link small-link" title="Nur für {{.TherapistName}} entfernen">× entfernen</button>
+        <button type="submit" class="link small-link" title="Nur für {{.TherapistName}} entfernen">{{$.Lang.T "× entfernen"}}</button>
       </form>
     </li>
     {{end}}
   </ul>
-  <p class="muted small">Zum Entfernen einzelner Behandler den ×-Knopf benutzen; die Sperrzeit bleibt für die anderen bestehen.</p>
+  <p class="muted small">{{$.Lang.T "Zum Entfernen einzelner Behandler den ×-Knopf benutzen; die Sperrzeit bleibt für die anderen bestehen."}}</p>
 </article>
 <details class="danger" id="loeschen">
-  <summary>Ganze Sperrzeit löschen …</summary>
+  <summary>{{$.Lang.T "Ganze Sperrzeit löschen …"}}</summary>
   <form method="post" action="/block/{{$b.ID}}/loeschen">
     <input type="hidden" name="alle" value="1">
-    <p>Die Sperrzeit wird für alle ausgewählten Behandler gelöscht.</p>
-    <button type="submit" class="danger">Für alle endgültig löschen</button>
+    <p>{{$.Lang.T "Die Sperrzeit wird für alle ausgewählten Behandler gelöscht."}}</p>
+    <button type="submit" class="danger">{{$.Lang.T "Für alle endgültig löschen"}}</button>
   </form>
 </details>
 {{end}}

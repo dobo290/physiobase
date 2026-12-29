@@ -1,32 +1,32 @@
-{{define "title"}}{{.TProf.Name}} · Team{{end}}
+{{define "title"}}{{.TProf.Name}} {{$.Lang.T "· Team"}}{{end}}
 {{define "content"}}
 {{$t := .TProf}}
-<nav aria-label="breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li><a href="/admin/team?jahr={{.Year}}">Team</a></li><li>{{$t.Name}}</li></ul></nav>
+<nav aria-label="breadcrumb"><ul><li><a href="/admin">{{$.Lang.T "Verwaltung"}}</a></li><li><a href="/admin/team?jahr={{.Year}}">{{$.Lang.T "Team"}}</a></li><li>{{$t.Name}}</li></ul></nav>
 <header class="cal-head">
   <div>
-    <h1>{{$t.Name}}{{with $t.AcademicTitle}} <small class="muted">({{.}})</small>{{end}}{{if not $t.Active}} <small class="muted">(inaktiv)</small>{{end}}</h1>
+    <h1>{{$t.Name}}{{with $t.AcademicTitle}} <small class="muted">({{.}})</small>{{end}}{{if not $t.Active}} <small class="muted">{{$.Lang.T "(inaktiv)"}}</small>{{end}}</h1>
     {{with $t.DisplayProfession}}<p class="muted">{{.}}</p>{{end}}
   </div>
 </header>
 
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
-{{if .Saved}}<p class="ok" role="status">Gespeichert.</p>{{end}}
+{{if .Saved}}<p class="ok" role="status">{{$.Lang.T "Gespeichert."}}</p>{{end}}
 
 <article id="stammdaten">
-  <h2>Stammdaten</h2>
+  <h2>{{$.Lang.T "Stammdaten"}}</h2>
   <form method="post" action="/admin/team/{{$t.ID}}">
     <div class="grid">
-      <label>Name <input name="name" value="{{$t.Name}}" required></label>
-      <label>Akad. Titel / Abschluss (optional)
-        <input name="academic_title" list="academic-titles" value="{{$t.AcademicTitle}}" placeholder="z. B. B.Sc., B.A., M.Sc., Dr.">
+      <label>{{$.Lang.T "Name"}} <input name="name" value="{{$t.Name}}" required></label>
+      <label>{{$.Lang.T "Akad. Titel / Abschluss (optional)"}}
+        <input name="academic_title" list="academic-titles" value="{{$t.AcademicTitle}}" placeholder="{{$.Lang.T "z. B. B.Sc., B.A., M.Sc., Dr."}}">
       </label>
-      <label>Grundberuf (bestimmt zulässige GKV-Zertifikate)
+      <label>{{$.Lang.T "Grundberuf (bestimmt zulässige GKV-Zertifikate)"}}
         <select name="profession_key">
-          <option value="">— bitte wählen —</option>
+          <option value="">{{$.Lang.T "— bitte wählen —"}}</option>
           {{range .TeamProfessions}}<option value="{{.Key}}"{{if eq $t.ProfessionKey .Key}} selected{{end}}>{{.Label}}</option>{{end}}
         </select>
       </label>
-      <label>Funktion / Zusatz (optional) <input name="profession" value="{{$t.Profession}}" placeholder="z. B. Praxisleitung, Sekt. HP"></label>
+      <label>{{$.Lang.T "Funktion / Zusatz (optional)"}} <input name="profession" value="{{$t.Profession}}" placeholder="{{$.Lang.T "z. B. Praxisleitung, Sekt. HP"}}"></label>
     </div>
     <datalist id="academic-titles">
       <option value="B.Sc."><option value="B.A."><option value="M.Sc."><option value="M.A.">
@@ -36,16 +36,16 @@
       <option value="Dipl.-Med.päd.">
     </datalist>
     <div class="grid">
-      <label>Eintrittsdatum <input type="date" name="hired_at" value="{{$t.HiredAt}}"></label>
-      <label>E-Mail <input type="email" name="email" value="{{$t.Email}}"></label>
-      <label>Telefon <input name="phone" value="{{$t.Phone}}"></label>
-      <label>Wochenstunden <input name="weekly_hours" inputmode="decimal" value="{{if gt $t.WeeklyHours 0.0}}{{fmtNum $t.WeeklyHours}}{{end}}" placeholder="z. B. 38,5"></label>
-      <label>Urlaubsanspruch (Tage/Jahr) <input type="number" name="annual_vacation_days" value="{{$t.AnnualVacationDays}}" min="0" max="365"></label>
+      <label>{{$.Lang.T "Eintrittsdatum"}} <input type="date" name="hired_at" value="{{$t.HiredAt}}"></label>
+      <label>{{$.Lang.T "E-Mail"}} <input type="email" name="email" value="{{$t.Email}}"></label>
+      <label>{{$.Lang.T "Telefon"}} <input name="phone" value="{{$t.Phone}}"></label>
+      <label>{{$.Lang.T "Wochenstunden"}} <input name="weekly_hours" inputmode="decimal" value="{{if gt $t.WeeklyHours 0.0}}{{fmtNum $t.WeeklyHours}}{{end}}" placeholder="z. B. 38,5"></label>
+      <label>{{$.Lang.T "Urlaubsanspruch (Tage/Jahr)"}} <input type="number" name="annual_vacation_days" value="{{$t.AnnualVacationDays}}" min="0" max="365"></label>
     </div>
-    <label>Adresse <input name="address" value="{{$t.Address}}"></label>
-    <label>Notizen <textarea name="notes" rows="2">{{$t.Notes}}</textarea></label>
-    <label class="checkline"><input type="checkbox" name="active" value="1"{{if $t.Active}} checked{{end}}> Aktiv (im Kalender und bei der Terminvergabe sichtbar)</label>
-    <button type="submit">Stammdaten speichern</button>
+    <label>{{$.Lang.T "Adresse"}} <input name="address" value="{{$t.Address}}"></label>
+    <label>{{$.Lang.T "Notizen"}} <textarea name="notes" rows="2">{{$t.Notes}}</textarea></label>
+    <label class="checkline"><input type="checkbox" name="active" value="1"{{if $t.Active}} checked{{end}}> {{$.Lang.T "Aktiv (im Kalender und bei der Terminvergabe sichtbar)"}}</label>
+    <button type="submit">{{$.Lang.T "Stammdaten speichern"}}</button>
   </form>
 </article>
 
@@ -70,7 +70,7 @@
       <table class="work-grid">
         <thead>
           <tr>
-            <th>Zeit</th>
+            <th>{{$.Lang.T "Zeit"}}</th>
             {{range .WorkGrid.Days}}<th><button type="button" class="work-day-btn" data-work-day title="Ganzen Tag umschalten (08:00–17:00 inkl. 40 Min. Pause / leer)">{{.}}</button></th>{{end}}
           </tr>
         </thead>
@@ -112,10 +112,10 @@
 
 <article id="urlaub">
   <div class="dash-cal-head">
-    <h2>Urlaubstage-Übersicht {{.Year}}</h2>
+    <h2>{{$.Lang.T "Urlaubstage-Übersicht"}} {{.Year}}</h2>
     <div class="year-picker">
       <span class="muted small">Urlaubsjahr:</span>
-      <div class="seg" role="group" aria-label="Urlaubsjahr">
+      <div class="seg" role="group" aria-label="{{$.Lang.T "Urlaubsjahr"}}">
         <a href="/admin/team/{{$t.ID}}?jahr={{.PrevYear}}#urlaub">← {{.PrevYear}}</a>
         <a href="/admin/team/{{$t.ID}}?jahr={{.Year}}#urlaub" aria-current="page">{{.Year}}</a>
         <a href="/admin/team/{{$t.ID}}?jahr={{.NextYear}}#urlaub">{{.NextYear}} →</a>
@@ -123,20 +123,20 @@
     </div>
   </div>
   <div class="grid billing-kpis">
-    <article><strong>Urlaubsanspruch</strong><p>{{.Vacation.Entitlement}} Tage</p></article>
+    <article><strong>{{$.Lang.T "Urlaubsanspruch"}}</strong><p>{{.Vacation.Entitlement}} {{$.Lang.T "Tage"}}</p></article>
     {{if gt .Vacation.CarryoverDays 0.0}}
     <article>
-      <strong>Resturlaub {{.Vacation.PrevYear}}</strong>
-      <p{{if .Vacation.CarryoverExpired}} class="muted"{{end}}>{{fmtNum .Vacation.CarryoverDays}} Tage</p>
+      <strong>{{$.Lang.T "Resturlaub"}} {{.Vacation.PrevYear}}</strong>
+      <p{{if .Vacation.CarryoverExpired}} class="muted"{{end}}>{{fmtNum .Vacation.CarryoverDays}} {{$.Lang.T "Tage"}}</p>
       <small class="{{if .Vacation.CarryoverExpired}}error{{else}}muted{{end}}">
         {{if .Vacation.CarryoverExpiry}}{{if .Vacation.CarryoverExpired}}verfallen am {{de .Vacation.CarryoverExpiry}}{{else}}verfällt am {{de .Vacation.CarryoverExpiry}}{{end}}{{else}}verfällt nicht{{end}}
         {{if gt .Vacation.CarryoverUsed 0.0}} · {{fmtNum .Vacation.CarryoverUsed}} T. genutzt{{end}}
       </small>
     </article>
     {{end}}
-    <article><strong>Urlaub genommen / geplant</strong><p>{{fmtNum .Vacation.VacationUsed}} Tage</p></article>
-    <article><strong>Resturlaub {{.Year}}{{if and (gt .Vacation.CarryoverDays 0.0) (not .Vacation.CarryoverExpired)}} (gesamt){{end}}</strong><p>{{fmtNum .Vacation.TotalLeft}} Tage</p></article>
-    <article><strong>Fortbildung / Krank</strong><p>{{fmtNum .Vacation.TrainingDays}} / {{fmtNum .Vacation.SickDays}} Tage</p></article>
+    <article><strong>{{$.Lang.T "Urlaub genommen / geplant"}}</strong><p>{{fmtNum .Vacation.VacationUsed}} {{$.Lang.T "Tage"}}</p></article>
+    <article><strong>{{$.Lang.T "Resturlaub"}} {{.Year}}{{if and (gt .Vacation.CarryoverDays 0.0) (not .Vacation.CarryoverExpired)}} (gesamt){{end}}</strong><p>{{fmtNum .Vacation.TotalLeft}} {{$.Lang.T "Tage"}}</p></article>
+    <article><strong>{{$.Lang.T "Fortbildung / Krank"}}</strong><p>{{fmtNum .Vacation.TrainingDays}} / {{fmtNum .Vacation.SickDays}} {{$.Lang.T "Tage"}}</p></article>
   </div>
   <p class="muted small">Resturlaub-Verfall: <a href="/admin/einstellungen">in den Einstellungen ändern</a>.</p>
 
@@ -151,10 +151,10 @@
   </div>
   {{if .Overtime.Entries}}
   <details>
-    <summary>{{len .Overtime.Entries}} {{if eq (len .Overtime.Entries) 1}}Termin{{else}}Termine{{end}} außerhalb der Arbeitszeit anzeigen</summary>
+    <summary>{{len .Overtime.Entries}} {{if eq (len .Overtime.Entries) 1}}{{$.Lang.T "Termin"}}{{else}}{{$.Lang.T "Termine"}}{{end}} außerhalb der Arbeitszeit anzeigen</summary>
     <div class="tablewrap">
     <table class="list">
-      <thead><tr><th>Datum</th><th>Uhrzeit</th><th>Patient*in</th><th>Behandlung</th><th>Dauer</th><th>Überstunden</th></tr></thead>
+      <thead><tr><th>{{$.Lang.T "Datum"}}</th><th>{{$.Lang.T "Uhrzeit"}}</th><th>Patient*in</th><th>{{$.Lang.T "Behandlung"}}</th><th>{{$.Lang.T "Dauer"}}</th><th>Überstunden</th></tr></thead>
       <tbody>
       {{range .Overtime.Entries}}
         <tr>
@@ -162,7 +162,7 @@
           <td>{{.Time}}</td>
           <td>{{.PatientName}}</td>
           <td class="muted">{{.Title}}</td>
-          <td>{{.DurationMin}} Min.</td>
+          <td>{{.DurationMin}} {{$.Lang.T "Min."}}</td>
           <td><strong>+{{fmtNum .OutsideHours}} Std.</strong> <small class="muted">({{.OutsideMin}} Min.)</small></td>
         </tr>
       {{end}}
@@ -175,7 +175,7 @@
   {{if .Absences}}
   <div class="tablewrap">
   <table class="list">
-    <thead><tr><th>Art</th><th>Zeitraum</th><th>Arbeitstage</th><th>Hinweis</th><th>Kalender</th><th></th></tr></thead>
+    <thead><tr><th>{{$.Lang.T "Art"}}</th><th>{{$.Lang.T "Zeitraum"}}</th><th>{{$.Lang.T "Arbeitstage"}}</th><th>{{$.Lang.T "Hinweis"}}</th><th>{{$.Lang.T "Kalender"}}</th><th></th></tr></thead>
     <tbody>
     {{range .Absences}}
       <tr>
@@ -183,10 +183,10 @@
         <td>{{de .DateFrom}}{{if ne .DateFrom .DateTo}} – {{de .DateTo}}{{end}}</td>
         <td>{{fmtNum .WorkDays}}{{if eq .Kind "overtime_comp"}}<br><small class="muted">−{{fmtNum .Hours}} Std.</small>{{end}}</td>
         <td class="muted">{{.Note}}</td>
-        <td>{{if .BlockGroup}}<span class="ok">gesperrt</span>{{else}}<span class="muted">—</span>{{end}}</td>
+        <td>{{if .BlockGroup}}<span class="ok">{{$.Lang.T "gesperrt"}}</span>{{else}}<span class="muted">—</span>{{end}}</td>
         <td>
           <form method="post" action="/admin/abwesenheit/{{.ID}}/loeschen" class="inline">
-            <button type="submit" class="link small-link" title="Eintrag löschen">✕</button>
+            <button type="submit" class="link small-link" title="{{$.Lang.T "Eintrag löschen"}}">✕</button>
           </form>
         </td>
       </tr>
@@ -195,76 +195,76 @@
   </table>
   </div>
   {{else}}
-  <p class="muted">Für {{.Year}} sind noch keine Urlaubs- oder Abwesenheitstage eingetragen.</p>
+  <p class="muted">{{$.Lang.T "Für"}} {{.Year}} {{$.Lang.T "sind noch keine Urlaubs- oder Abwesenheitstage eingetragen."}}</p>
   {{end}}
 
   <details open>
-    <summary>+ Urlaub / Abwesenheit eintragen</summary>
+    <summary>{{$.Lang.T "+ Urlaub / Abwesenheit eintragen"}}</summary>
     <form method="post" action="/admin/team/{{$t.ID}}/abwesenheit">
       <div class="grid">
-        <label>Art
+        <label>{{$.Lang.T "Art"}}
           <select name="kind">
-            <option value="vacation">Urlaub</option>
+            <option value="vacation">{{$.Lang.T "Urlaub"}}</option>
             <option value="overtime_comp">Überstundenausgleich (Freizeit)</option>
-            <option value="training">Fortbildung</option>
-            <option value="sick">Krankheit</option>
-            <option value="other">Sonstiges</option>
+            <option value="training">{{$.Lang.T "Fortbildung"}}</option>
+            <option value="sick">{{$.Lang.T "Krankheit"}}</option>
+            <option value="other">{{$.Lang.T "Sonstiges"}}</option>
           </select>
         </label>
-        <label>Von <input type="date" name="date_from" value="{{.Today}}" required></label>
-        <label>Bis (einschließlich) <input type="date" name="date_to" value="{{.Today}}" required></label>
-        <label>Arbeitstage (leer = Mo–Fr) <input name="work_days" inputmode="decimal" placeholder="automatisch"></label>
+        <label>{{$.Lang.T "Von"}} <input type="date" name="date_from" value="{{.Today}}" required></label>
+        <label>{{$.Lang.T "Bis (einschließlich)"}} <input type="date" name="date_to" value="{{.Today}}" required></label>
+        <label>{{$.Lang.T "Arbeitstage (leer = Mo–Fr)"}} <input name="work_days" inputmode="decimal" placeholder="{{$.Lang.T "automatisch"}}"></label>
         <label>Stunden (nur Ausgleich, leer = auto) <input name="hours" inputmode="decimal" placeholder="z. B. 2,5"></label>
       </div>
-      <label>Hinweis <input name="note" placeholder="optional, z. B. Sommerurlaub oder MT-Kurs"></label>
-      <label class="checkline"><input type="checkbox" name="create_block" value="1" checked> Auch als ganztägige Sperrzeit im Kalender eintragen</label>
-      <button type="submit" class="secondary">Abwesenheit speichern</button>
+      <label>{{$.Lang.T "Hinweis"}} <input name="note" placeholder="{{$.Lang.T "optional, z. B. Sommerurlaub oder MT-Kurs"}}"></label>
+      <label class="checkline"><input type="checkbox" name="create_block" value="1" checked> {{$.Lang.T "Auch als ganztägige Sperrzeit im Kalender eintragen"}}</label>
+      <button type="submit" class="secondary">{{$.Lang.T "Abwesenheit speichern"}}</button>
     </form>
   </details>
 </article>
 
 <article id="zertifikate">
-  <h2>Qualifikationen &amp; Zertifikate</h2>
+  <h2>{{$.Lang.T "Qualifikationen & Zertifikate"}}</h2>
   {{if .ProfessionLabel}}
-  <p class="muted"><strong>Grundberuf: {{.ProfessionLabel}}.</strong>
-    {{if .BasicTypes}}Bereits durch die Grundausbildung abgedeckt (kein Zertifikat nötig): {{range $i, $b := .BasicTypes}}{{if $i}}, {{end}}{{$b.Name}}{{with $b.Abbr}} ({{.}}){{end}}{{end}}.{{end}}
-    {{if not .CertChoices}}<br>Für diesen Grundberuf gibt es im GKV-Vertrag nach § 125 SGB V keine Anlage-7-Zertifikatspositionen. Allgemeine Fortbildungs- oder Qualifikationsnachweise können unten frei hinterlegt werden.{{end}}
+  <p class="muted"><strong>{{$.Lang.T "Grundberuf:"}} {{.ProfessionLabel}}.</strong>
+    {{if .BasicTypes}}{{$.Lang.T "Bereits durch die Grundausbildung abgedeckt (kein Zertifikat nötig):"}} {{range $i, $b := .BasicTypes}}{{if $i}}, {{end}}{{$b.Name}}{{with $b.Abbr}} ({{.}}){{end}}{{end}}.{{end}}
+    {{if not .CertChoices}}<br>{{$.Lang.T "Für diesen Grundberuf gibt es im GKV-Vertrag nach § 125 SGB V keine Anlage-7-Zertifikatspositionen. Allgemeine Fortbildungs- oder Qualifikationsnachweise können unten frei hinterlegt werden."}}{{end}}
   </p>
   {{else}}
-  <p class="warn"><strong>Grundberuf noch nicht ausgewählt:</strong> Bitte zuerst oben unter „Stammdaten“ den Grundberuf wählen und speichern, damit hier nur die zulässigen GKV-Zertifikatspositionen nach Anlage 7 (§ 125 SGB V) angeboten werden.</p>
+  <p class="warn"><strong>{{$.Lang.T "Grundberuf noch nicht ausgewählt:"}}</strong> {{$.Lang.T "Bitte zuerst oben unter „Stammdaten“ den Grundberuf wählen und speichern, damit hier nur die zulässigen GKV-Zertifikatspositionen nach Anlage 7 (§ 125 SGB V) angeboten werden."}}</p>
   {{end}}
-  <p class="muted small">Abgelaufene Zertifikate bleiben als Nachweis gespeichert, zählen aber bei der Terminvergabe für zertifikatspflichtige Kostenträger nicht mehr als gültig.</p>
+  <p class="muted small">{{$.Lang.T "Abgelaufene Zertifikate bleiben als Nachweis gespeichert, zählen aber bei der Terminvergabe für zertifikatspflichtige Kostenträger nicht mehr als gültig."}}</p>
   {{if .Licences}}
   <div class="tablewrap">
   <table class="list">
-    <thead><tr><th>Qualifikation / Zertifikat</th><th>Zertifikatsnr.</th><th>Gültigkeit</th><th>Status</th><th>Nachweis (Datei)</th><th></th></tr></thead>
+    <thead><tr><th>{{$.Lang.T "Qualifikation / Zertifikat"}}</th><th>{{$.Lang.T "Zertifikatsnr."}}</th><th>{{$.Lang.T "Gültigkeit"}}</th><th>{{$.Lang.T "Status"}}</th><th>{{$.Lang.T "Nachweis (Datei)"}}</th><th></th></tr></thead>
     <tbody>
     {{range .Licences}}
       <tr>
         <td>
           <strong>{{.DisplayTitle}}</strong>
-          {{if and .Title .TreatmentTypeName}}<br><small class="muted">Behandlungsart: {{.TreatmentTypeName}}{{with .TreatmentTypeAbbr}} ({{.}}){{end}}</small>{{end}}
+          {{if and .Title .TreatmentTypeName}}<br><small class="muted">{{$.Lang.T "Behandlungsart:"}} {{.TreatmentTypeName}}{{with .TreatmentTypeAbbr}} ({{.}}){{end}}</small>{{end}}
           {{with .Notes}}<br><small class="muted">{{.}}</small>{{end}}
         </td>
         <td>{{if .CertNumber}}<code>{{.CertNumber}}</code>{{else}}<span class="muted">—</span>{{end}}</td>
         <td>
-          {{if .IssuedAt}}ab {{de .IssuedAt}}{{end}}
-          {{if .ValidUntil}}{{if .IssuedAt}}<br>{{end}}bis {{de .ValidUntil}}{{else}}{{if .IssuedAt}}<br>{{end}}<span class="muted">unbefristet</span>{{end}}
+          {{if .IssuedAt}}{{$.Lang.T "ab"}} {{de .IssuedAt}}{{end}}
+          {{if .ValidUntil}}{{if .IssuedAt}}<br>{{end}}{{$.Lang.T "bis"}} {{de .ValidUntil}}{{else}}{{if .IssuedAt}}<br>{{end}}<span class="muted">{{$.Lang.T "unbefristet"}}</span>{{end}}
         </td>
         <td>
-          {{if .Expired $.Today}}<span class="error">abgelaufen</span>
-          {{else if .ExpiringSoon $.Today}}<span class="warn">läuft bald ab</span>
-          {{else}}<span class="ok">gültig</span>{{end}}
+          {{if .Expired $.Today}}<span class="error">{{$.Lang.T "abgelaufen"}}</span>
+          {{else if .ExpiringSoon $.Today}}<span class="warn">{{$.Lang.T "läuft bald ab"}}</span>
+          {{else}}<span class="ok">{{$.Lang.T "gültig"}}</span>{{end}}
         </td>
         <td>
           {{if .Filename}}
-            <a href="/admin/zertifikat/{{.ID}}" target="_blank" rel="noopener">{{if .OriginalName}}{{.OriginalName}}{{else}}Zertifikat öffnen{{end}}</a>
+            <a href="/admin/zertifikat/{{.ID}}" target="_blank" rel="noopener">{{if .OriginalName}}{{.OriginalName}}{{else}}{{$.Lang.T "Zertifikat öffnen"}}{{end}}</a>
             <br><small class="muted">{{size .FileSize}}</small>
-          {{else}}<span class="muted">keine Datei</span>{{end}}
+          {{else}}<span class="muted">{{$.Lang.T "keine Datei"}}</span>{{end}}
         </td>
         <td>
           <form method="post" action="/admin/zertifikat/{{.ID}}/loeschen" class="inline">
-            <button type="submit" class="link small-link" title="Zertifikat entfernen">✕</button>
+            <button type="submit" class="link small-link" title="{{$.Lang.T "Zertifikat entfernen"}}">✕</button>
           </form>
         </td>
       </tr>
@@ -273,29 +273,29 @@
   </table>
   </div>
   {{else}}
-  <p class="muted">Noch keine Qualifikationen oder Zertifikate hinterlegt.</p>
+  <p class="muted">{{$.Lang.T "Noch keine Qualifikationen oder Zertifikate hinterlegt."}}</p>
   {{end}}
 
   <details open>
-    <summary>+ Qualifikation / Zertifikat hinzufügen</summary>
+    <summary>{{$.Lang.T "+ Qualifikation / Zertifikat hinzufügen"}}</summary>
     <form method="post" action="/admin/team/{{$t.ID}}/zertifikat" enctype="multipart/form-data">
       <div class="grid">
-        <label>GKV-Zertifikatsposition (Anlage 7{{with .ProfessionLabel}} · {{.}}{{end}})
+        <label>{{$.Lang.T "GKV-Zertifikatsposition (Anlage 7"}}{{with .ProfessionLabel}} · {{.}}{{end}})
           <select name="treatment_type_id">
-            <option value="0">— Allgemeines Zertifikat / Fortbildung (ohne GKV-Zertifikatsposition) —</option>
+            <option value="0">{{$.Lang.T "— Allgemeines Zertifikat / Fortbildung (ohne GKV-Zertifikatsposition) —"}}</option>
             {{range .CertChoices}}<option value="{{.ID}}">{{.Name}}{{with .Abbr}} ({{.}}){{end}} *</option>{{end}}
           </select>
         </label>
-        <label>Zertifikatstitel (optional) <input name="title" placeholder="z. B. Manuelle Therapie oder Sekt. Heilpraktiker*in"></label>
+        <label>{{$.Lang.T "Zertifikatstitel (optional)"}} <input name="title" placeholder="{{$.Lang.T "z. B. Manuelle Therapie oder Sekt. Heilpraktiker*in"}}"></label>
       </div>
       <div class="grid">
-        <label>Zertifikatsnummer (optional) <input name="cert_number" placeholder="z. B. MT-2024-1234"></label>
-        <label>Ausgestellt am (optional) <input type="date" name="issued_at"></label>
-        <label>Gültig bis (optional, leer = unbefristet) <input type="date" name="valid_until"></label>
+        <label>{{$.Lang.T "Zertifikatsnummer (optional)"}} <input name="cert_number" placeholder="{{$.Lang.T "z. B. MT-2024-1234"}}"></label>
+        <label>{{$.Lang.T "Ausgestellt am (optional)"}} <input type="date" name="issued_at"></label>
+        <label>{{$.Lang.T "Gültig bis (optional, leer = unbefristet)"}} <input type="date" name="valid_until"></label>
       </div>
-      <label>Zertifikat hochladen (PDF oder Foto, optional) <input type="file" name="certificate" accept="application/pdf,image/*"></label>
-      <label>Notiz <input name="notes" placeholder="optional"></label>
-      <button type="submit">Qualifikation / Zertifikat speichern</button>
+      <label>{{$.Lang.T "Zertifikat hochladen (PDF oder Foto, optional)"}} <input type="file" name="certificate" accept="application/pdf,image/*"></label>
+      <label>{{$.Lang.T "Notiz"}} <input name="notes" placeholder="{{$.Lang.T "optional"}}"></label>
+      <button type="submit">{{$.Lang.T "Qualifikation / Zertifikat speichern"}}</button>
     </form>
   </details>
 </article>

@@ -1,25 +1,24 @@
-{{define "title"}}Patientenliste{{end}}
+{{define "title"}}{{$.Lang.T "Patientenliste"}}{{end}}
 {{define "content"}}
-<nav aria-label="Breadcrumb"><ul><li><a href="/admin">Verwaltung</a></li><li>Alle Patienten</li></ul></nav>
-<h2>Alle Patienten</h2>
-<p class="muted">Vollständiges Verzeichnis, einschließlich archivierter Patienten. Sortiert nach zuletzt bearbeitet.{{if .Me.IsAdmin}}
-Über <strong>Export</strong> lässt sich die Dokumentation eines Patienten als ZIP zusammenstellen
-(Auskunft nach Art. 15 DSGVO).{{end}}</p>
+<nav aria-label="Breadcrumb"><ul><li><a href="/admin">{{$.Lang.T "Verwaltung"}}</a></li><li>{{$.Lang.T "Alle Patienten"}}</li></ul></nav>
+<h2>{{$.Lang.T "Alle Patienten"}}</h2>
+<p class="muted">{{$.Lang.T "Vollständiges Verzeichnis, einschließlich archivierter Patienten. Sortiert nach zuletzt bearbeitet."}}{{if .Me.IsAdmin}}
+{{$.Lang.T "Über"}} <strong>{{$.Lang.T "Export"}}</strong> {{$.Lang.T "lässt sich die Dokumentation eines Patienten als ZIP zusammenstellen (Auskunft nach Art. 15 DSGVO)."}}{{end}}</p>
 <form method="get" action="/admin/patienten" role="search" class="search">
-  <input type="search" name="q" value="{{.Q}}" placeholder="Name oder Geburtsdatum" aria-label="Patient suchen">
-  <button type="submit">Suchen</button>
+  <input type="search" name="q" value="{{.Q}}" placeholder="{{$.Lang.T "Name oder Geburtsdatum"}}" aria-label="{{$.Lang.T "Patient suchen"}}">
+  <button type="submit">{{$.Lang.T "Suchen"}}</button>
 </form>
 {{if .Patients}}
 <div class="tablewrap"><table class="list">
-  <thead><tr><th>Name</th><th>Status</th><th>Geburtsdatum</th>{{if .Me.IsAdmin}}<th>Befunde</th><th>Behandlungen</th><th>Zuletzt</th><th>Export</th>{{end}}</tr></thead>
+  <thead><tr><th>{{$.Lang.T "Name"}}</th><th>{{$.Lang.T "Status"}}</th><th>{{$.Lang.T "Geburtsdatum"}}</th>{{if .Me.IsAdmin}}<th>{{$.Lang.T "Befunde"}}</th><th>{{$.Lang.T "Behandlungen"}}</th><th>{{$.Lang.T "Zuletzt"}}</th><th>{{$.Lang.T "Export"}}</th>{{end}}</tr></thead>
   <tbody>{{range .Patients}}
     <tr>
       <td><a href="/patient/{{.ID}}"><strong>{{.Name}}</strong></a></td>
-      <td>{{if .Archived}}Archiv{{else}}Aktiv{{end}}</td>
+      <td>{{if .Archived}}{{$.Lang.T "Archiv"}}{{else}}{{$.Lang.T "Aktiv"}}{{end}}</td>
       <td>{{dobLabel .}}</td>{{if $.Me.IsAdmin}}<td>{{.Befunde}}</td><td>{{.Sessions}}</td><td>{{de .LastDate}}</td>
-      <td><a role="button" class="secondary outline small" href="/admin/patient/{{.ID}}/export">Export</a></td>{{end}}
+      <td><a role="button" class="secondary outline small" href="/admin/patient/{{.ID}}/export">{{$.Lang.T "Export"}}</a></td>{{end}}
     </tr>
   {{end}}</tbody>
 </table></div>
-{{else}}<p class="muted">Keine Patienten gefunden.</p>{{end}}
+{{else}}<p class="muted">{{$.Lang.T "Keine Patienten gefunden."}}</p>{{end}}
 {{end}}
