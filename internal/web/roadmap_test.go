@@ -142,7 +142,7 @@ func TestDTAStandardPreview(t *testing.T) {
 	if len(result.Segments) != 12 || result.Segments[6] != "EHE+22:00000+20501+2,00+31,50+20261228+3,15'" || result.Segments[9] != "BES+63,00+16,30+6,30+10,00'" || result.Segments[10] != "UNT+10+00001'" {
 		t.Fatal(result)
 	}
-	if got := prepareDTA(b, p, now.AddDate(0, 2, 0)); len(got.Segments) > 0 {
+	if got := prepareDTA(b, p, now.AddDate(0, 5, 0)); len(got.Segments) > 0 {
 		t.Fatal("obsolete TA")
 	}
 	p.Tariff = "00+'1"

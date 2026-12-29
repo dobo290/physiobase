@@ -12,8 +12,8 @@
   <div class="grid">
     <label>TA-Version
       <select name="ta_version">
-        <option value="21"{{if ne .Profile.TAVersion "22"}} selected{{end}}>TA 21 (bis 31.01.2027)</option>
-        <option value="22"{{if eq .Profile.TAVersion "22"}} selected{{end}}>TA 22 (Vorbereitung ab 01.02.2027)</option>
+        <option value="21"{{if ne .Profile.TAVersion "22"}} selected{{end}}>TA 21 (Übergangsfrist bis 30.04.2027)</option>
+        <option value="22"{{if eq .Profile.TAVersion "22"}} selected{{end}}>TA 22 (ab 01.02.2027 – Vorbereitung)</option>
       </select>
     </label>
     <label>Abrechnungscode <input name="gruppe" maxlength="2" value="{{.Profile.Group}}" placeholder="22"><small class="muted">22 Physio · 23–25 Sprache · 26 Ergo</small></label>

@@ -133,7 +133,7 @@ var textDefs = []TextDef{
 	},
 	{
 		Key: "practice_dta_ta_version", Group: "GKV-Abrechnung (§ 302 SGB V)", Label: "Standard-TA-Version (21 oder 22)", Kind: "line",
-		Help:    "21 (gültig bis 31.01.2027) oder 22 (Vorbereitung ab 01.02.2027).",
+		Help:    "21 (Übergangsfrist bis 30.04.2027) oder 22 (ab 01.02.2027).",
 		Default: "21",
 	},
 

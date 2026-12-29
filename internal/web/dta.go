@@ -94,7 +94,7 @@ func prepareDTA(b store.PrescriptionBilling, p dtaProfile, now time.Time) dtaPre
 	check(rx.Kind == "gkv" && !rx.Blanko, "Nur reguläre GKV-Verordnungen ohne Blankoverordnung.")
 	switch p.TAVersion {
 	case "21":
-		check(today >= "2025-10-01" && today < "2027-02-01", "Außerhalb des unterstützten Gültigkeitszeitraums für TA 21 (bis 31.01.2027). Auf TA 22 wechseln.")
+		check(today >= "2025-10-01" && today < "2027-05-01", "Außerhalb des unterstützten Gültigkeitszeitraums für TA 21 (inkl. Übergangsfrist bis 30.04.2027). Auf TA 22 wechseln.")
 	case "22":
 		// Vorbereitungsmodus für TA 22 (gültig ab 01.02.2027).
 	default:

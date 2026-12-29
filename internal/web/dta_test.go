@@ -117,12 +117,16 @@ func TestPrepareDTAEnvelopeAndOrder(t *testing.T) {
 		t.Error("erwartete Fehlermeldung bei ungültiger Praxis-IK")
 	}
 
-	// TA 21 nach dem 31.01.2027 muss abgelehnt werden.
+	// TA 21 gilt inkl. 3-monatiger Übergangsfrist bis 30.04.2027.
 	prof.SenderIK = "260326822"
 	prof.TAVersion = "21"
-	afterCutoff := time.Date(2027, 2, 2, 10, 0, 0, 0, time.Local)
+	lastValid := time.Date(2027, 4, 30, 10, 0, 0, 0, time.Local)
+	if okRes := prepareDTA(b, prof, lastValid); len(okRes.Problems) != 0 {
+		t.Errorf("unerwartete Fehlermeldung am 30.04.2027 für TA 21: %v", okRes.Problems)
+	}
+	afterCutoff := time.Date(2027, 5, 1, 10, 0, 0, 0, time.Local)
 	late := prepareDTA(b, prof, afterCutoff)
 	if len(late.Problems) == 0 {
-		t.Error("erwartete Fehlermeldung für TA 21 ab 01.02.2027")
+		t.Error("erwartete Fehlermeldung für TA 21 ab 01.05.2027")
 	}
 }
