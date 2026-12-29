@@ -151,7 +151,7 @@ func (s *Server) applyVacationCarryover(ctx context.Context, profile store.Thera
 	}
 	// Nur übernehmen, wenn der Behandler im Vorjahr tatsächlich Einträge hatte,
 	// bereits angestellt war oder das Vorjahr das aktuelle Kalenderjahr ist.
-	if len(prevAbs) == 0 && !(hiredYear > 0 && hiredYear <= prevYear) && prevYear != nowYear {
+	if len(prevAbs) == 0 && (hiredYear == 0 || hiredYear > prevYear) && prevYear != nowYear {
 		return
 	}
 	if prevVac.VacationLeft <= 0 {

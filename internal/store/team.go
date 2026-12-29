@@ -978,7 +978,7 @@ func (s *Store) SetTherapistWorkSlots(ctx context.Context, therapistID int64, sl
 	if err != nil {
 		return err
 	}
-	defer stmt.Close()
+	defer func() { _ = stmt.Close() }()
 	seen := map[[2]int]bool{}
 	for _, sl := range slots {
 		if sl.Weekday < 1 || sl.Weekday > 7 || sl.StartMin < 0 || sl.EndMin > 1440 || sl.EndMin <= sl.StartMin {
@@ -1076,11 +1076,11 @@ func (s *Store) TherapistFeedEntries(ctx context.Context, therapistID int64, sin
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	for rows.Next() {
 		var a Appointment
 		var startsAt, updated int64
 		if err := rows.Scan(&a.ID, &a.UID, &startsAt, &a.Duration, &a.AllDay, &a.Title, &a.Location, &a.Note, &a.Cancelled, &a.Sequence, &updated); err != nil {
-			rows.Close()
 			return nil, err
 		}
 		a.Kind = "termin"
@@ -1089,7 +1089,6 @@ func (s *Store) TherapistFeedEntries(ctx context.Context, therapistID int64, sin
 		a.Updated = time.Unix(updated, 0).In(time.Local)
 		out = append(out, a)
 	}
-	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
