@@ -98,6 +98,7 @@ type apptFormData struct {
 	Payer, Location                  string
 	LicenceMetaJSON                  string
 	Duration                         int
+	Lang                             uiLanguage
 }
 
 var minutesPattern = regexp.MustCompile(`(?i)(\d{2,3})\s*(?:Minuten|Min\.?)`)
@@ -290,12 +291,14 @@ func (s *Server) listAppointments(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	af := s.apptForm(therapists)
+	af.Lang = requestLanguage(r)
 	s.render(w, r, "appointments", http.StatusOK, map[string]any{
 		"Days": grouped, "From": from.Format("2006-01-02"), "To": from.AddDate(0, 0, days-1),
 		"Prev": from.AddDate(0, 0, -days).Format("2006-01-02"), "Next": from.AddDate(0, 0, days).Format("2006-01-02"),
 		"Therapists": therapists, "Therapist": therapist, "Patients": patients, "Count": len(as),
 		"Today": time.Now().Format("2006-01-02"), "Address": s.address(), "Error": r.URL.Query().Get("fehler"),
-		"AF": s.apptForm(therapists),
+		"AF": af,
 	})
 }
 
@@ -821,6 +824,7 @@ func (s *Server) patientAppointmentData(r *http.Request, p store.Patient) (map[s
 		return nil, err
 	}
 	af := s.apptForm(therapists)
+	af.Lang = requestLanguage(r)
 	af.Patient = p
 	af.Payer = patientPayerLabel(p)
 	if metaJSON, tts, _ := s.buildLicenceBookingMeta(ctx); metaJSON != "" {

@@ -400,6 +400,20 @@ product and code-quality items.
 
 ## Done
 
+- [x] **i18n wiring, local DTA envelope & dashboard calendar polish (0.34.1)** –
+      - Wired 2,046+ `Lang.T` translations across 48 HTML templates plus
+        `partials.html` (`apptrows`), quick-create dialog dropdowns (`quick.js`),
+        and all new `0.34.0` team/overtime/working-hours/calendar strings (EN/NL).
+      - Extended local-only GKV § 302 SGB V preflight (`/rezept/{id}/abrechnung/dta`)
+        with § 293 SGB V IK check-digit validation, TA 21/22 switch (transition
+        period through `30.04.2027`), unsigned `UNB`..`UNZ` EDIFACT envelope,
+        `.auf` preview and audit-logged test downloads ([docs/dta-302.md](docs/dta-302.md)).
+      - Standardized human-readable dates in `.auf` preview and absence reminder
+        banner to `DD.MM.YYYY`; translated technical docs (`docs/dta-302.md`,
+        `docs/telematik.md`) to English.
+      - Reduced calendar SVG zoom on wide monitors (`calWidth = 1320`) and
+        increased dashboard *Tagesplan* height to `min(72vh, 44rem)`.
+
 - [x] **Team scheduling, overtime, carryover & calendar UX (0.34.0, migrations 33–35)** –
       - **Working-hours grid** (`/admin/team/{id}#arbeitszeiten`): interactive
         20-minute weekly grid (`Mo–So`, `07:00–20:00`, migration `33`

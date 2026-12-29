@@ -72,13 +72,13 @@
       .then((d) => {
         data = d;
         for (const sel of dlg.querySelectorAll('[data-quick="patients"]')) {
-          fillSelect(sel, d.patients, { value: "", label: "Patient wählen …" });
+          fillSelect(sel, d.patients, { value: "", label: sel.dataset.firstLabel || "Patient wählen …" });
         }
         for (const box of dlg.querySelectorAll('[data-quick="therapists"]')) {
           fillTherapistChecks(box, d.therapists);
         }
         for (const sel of dlg.querySelectorAll('[data-quick="therapist"]')) {
-          fillSelect(sel, d.therapists, { value: "0", label: "— alle" });
+          fillSelect(sel, d.therapists, { value: "0", label: sel.dataset.firstLabel || "— alle" });
         }
         for (const button of dlg.querySelectorAll("[data-quick-submit]")) button.disabled = false;
         const appointmentButton = paneOf("termin").querySelector("[data-quick-submit]");

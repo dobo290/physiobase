@@ -114,7 +114,7 @@ func TestBulkAppointments(t *testing.T) {
 	if n := strings.Count(html, "KG · Tom") + strings.Count(html, ">MT<") + strings.Count(html, "MT</span>"); strings.Count(html, "KG · Tom") != 2 || !strings.Contains(html, "10:30") || n < 2 {
 		t.Errorf("Sammel-Eingabe unvollständig (KG·Tom=%d)", strings.Count(html, "KG · Tom"))
 	}
-	if !strings.Contains(html, `name="t.appt.2.date"`) || !strings.Contains(html, "+ Zeile") {
+	if !strings.Contains(html, `name="t.appt.2.date"`) || (!strings.Contains(html, "+ Zeile") && !strings.Contains(html, "&#43; Zeile")) {
 		t.Error("Sammel-Formular fehlt auf der Patientenseite")
 	}
 	// fehlerhafte Zeile → klare Meldung, nichts gespeichert

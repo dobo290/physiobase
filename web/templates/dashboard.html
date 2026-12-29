@@ -37,7 +37,7 @@
     <div class="dash-cal-title">
       <h2>{{$.Lang.T "Tagesplan"}}</h2>
       <span class="dash-now-pill" data-now-clock></span>
-      {{if $c.AbsentReminders}}<a class="dash-warn-pill" href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}">{{len $c.AbsentReminders}} bei Abwesenheit</a>{{end}}
+      {{if $c.AbsentReminders}}<a class="dash-warn-pill" href="/kalender?tag={{$c.Filter.Day.Format "2006-01-02"}}">{{len $c.AbsentReminders}} {{$.Lang.T "bei Abwesenheit"}}</a>{{end}}
       {{if not $c.Appts}}<span class="muted small">· {{$.Lang.T "Heute keine Termine."}}</span>{{end}}
     </div>
     <div class="dash-cal-links">

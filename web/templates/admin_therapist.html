@@ -51,20 +51,20 @@
 
 <article id="arbeitszeiten">
   <div class="dash-cal-head">
-    <h2>Arbeitszeiten</h2>
+    <h2>{{$.Lang.T "Arbeitszeiten"}}</h2>
     <div class="work-head-actions">
-      <span class="work-sum muted" data-work-sum>{{if .WorkGrid.HasAny}}{{.WorkGrid.TotalLabel}}{{else}}noch nicht eingeschränkt{{end}}</span>
-      <a role="button" class="secondary outline small" href="/admin/team/{{$t.ID}}/arbeitsplan/druck?jahr={{.Year}}" target="_blank" rel="noopener">Arbeitsplan &amp; QR drucken</a>
+      <span class="work-sum muted" data-work-sum>{{if .WorkGrid.HasAny}}{{.WorkGrid.TotalLabel}}{{else}}{{$.Lang.T "noch nicht eingeschränkt"}}{{end}}</span>
+      <a role="button" class="secondary outline small" href="/admin/team/{{$t.ID}}/arbeitsplan/druck?jahr={{.Year}}" target="_blank" rel="noopener">{{$.Lang.T "Arbeitsplan & QR drucken"}}</a>
     </div>
   </div>
-  <p class="muted small">Felder anklicken oder mit gedrückter Maustaste ein Rechteck ziehen (z.&nbsp;B. Mo&nbsp;08:00 bis Fr&nbsp;16:40), um die regulären Arbeitszeiten im 20-Minuten-Raster zu markieren. Ein Klick auf einen Wochentag schaltet den ganzen Tag um (08:00–17:00 inkl. 40&nbsp;Min. Mittagspause 12:00–12:40). Im Kalender bleibt dieser Bereich hell, Pausen und übrige Zeiten werden abgedunkelt. Ohne Markierung gilt keine Einschränkung.</p>
+  <p class="muted small">{{$.Lang.T "Felder anklicken oder mit gedrückter Maustaste ein Rechteck ziehen (z. B. Mo 08:00 bis Fr 16:40), um die regulären Arbeitszeiten im 20-Minuten-Raster zu markieren. Ein Klick auf einen Wochentag schaltet den ganzen Tag um (08:00–17:00 inkl. 40 Min. Mittagspause 12:00–12:40). Im Kalender bleibt dieser Bereich hell, Pausen und übrige Zeiten werden abgedunkelt. Ohne Markierung gilt keine Einschränkung."}}</p>
   <form method="post" action="/admin/team/{{$t.ID}}/arbeitszeiten" data-work-grid>
     <div class="work-presets">
-      <button type="button" class="secondary outline small" data-work-preset="full" title="Mo–Fr 08:00–17:00 mit 40 Min. Mittagspause (12:00–12:40) → 41:40 Std./Woche">Mo–Fr 08–17 (40 Min. Pause)</button>
-      <button type="button" class="secondary outline small" data-work-preset="eight" title="Mo–Fr 08:00–16:00 mit 40 Min. Mittagspause (12:00–12:40) → 36:40 Std./Woche">Mo–Fr 08–16 (40 Min. Pause)</button>
-      <button type="button" class="secondary outline small" data-work-preset="morning" title="Mo–Fr 08:00–12:00 (≤ 6 Std., ohne Pause) → 20:00 Std./Woche">Mo–Fr 08–12</button>
-      <button type="button" class="secondary outline small" data-work-preset="copy-mon" title="Montag auf Dienstag bis Freitag übertragen">Mo → Mo–Fr</button>
-      <button type="button" class="secondary outline small" data-work-preset="clear">Alle leeren</button>
+      <button type="button" class="secondary outline small" data-work-preset="full" title="{{$.Lang.T "Mo–Fr 08:00–17:00 mit 40 Min. Mittagspause (12:00–12:40) → 41:40 Std./Woche"}}">{{$.Lang.T "Mo–Fr 08–17 (40 Min. Pause)"}}</button>
+      <button type="button" class="secondary outline small" data-work-preset="eight" title="{{$.Lang.T "Mo–Fr 08:00–16:00 mit 40 Min. Mittagspause (12:00–12:40) → 36:40 Std./Woche"}}">{{$.Lang.T "Mo–Fr 08–16 (40 Min. Pause)"}}</button>
+      <button type="button" class="secondary outline small" data-work-preset="morning" title="{{$.Lang.T "Mo–Fr 08:00–12:00 (≤ 6 Std., ohne Pause) → 20:00 Std./Woche"}}">{{$.Lang.T "Mo–Fr 08–12"}}</button>
+      <button type="button" class="secondary outline small" data-work-preset="copy-mon" title="{{$.Lang.T "Montag auf Dienstag bis Freitag übertragen"}}">{{$.Lang.T "Mo → Mo–Fr"}}</button>
+      <button type="button" class="secondary outline small" data-work-preset="clear">{{$.Lang.T "Alle leeren"}}</button>
     </div>
     <div class="work-grid-wrap">
       <table class="work-grid">
@@ -90,20 +90,20 @@
         </tbody>
       </table>
     </div>
-    <button type="submit">Arbeitszeiten speichern</button>
+    <button type="submit">{{$.Lang.T "Arbeitszeiten speichern"}}</button>
   </form>
 
   <div class="team-cal-box">
-    <img class="team-cal-qr" src="/admin/team/{{$t.ID}}/kalender-qr.svg" alt="QR-Code für persönliches Kalender-Abo">
+    <img class="team-cal-qr" src="/admin/team/{{$t.ID}}/kalender-qr.svg" alt="{{$.Lang.T "QR-Code für persönliches Kalender-Abo"}}">
     <div class="team-cal-info">
-      <h3>Persönlicher Terminkalender (QR-Code)</h3>
-      <p class="muted small">QR-Code mit dem Smartphone scannen, um eigene Termine &amp; Sperrzeiten direkt als Abo (ICS) in Apple Kalender, Google Kalender oder Outlook einzufügen. Datenschutz: enthält <strong>keine Patientennamen</strong> und keine Diagnosen.</p>
+      <h3>{{$.Lang.T "Persönlicher Terminkalender (QR-Code)"}}</h3>
+      <p class="muted small">{{$.Lang.T "QR-Code mit dem Smartphone scannen, um eigene Termine & Sperrzeiten direkt als Abo (ICS) in Apple Kalender, Google Kalender oder Outlook einzufügen. Datenschutz: enthält"}} <strong>{{$.Lang.T "keine Patientennamen"}}</strong> {{$.Lang.T "und keine Diagnosen."}}</p>
       <p class="team-cal-url"><a href="{{.CalWebcal}}">{{.CalURL}}</a></p>
-      {{if not .CalPublic}}<p class="muted small">Hinweis: Ohne gesetzte öffentliche URL ist der Feed aktuell nur im Praxisnetz erreichbar.</p>{{end}}
+      {{if not .CalPublic}}<p class="muted small">{{$.Lang.T "Hinweis: Ohne gesetzte öffentliche URL ist der Feed aktuell nur im Praxisnetz erreichbar."}}</p>{{end}}
       <div class="work-presets">
-        <a role="button" class="secondary outline small" href="/admin/team/{{$t.ID}}/arbeitsplan/druck?jahr={{.Year}}" target="_blank" rel="noopener">Druckansicht öffnen</a>
+        <a role="button" class="secondary outline small" href="/admin/team/{{$t.ID}}/arbeitsplan/druck?jahr={{.Year}}" target="_blank" rel="noopener">{{$.Lang.T "Druckansicht öffnen"}}</a>
         <form method="post" action="/admin/team/{{$t.ID}}/kalender/neu" class="inline">
-          <button type="submit" class="secondary outline small">Neuen Link erzeugen</button>
+          <button type="submit" class="secondary outline small">{{$.Lang.T "Neuen Link erzeugen"}}</button>
         </form>
       </div>
     </div>
@@ -114,7 +114,7 @@
   <div class="dash-cal-head">
     <h2>{{$.Lang.T "Urlaubstage-Übersicht"}} {{.Year}}</h2>
     <div class="year-picker">
-      <span class="muted small">Urlaubsjahr:</span>
+      <span class="muted small">{{$.Lang.T "Urlaubsjahr:"}}</span>
       <div class="seg" role="group" aria-label="{{$.Lang.T "Urlaubsjahr"}}">
         <a href="/admin/team/{{$t.ID}}?jahr={{.PrevYear}}#urlaub">← {{.PrevYear}}</a>
         <a href="/admin/team/{{$t.ID}}?jahr={{.Year}}#urlaub" aria-current="page">{{.Year}}</a>
@@ -140,14 +140,14 @@
   </div>
   <p class="muted small">Resturlaub-Verfall: <a href="/admin/einstellungen">in den Einstellungen ändern</a>.</p>
 
-  <h3>Überstundenkonto {{.Year}}</h3>
+  <h3>{{$.Lang.T "Überstundenkonto"}} {{.Year}}</h3>
   {{if not .Overtime.HasSchedule}}
-  <p class="muted small">Hinweis: Ohne markierte Arbeitszeiten oben werden Termine außerhalb noch nicht automatisch als Überstunden gezählt. Überstundenausgleich (auch als Minusstunden) kann trotzdem bereits eingetragen werden.</p>
+  <p class="muted small">{{$.Lang.T "Hinweis: Ohne markierte Arbeitszeiten oben werden Termine außerhalb noch nicht automatisch als Überstunden gezählt. Überstundenausgleich (auch als Minusstunden) kann trotzdem bereits eingetragen werden."}}</p>
   {{end}}
   <div class="grid billing-kpis">
-    <article><strong>Überstunden aufgebaut</strong><p>{{fmtNum .Overtime.EarnedHours}} Std.</p></article>
-    <article><strong>Ausgleich genommen</strong><p>{{fmtNum .Overtime.TakenHours}} Std.</p></article>
-    <article><strong>Überstundensaldo</strong><p class="{{if gt .Overtime.NetHours 0.0}}ot-pos{{else if lt .Overtime.NetHours 0.0}}ot-neg{{end}}">{{if gt .Overtime.NetHours 0.0}}+{{end}}{{fmtNum .Overtime.NetHours}} Std.</p></article>
+    <article><strong>{{$.Lang.T "Überstunden aufgebaut"}}</strong><p>{{fmtNum .Overtime.EarnedHours}} {{$.Lang.T "Std."}}</p></article>
+    <article><strong>{{$.Lang.T "Ausgleich genommen"}}</strong><p>{{fmtNum .Overtime.TakenHours}} {{$.Lang.T "Std."}}</p></article>
+    <article><strong>{{$.Lang.T "Überstundensaldo"}}</strong><p class="{{if gt .Overtime.NetHours 0.0}}ot-pos{{else if lt .Overtime.NetHours 0.0}}ot-neg{{end}}">{{if gt .Overtime.NetHours 0.0}}+{{end}}{{fmtNum .Overtime.NetHours}} {{$.Lang.T "Std."}}</p></article>
   </div>
   {{if .Overtime.Entries}}
   <details>

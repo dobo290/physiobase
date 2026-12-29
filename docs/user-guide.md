@@ -1,6 +1,6 @@
 # Usage & Features – Practice User Manual
 
-**As of:** 28.12.2026 · **Version:** 0.34.0 · *Deutsch: [Bedienung & Features](bedienung.md) / [Wiki (DE)](Bedienung-und-Features)*
+**As of:** 29.12.2026 · **Version:** 0.34.1 · *Deutsch: [Bedienung & Features](bedienung.md) / [Wiki (DE)](Bedienung-und-Features)*
 
 This manual explains the day-to-day usage of **PhysioBase** – organized by
 workflow as a quick reference for therapists, reception staff, editors and

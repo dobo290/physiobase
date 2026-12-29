@@ -188,8 +188,8 @@
             <label for="quick-patient-search">{{$.Lang.T "Patient"}}</label>
             <span class="patient-picker-count muted" data-patient-count></span>
           </div>
-          <input id="quick-patient-search" type="search" data-patient-search placeholder="Patient suchen …" aria-label="{{$.Lang.T "Patient suchen"}}" autocomplete="off">
-          <select name="patient" data-quick="patients" aria-label="{{$.Lang.T "Patient"}}" required><option value="">{{$.Lang.T "wird geladen …"}}</option></select>
+          <input id="quick-patient-search" type="search" data-patient-search placeholder="{{$.Lang.T "Patient suchen …"}}" aria-label="{{$.Lang.T "Patient suchen"}}" autocomplete="off">
+          <select name="patient" data-quick="patients" data-first-label="{{$.Lang.T "Patient wählen …"}}" aria-label="{{$.Lang.T "Patient"}}" required><option value="">{{$.Lang.T "wird geladen …"}}</option></select>
         </div>
         <label class="quick-check">
           <input type="checkbox" name="t.appt.0.allday" value="1" data-allday-toggle>
@@ -254,7 +254,7 @@
         <div class="quick-row">
           <label>{{$.Lang.T "Titel"}} <input name="title" placeholder="{{$.Lang.T "Notiz"}}"></label>
           <label>{{$.Lang.T "Behandler (optional)"}}
-            <select name="therapist" data-quick="therapist"><option value="0">{{$.Lang.T "— alle"}}</option></select>
+            <select name="therapist" data-quick="therapist" data-first-label="{{$.Lang.T "— alle"}}"><option value="0">{{$.Lang.T "— alle"}}</option></select>
           </label>
         </div>
         <label class="quick-check">

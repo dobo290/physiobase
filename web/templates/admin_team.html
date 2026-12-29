@@ -4,7 +4,7 @@
 <header class="cal-head">
   <h1>{{$.Lang.T "Team, Urlaub & Qualifikationen"}}</h1>
   <div class="year-picker">
-    <span class="muted small">Urlaubsjahr:</span>
+    <span class="muted small">{{$.Lang.T "Urlaubsjahr:"}}</span>
     <div class="seg" role="group" aria-label="{{$.Lang.T "Urlaubsjahr"}}">
       <a href="/admin/team?jahr={{.PrevYear}}">← {{.PrevYear}}</a>
       <a href="/admin/team?jahr={{.Year}}" aria-current="page">{{.Year}}</a>
@@ -27,7 +27,7 @@
         <th>{{$.Lang.T "Beruf / Funktion"}}</th>
         <th>{{$.Lang.T "Kontakt"}}</th>
         <th>{{$.Lang.T "Std./Woche"}}</th>
-        <th>Überstunden {{.Year}}</th>
+        <th>{{$.Lang.T "Überstunden"}} {{.Year}}</th>
         <th>{{$.Lang.T "Urlaub"}} {{.Year}}</th>
         <th>{{$.Lang.T "Zertifikate"}}</th>
         <th></th>
@@ -46,7 +46,7 @@
         <td>{{if or .Overtime.HasSchedule (gt .Overtime.TakenHours 0.0)}}<span class="{{if gt .Overtime.NetHours 0.0}}ot-pos{{else if lt .Overtime.NetHours 0.0}}ot-neg{{end}}">{{if gt .Overtime.NetHours 0.0}}+{{end}}{{fmtNum .Overtime.NetHours}} h</span>{{else}}<span class="muted">—</span>{{end}}</td>
         <td>
           <strong>{{fmtNum .Vacation.VacationUsed}}</strong> / {{.Vacation.Entitlement}} {{$.Lang.T "Tage"}}<br>
-          <small class="muted">{{$.Lang.T "Rest:"}} {{fmtNum .Vacation.TotalLeft}} T.{{if and (gt .Vacation.CarryoverDays 0.0) (not .Vacation.CarryoverExpired)}} {{$.Lang.T "(inkl."}} {{fmtNum .Vacation.CarryoverLeft}} aus {{.Vacation.PrevYear}}){{end}}{{if gt .Vacation.TrainingDays 0.0}} {{$.Lang.T "· Fortb."}} {{fmtNum .Vacation.TrainingDays}}{{end}}</small>
+          <small class="muted">{{$.Lang.T "Rest:"}} {{fmtNum .Vacation.TotalLeft}} T.{{if and (gt .Vacation.CarryoverDays 0.0) (not .Vacation.CarryoverExpired)}} {{$.Lang.T "(inkl."}} {{fmtNum .Vacation.CarryoverLeft}} {{$.Lang.T "aus"}} {{.Vacation.PrevYear}}){{end}}{{if gt .Vacation.TrainingDays 0.0}} {{$.Lang.T "· Fortb."}} {{fmtNum .Vacation.TrainingDays}}{{end}}</small>
         </td>
         <td>
           {{.ValidCount}} {{$.Lang.T "gültig"}}

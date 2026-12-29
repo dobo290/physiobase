@@ -437,6 +437,7 @@ func (s *Server) buildCalendar(ctx context.Context, r *http.Request, p calParams
 	}
 	v.Patients = patients
 	v.AF = s.apptForm(therapists)
+	v.AF.Lang = requestLanguage(r)
 	return v, nil
 }
 

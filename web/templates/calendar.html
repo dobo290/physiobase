@@ -26,7 +26,7 @@
       <a href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=woche{{if $p.Weekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}"{{if eq $p.View "woche"}} aria-current="page"{{end}}>{{$.Lang.T "Woche"}}</a>
     </div>
     {{if eq $p.View "woche"}}
-    <a class="cal-we-toggle{{if $c.ShowWeekend}} active{{end}}" href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=woche{{if not $c.ShowWeekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}" aria-pressed="{{if $c.ShowWeekend}}true{{else}}false{{end}}" title="Samstag und Sonntag ein-/ausblenden">Sa/So</a>
+    <a class="cal-we-toggle{{if $c.ShowWeekend}} active{{end}}" href="/kalender?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=woche{{if not $c.ShowWeekend}}&amp;we=1{{end}}{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}{{if $p.Mine}}&amp;meine=1{{end}}" aria-pressed="{{if $c.ShowWeekend}}true{{else}}false{{end}}" title="{{$.Lang.T "Samstag und Sonntag ein-/ausblenden"}}">{{$.Lang.T "Sa/So"}}</a>
     {{end}}
     <a role="button" class="secondary outline small" href="/kalender/druck?tag={{$p.Day.Format "2006-01-02"}}&amp;ansicht=tag{{if $p.Therapist}}&amp;behandler={{$p.Therapist}}{{end}}{{if $p.Location}}&amp;ort={{$p.Location}}{{end}}" target="_blank" rel="noopener">{{$.Lang.T "Drucken"}}</a>
     <a role="button" class="small" href="/kalender#neu" data-quick="termin" data-quick-date="{{$c.QuickDay.Format "2006-01-02"}}"{{if $p.Therapist}} data-quick-therapist="{{$p.Therapist}}"{{end}}>{{$.Lang.T "+ Termin"}}</a>
@@ -37,7 +37,7 @@
 {{if .Saved}}<p class="ok" role="status">{{$.Lang.T "Gespeichert."}}</p>{{end}}
 {{if $c.AbsentReminders}}
 <aside class="cal-absent-banner" role="alert">
-  <strong>Erinnerung: {{len $c.AbsentReminders}} {{if eq (len $c.AbsentReminders) 1}}Termin liegt{{else}}Termine liegen{{end}} in einer Abwesenheit / Sperrzeit</strong>
+  <strong>{{$.Lang.T "Erinnerung:"}} {{len $c.AbsentReminders}} {{if eq (len $c.AbsentReminders) 1}}{{$.Lang.T "Termin liegt"}}{{else}}{{$.Lang.T "Termine liegen"}}{{end}} {{$.Lang.T "in einer Abwesenheit / Sperrzeit"}}</strong>
   <ul>
     {{range $c.AbsentReminders}}<li><a href="/kalender?tag={{.DayYMD}}&amp;ansicht=tag&amp;termin={{.ID}}">{{de .DayYMD}} · {{.Time}} · {{.PatientName}}</a>{{with .TherapistName}} ({{.}} – {{end}}{{if .TherapistName}}{{.Reason}}){{else}}({{.Reason}}){{end}}</li>{{end}}
   </ul>
@@ -75,8 +75,7 @@
   {{calendarSVG $c}}
 </div>
 <p class="cal-legend muted">
-  Klick öffnet den Termin, Ziehen verschiebt ihn, Ziehen an der Unterkante ändert die Dauer.
-  Ohne JavaScript: Termin anklicken und im Formular ändern.
+  {{$.Lang.T "Klick öffnet den Termin, Ziehen verschiebt ihn, Ziehen an der Unterkante ändert die Dauer. Ohne JavaScript: Termin anklicken und im Formular ändern."}}
 </p>
 {{if not $c.Appts}}<p class="muted cal-empty-day">{{$.Lang.T "Keine Termine an diesem Tag."}} <a href="#neu" data-quick="termin" data-quick-date="{{$c.QuickDay.Format "2006-01-02"}}">{{$.Lang.T "Termin anlegen"}}</a></p>{{end}}
 
@@ -217,9 +216,9 @@
 </div>
 {{end}}
 
-<section class="cal-drawers" aria-label="Weitere Kalender-Einträge">
+<section class="cal-drawers" aria-label="{{$.Lang.T "Weitere Kalender-Einträge"}}">
 <details id="neu" class="cal-drawer">
-  <summary>Neuer Termin (mehrere Zeilen)</summary>
+  <summary>{{$.Lang.T "Neuer Termin (mehrere Zeilen)"}}</summary>
   <div class="cal-drawer-body">
   {{if $c.Patients}}
   <form method="post" action="/termine">
@@ -227,7 +226,7 @@
     <input type="hidden" name="tag" value="{{$c.Filter.Day.Format "2006-01-02"}}">
     <div class="patient-picker" data-patient-picker>
       <div class="patient-picker-bar">
-        <input type="search" data-patient-search placeholder="Patient suchen (Name oder Geburtsdatum) …" aria-label="{{$.Lang.T "Patient suchen"}}" autocomplete="off">
+        <input type="search" data-patient-search placeholder="{{$.Lang.T "Patient suchen (Name oder Geburtsdatum) …"}}" aria-label="{{$.Lang.T "Patient suchen"}}" autocomplete="off">
         <span class="patient-picker-count muted" data-patient-count></span>
       </div>
       <select name="patient" required aria-label="{{$.Lang.T "Patient"}}"><option value="">{{$.Lang.T "Patient wählen …"}}</option>
@@ -242,9 +241,9 @@
 </details>
 
 <details id="blocken" class="cal-drawer">
-  <summary>Zeit blocken (Pause, Fortbildung, Urlaub)</summary>
+  <summary>{{$.Lang.T "Zeit blocken (Pause, Fortbildung, Urlaub)"}}</summary>
   <div class="cal-drawer-body">
-  <p class="muted">Unabhängig von Patienten, für einen oder mehrere Behandler.</p>
+  <p class="muted">{{$.Lang.T "Unabhängig von Patienten, für einen oder mehrere Behandler."}}</p>
   {{with .BlockForm}}
   {{if .Therapists}}
   <form method="post" action="/kalender/block">
@@ -274,9 +273,9 @@
 </details>
 
 <details id="notiz" class="cal-drawer">
-  <summary>Notiz im Kalender anlegen</summary>
+  <summary>{{$.Lang.T "Notiz im Kalender anlegen"}}</summary>
   <div class="cal-drawer-body">
-  <p class="muted">Freier Merker („Rezept bestellen“, „Herr X anrufen“) – kein Patient, keine Sperre.</p>
+  <p class="muted">{{$.Lang.T "Freier Merker („Rezept bestellen“, „Herr X anrufen“) – kein Patient, keine Sperre."}}</p>
   <form method="post" action="/kalender/notiz">
     <div class="block-fields">
       <label class="wide">{{$.Lang.T "Notiz"}} <input name="note" placeholder="{{$.Lang.T "Was ist zu tun?"}}" required></label>
